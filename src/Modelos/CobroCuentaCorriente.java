@@ -17,7 +17,7 @@ public class CobroCuentaCorriente {
     private int totalCompras;
     private Date fechaPago;
     private int cuotas;
-    private double interes;      // Usamos double para representar el float/monto de SQL
+    private double interes;      
     private boolean descuento;
     private int codMp;       // Relación FK
     private int codCli;    // Relación FK

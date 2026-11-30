@@ -57,10 +57,10 @@ public class DCliente {
             ps.setString(5, c.getDomicilio());
             ps.setString(6, c.getMail());
             ps.setString(7, c.getTipoCliente());
-            ps.setString(9,c.getTipoPersona());
-            ps.setInt(10,c.getIdCondIva());
-
-            ps.setInt(8, c.getIdCliente());
+            ps.setString(8, c.getEstado() == null || c.getEstado().isBlank() ? "Activo" : c.getEstado());
+            ps.setString(9, c.getTipoPersona());
+            ps.setInt(10, c.getIdCondIva());
+            ps.setInt(11, c.getIdCliente()); // WHERE idCliente = ?
 
             int filas = ps.executeUpdate();
 
@@ -69,13 +69,13 @@ public class DCliente {
             }
 
         } catch (Exception e) {
-            throw new Exception("Error al actualizar la cuenta corriente", e);
+            throw new Exception("Error al actualizar la cuenta corriente: " + e.getMessage(), e);
         }
     }
 
     public void delete(int id) throws Exception {
 
-    String sql = "UPDATE dbo.Cliente SET estado = 'INACTIVA' WHERE id = ?";
+    String sql = "UPDATE dbo.Cliente SET estado = 'INACTIVA' WHERE idCliente = ?";
 
     try (Connection con = conexion.getConexion();
          PreparedStatement ps = con.prepareStatement(sql)) {
@@ -153,6 +153,25 @@ public class DCliente {
         }
 
         return lista;
+    }
+
+    /** true si el CUIT ya lo tiene OTRO cliente (distinto del que se está modificando). */
+    public boolean existeCuitEnOtroCliente(String cuit, int idCliente) throws Exception {
+
+        String sql = "SELECT COUNT(*) FROM dbo.Cliente WHERE cuit = ? AND idCliente <> ?";
+
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, cuit);
+            ps.setInt(2, idCliente);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+
+        } catch (SQLException e) {
+            throw new Exception("Error al verificar CUIT", e);
+        }
     }
 
     public boolean existeCuit(String cuit) throws Exception {
