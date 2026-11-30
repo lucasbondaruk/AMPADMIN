@@ -27,6 +27,14 @@ public class NCliente {
             throw new Exception("ID inválido");
         }
 
+        if (cuenta.getfchaIngreso() == null) {
+            throw new Exception("La fecha de ingreso es obligatoria");
+        }
+
+        if (dcc.existeCuitEnOtroCliente(cuenta.getCuit(), cuenta.getIdCliente())) {
+            throw new Exception("El CUIT/CUIL ya está registrado en otra cuenta");
+        }
+
         dcc.update(cuenta);
     }
 

@@ -148,7 +148,7 @@ public class PInformeIADiseno extends javax.swing.JFrame {
         btnDescargarInforme.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnDescargarInforme.setFocusPainted(false);
         btnDescargarInforme.setFocusable(false);
-        panelFiltrosInformes.add(btnDescargarInforme, new org.netbeans.lib.awtextra.AbsoluteConstraints(950, 15, 140, 40));
+        panelFiltrosInformes.add(btnDescargarInforme, new org.netbeans.lib.awtextra.AbsoluteConstraints(940, 15, 140, 40));
         panelFiltrosInformes.add(fechaDesde, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 30, 150, 30));
         panelFiltrosInformes.add(fechaHasta, new org.netbeans.lib.awtextra.AbsoluteConstraints(180, 30, 150, 30));
 
