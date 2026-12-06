@@ -220,7 +220,7 @@ public class NPagoCuentaCorriente {
         CobroCuentaCorriente c = new CobroCuentaCorriente();
         c.setCodCli(cliente.getIdCliente());
         c.setCodMp(idMetodoPago);
-        c.setTotalCompras((int) Math.round(calculo.base));
+        c.setTotalCompras(calculo.base);
         c.setCuotas(calculo.cuotas);
         c.setInteres(calculo.intereses);
         c.setDescuento(aplicarDescuento);

@@ -4,6 +4,9 @@ import java.util.Date;
 
 public class Venta {
 
+    public enum Modalidad { Directa, CuentaCorriente }
+
+    private Modalidad modalidad;
     private int idVenta;
     private int numVenta;
     private Date fecha;
@@ -39,6 +42,14 @@ public class Venta {
 
     public int getIdVenta() {
         return idVenta;
+    }
+
+    public Modalidad getModalidad() {
+        return modalidad;
+    }
+
+    public void setModalidad(Modalidad modalidad) {
+        this.modalidad = modalidad;
     }
 
     public void setIdVenta(int idVenta) {

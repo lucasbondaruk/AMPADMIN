@@ -1,5 +1,6 @@
 package Utilidades;
 
+import Datos.DEstadistica.ResumenDevoluciones;
 import Modelos.InformeIA;
 import Modelos.InformeIA.AnalisisIA;
 import Modelos.InformeIA.Kpis;
@@ -48,7 +49,7 @@ public final class GeneradorPDFInformeIA {
     private GeneradorPDFInformeIA() {
     }
 
-    public static void generar(File archivo, InformeIA inf, String fuenteIA)
+    public static void generar(File archivo, InformeIA inf, String fuenteIA, ResumenDevoluciones devoluciones)
             throws DocumentException, IOException {
         Document doc = new Document(PageSize.A4, 36, 36, 32, 32);
         try (FileOutputStream salida = new FileOutputStream(archivo)) {
@@ -62,6 +63,7 @@ public final class GeneradorPDFInformeIA {
             espacio(doc, 8);
 
             kpis(doc, inf.kpis());
+            devolucionesDelPeriodo(doc, devoluciones);
 
             AnalisisIA a = inf.analisis();
             if (a != null) {
@@ -72,6 +74,7 @@ public final class GeneradorPDFInformeIA {
 
             seccion(doc, "Ventas y pronóstico");
             doc.add(imagen(GraficosInformeIA.ventasYPronostico(inf), 760, 380));
+            lectura(doc, NLecturasGraficos.historialPronostico(inf.historico(), inf.granularidad()));
             pronostico(doc, inf.pronostico());
             if (a != null && !a.comentarioPronostico().isBlank()) {
                 doc.add(new Paragraph(a.comentarioPronostico(), NORMAL));
@@ -108,12 +111,12 @@ public final class GeneradorPDFInformeIA {
             lectura(doc, NLecturasGraficos.productos(inf));
 
             doc.newPage();
-            seccion(doc, "Rubros, pagos y días");
+            seccion(doc, "Rubros, medios registrados y días");
             doc.add(imagen(GraficosInformeIA.promedioPorDia(inf.promedioPorDiaSemana()), 760, 330));
             lectura(doc, NLecturasGraficos.dias(inf));
-            doc.add(imagen(GraficosInformeIA.torta("Ventas por rubro", inf.ventasPorRubro()), 760, 300));
+            doc.add(imagen(GraficosInformeIA.torta(NLecturasGraficos.TITULO_RUBROS, inf.ventasPorRubro()), 760, 300));
             lectura(doc, NLecturasGraficos.rubros(inf));
-            doc.add(imagen(GraficosInformeIA.torta("Medios de pago", inf.ventasPorMetodoPago()), 760, 300));
+            doc.add(imagen(GraficosInformeIA.torta(NLecturasGraficos.TITULO_MEDIOS, inf.ventasPorMetodoPago()), 760, 300));
             lectura(doc, NLecturasGraficos.pagos(inf));
 
             doc.newPage();
@@ -143,11 +146,25 @@ public final class GeneradorPDFInformeIA {
         }
     }
 
+    private static void devolucionesDelPeriodo(Document doc, ResumenDevoluciones resumen) throws DocumentException {
+        seccion(doc, "Devoluciones del período");
+        if (resumen == null) {
+            doc.add(new Paragraph("Los indicadores de devoluciones no están disponibles.", NORMAL));
+            return;
+        }
+        NumberFormat moneda = NumberFormat.getCurrencyInstance(FormatoAR.ES_AR);
+        doc.add(new Paragraph("Cantidad de devoluciones: " + resumen.cantidad()
+                + "\nImporte total devuelto: " + moneda.format(resumen.importeDevuelto())
+                + "\nImporte comercial neto del período: " + moneda.format(resumen.importeComercialNeto()), NORMAL));
+        doc.add(new Paragraph("Ventas por fecha de venta menos devoluciones por fecha de registro. "
+                + "Incluye devoluciones en dinero y vales. El balance de Caja se consulta en Cierre de Caja.", CHICO));
+    }
+
     private static void kpis(Document doc, Kpis k) throws DocumentException {
         NumberFormat pesos = GraficosInformeIA.formatoPesos();
         PdfPTable t = new PdfPTable(3);
         t.setWidthPercentage(100);
-        t.addCell(kpi("Ingresos", pesos.format(k.ingresos()), k.variacionIngresos()));
+        t.addCell(kpi("Total de ventas", pesos.format(k.ingresos()), k.variacionIngresos()));
         t.addCell(kpi("Cantidad de ventas", String.valueOf(k.cantidadVentas()), k.variacionCantidad()));
         t.addCell(kpi("Ticket promedio", pesos.format(k.ticketPromedio()), k.variacionTicket()));
         doc.add(t);
@@ -276,7 +293,7 @@ public final class GeneradorPDFInformeIA {
         PdfPTable t = new PdfPTable(new float[]{4, 2.5f, 1.4f, 2.2f, 2.2f});
         t.setWidthPercentage(100);
         t.setSpacingBefore(6);
-        for (String h : new String[]{"Usuario", "Rol", "Ventas", "Ingresos", "Ticket promedio"}) {
+        for (String h : new String[]{"Usuario", "Rol", "Ventas", "Total vendido", "Ticket promedio"}) {
             t.addCell(encabezado(h));
         }
         inf.vendedores().stream()

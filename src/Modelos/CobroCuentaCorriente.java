@@ -14,7 +14,7 @@ public class CobroCuentaCorriente {
 
     private int idCobroCuentaCorriente;
     private double total;
-    private int totalCompras;
+    private double totalCompras;
     private Date fechaPago;
     private int cuotas;
     private double interes;      
@@ -25,7 +25,7 @@ public class CobroCuentaCorriente {
     public CobroCuentaCorriente() {
     }
 
-    public CobroCuentaCorriente(int idCobroCuentaCorriente, double total, int totalCompras, Date fechaPago, int cuotas, double interes, boolean descuento, int codMp, int codCli) {
+    public CobroCuentaCorriente(int idCobroCuentaCorriente, double total, double totalCompras, Date fechaPago, int cuotas, double interes, boolean descuento, int codMp, int codCli) {
         this.idCobroCuentaCorriente = idCobroCuentaCorriente;
         this.total = total;
         this.totalCompras = totalCompras;
@@ -53,11 +53,11 @@ public class CobroCuentaCorriente {
         this.total = total;
     }
 
-    public int getTotalCompras() {
+    public double getTotalCompras() {
         return totalCompras;
     }
 
-    public void setTotalCompras(int totalCompras) {
+    public void setTotalCompras(double totalCompras) {
         this.totalCompras = totalCompras;
     }
 

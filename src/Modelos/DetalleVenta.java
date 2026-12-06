@@ -1,5 +1,7 @@
 package Modelos;
 
+import java.math.BigDecimal;
+
 public class DetalleVenta {
 
     private int idDetalleVenta;
@@ -9,6 +11,7 @@ public class DetalleVenta {
     private float precioUnitario;
     private float importe;
     private float descuento;
+    private BigDecimal importeConImpuestos;
 
     public DetalleVenta() {
 
@@ -74,6 +77,14 @@ public class DetalleVenta {
 
     public float getDescuento() {
         return descuento;
+    }
+
+    public BigDecimal getImporteConImpuestos() {
+        return importeConImpuestos;
+    }
+
+    public void setImporteConImpuestos(BigDecimal importeConImpuestos) {
+        this.importeConImpuestos = importeConImpuestos;
     }
 
     public void setDescuento(float descuento) {

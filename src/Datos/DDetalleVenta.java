@@ -8,24 +8,37 @@ import java.sql.SQLException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Types;
 
 public class DDetalleVenta {
 
     private SqlConection conexion = new SqlConection();
 
     public boolean insertar(DetalleVenta dv) throws Exception {
-        String sql = "INSERT INTO DetalleVenta (idVenta, idProducto, cantidad, precioUnitario, importe, descuento) "
-                + "VALUES (?, ?, ?, ?, ?, ?)";
-        try (Connection conn = conexion.getConexion(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = conexion.getConexion()) {
+            return insertar(conn, dv.getIdVenta(), dv) > 0;
+        }
+    }
 
-            ps.setInt(1, dv.getIdVenta());
+    public int insertar(Connection conn, int idVenta, DetalleVenta dv) throws SQLException {
+        String sql = "INSERT INTO dbo.DetalleVenta "
+                + "(idVenta, idProducto, cantidad, precioUnitario, importe, descuento, importeConImpuestos) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, idVenta);
             ps.setInt(2, dv.getIdProducto());
             ps.setInt(3, dv.getCantidad());
             ps.setDouble(4, dv.getPrecioUnitario());
             ps.setDouble(5, dv.getImporte());
             ps.setDouble(6, dv.getDescuento());
+            if (dv.getImporteConImpuestos() == null) {
+                ps.setNull(7, Types.DECIMAL);
+            } else {
+                ps.setBigDecimal(7, dv.getImporteConImpuestos());
+            }
 
-            return ps.executeUpdate() > 0;
+            return ps.executeUpdate();
         }
     }
 
@@ -52,6 +65,7 @@ public class DDetalleVenta {
                     d.setPrecioUnitario(rs.getFloat("precioUnitario"));
                     d.setImporte(rs.getFloat("importe"));
                     d.setDescuento(rs.getFloat("descuento"));
+                    d.setImporteConImpuestos(rs.getBigDecimal("importeConImpuestos"));
 
                     lista.add(d);
                 }

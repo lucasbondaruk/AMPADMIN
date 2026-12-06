@@ -47,14 +47,24 @@ public class NInformeIA {
     private final DAnalisisVentas datos = new DAnalisisVentas();
     private final DCalidadDatos calidadDatos = new DCalidadDatos();
     private final ServicioIA ia;
+    private final String motivoSinIA;
 
     public NInformeIA() {
-        this(ConfigIA.crearServicio());
+        this(ConfigIA.cargar());
+    }
+
+    private NInformeIA(ConfigIA.Configuracion configuracion) {
+        this(configuracion.servicio(), configuracion.motivo());
     }
 
     /** Permite inyectar otro servicio (útil para pruebas). */
     public NInformeIA(ServicioIA ia) {
+        this(ia, "IA no configurada.");
+    }
+
+    private NInformeIA(ServicioIA ia, String motivoSinIA) {
         this.ia = ia;
+        this.motivoSinIA = motivoSinIA;
     }
 
     public boolean iaDisponible() {
@@ -62,7 +72,7 @@ public class NInformeIA {
     }
 
     public String descripcionIA() {
-        return ia == null ? "IA no configurada" : ia.descripcion();
+        return ia == null ? motivoSinIA : ia.descripcion();
     }
 
     public InformeIA generar(LocalDate desde, LocalDate hasta, Granularidad g, int horizonte,
@@ -110,23 +120,34 @@ public class NInformeIA {
                 limpia.serie(), calidad, pronostico, productos, rubros, pagos, porDia, stock));
 
         // 6) Redacción con IA + verificación
-        AnalisisIA analisis = hallazgos.analisisAutomatico();
-        String errorIA = null;
-        if (usarIA && ia != null) {
-            try {
-                analisis = redactarConIA(hallazgos.hallazgos(), analisis);
-            } catch (Exception e) {
-                errorIA = "No se pudo usar la IA (" + e.getMessage() + "). Se muestra el análisis automático.";
-            }
-        } else if (usarIA) {
-            errorIA = "IA no configurada: creá " + ConfigIA.ARCHIVO.toAbsolutePath()
-                    + " (ver ia.properties.ejemplo). Se muestra el análisis automático.";
-        }
+        Redaccion redaccion = redactar(hallazgos.hallazgos(), hallazgos.analisisAutomatico(), usarIA);
 
         List<VentasVendedor> vendedores = ventasPorVendedor(desde, hasta, g);
 
         return new InformeIA(desde, hasta, g, kpis, historico, pronostico, top, rubros, pagos, porDia, stock,
-                calidad, hallazgos.hallazgos(), vendedores, analisis, errorIA);
+                calidad, hallazgos.hallazgos(), vendedores, redaccion.analisis(), redaccion.error());
+    }
+
+    record Redaccion(AnalisisIA analisis, String error) {}
+
+    Redaccion redactar(List<Hallazgo> hallazgos, AnalisisIA automatico, boolean usarIA) {
+        if (!usarIA) {
+            return new Redaccion(automatico, null);
+        }
+        String motivo = motivoSinIA;
+        if (ia != null) {
+            try {
+                return new Redaccion(redactarConIA(hallazgos, automatico), null);
+            } catch (ServicioIA.Fallo e) {
+                motivo = e.getMessage();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                motivo = "Se interrumpió la consulta a la IA.";
+            } catch (Exception e) {
+                motivo = "No se pudo usar la IA.";
+            }
+        }
+        return new Redaccion(automatico, motivo + " Se muestra el análisis automático.");
     }
 
     // ------------------------------------------------------------------ IA
@@ -140,12 +161,17 @@ public class NInformeIA {
             1. Usá SOLO números que aparezcan textualmente en los hallazgos. No hagas cuentas nuevas
                (ni restas, ni sumas, ni porcentajes nuevos). Si querés comparar, usá palabras ("casi el doble", "menos").
             2. Cada interpretación, alerta y recomendación debe indicar en "basadoEn" los ids de los hallazgos que la justifican.
-            3. Si un hallazgo dice que una diferencia NO es estadísticamente significativa, no la presentes como un cambio real.
-            4. Si el pronóstico tiene una advertencia, mencionala en "comentarioPronostico".
+            3. La significancia indica evidencia bajo los supuestos de la prueba. No atribuyas causas, no descartes el azar
+               ni interpretes la falta de significancia como ausencia de cambio. Si Sen es nula, no afirmes un ritmo de subida o caída.
+            4. Aclará que el pronóstico usa el historial de períodos completos indicado, que puede empezar antes del filtro.
+               Si el pronóstico tiene una advertencia, mencionala en "comentarioPronostico".
             5. Recomendaciones concretas y accionables (stock, compras, promociones, días, medios de pago).
                Prioridad "Alta" solo para stock crítico, caídas significativas o tendencias a la baja.
             6. Español rioplatense, claro, sin tecnicismos (no expliques qué es Mann-Kendall).
             7. Montos con el mismo formato de los hallazgos: $ 1.234.567. Porcentajes: 12,5 %.
+
+            8. Los medios registrados describen ventas, incluso pendientes. No los describas como cobros efectivos ni ingresos de Caja.
+               Por rubro se suman líneas antes de IVA. Por medio registrado se suma el total de venta, con IVA cuando corresponde.
 
             Respondé solo con JSON:
             {"resumen": "2 o 3 oraciones",

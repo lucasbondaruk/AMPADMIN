@@ -1,0 +1,16 @@
+# Copiá esta plantilla como ia.properties en el directorio de trabajo.
+# Git ignora ia.properties en la raíz del proyecto.
+# Para otra ubicación, pasá -Dampadmin.ia.config=<ruta> al iniciar Java.
+proveedor=ollama
+ollama.url=http://localhost:11434
+ollama.modelo=qwen3:8b
+ollama.temperatura=0.2
+ollama.contexto=8192
+# Omití ollama.pensar si tu modelo no soporta esta opción.
+ollama.pensar=false
+# Límite por solicitud, de 1 a 600 segundos. Si se omite: Ollama 600, Claude 120.
+#ia.timeout.segundos=120
+
+# Para usar Claude, cambiá proveedor a claude y definí ANTHROPIC_API_KEY.
+#claude.modelo=claude-sonnet-5-5
+# Para desactivar la IA, usá proveedor=ninguno.

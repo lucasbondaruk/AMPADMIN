@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
@@ -17,29 +18,68 @@ public class DMovimientoCaja {
     private final SqlConection conexion = new SqlConection();
     private static final String COLUMNAS = "idMovimientoCaja, tipoMovimiento, "
             + "monto, motivo, fecha, idUsuarioRegistro, idVenta, idMetodoPago";
+    private static final String INSERTAR = "INSERT INTO dbo.MovimientoCaja "
+            + "(tipoMovimiento, monto, motivo, idUsuarioRegistro, idVenta, idMetodoPago) VALUES (?, ?, ?, ?, ?, ?)";
 
     public boolean insertar(MovimientoCaja movimiento) throws SQLException {
-        String sql = "INSERT INTO dbo.MovimientoCaja "
-                + "(tipoMovimiento, monto, motivo, idUsuarioRegistro, idVenta, idMetodoPago) "
-                + "VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection con = conexion.getConexion()) {
+            return insertar(con, movimiento) > 0;
+        }
+    }
 
-        try (Connection con = conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, movimiento.getTipoMovimiento());
-            ps.setBigDecimal(2, movimiento.getMonto());
-            ps.setString(3, movimiento.getMotivo());
-            ps.setInt(4, movimiento.getIdUsuarioRegistro());
-            if (movimiento.getIdVenta() == null) {
-                ps.setNull(5, Types.INTEGER);
-            } else {
-                ps.setInt(5, movimiento.getIdVenta());
+    public int insertar(Connection con, MovimientoCaja movimiento) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(INSERTAR)) {
+            prepararInsercion(ps, movimiento);
+            return ps.executeUpdate();
+        }
+    }
+
+    public int insertarConId(Connection con, MovimientoCaja movimiento) throws SQLException {
+        if (con.getAutoCommit()) {
+            throw new SQLException("El movimiento requiere una transacción activa.");
+        }
+        try (PreparedStatement ps = con.prepareStatement(INSERTAR, Statement.RETURN_GENERATED_KEYS)) {
+            prepararInsercion(ps, movimiento);
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("El movimiento no afectó exactamente una fila.");
             }
-            if (movimiento.getIdMetodoPago() == null) {
-                ps.setNull(6, Types.INTEGER);
-            } else {
-                ps.setInt(6, movimiento.getIdMetodoPago());
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    int id = rs.getInt(1);
+                    if (id > 0 && !rs.next()) {
+                        return id;
+                    }
+                }
+                throw new SQLException("No se recuperó una identidad válida del movimiento.");
             }
-            return ps.executeUpdate() > 0;
+        }
+    }
+
+    private static void prepararInsercion(PreparedStatement ps, MovimientoCaja movimiento) throws SQLException {
+        ps.setString(1, movimiento.getTipoMovimiento());
+        ps.setBigDecimal(2, movimiento.getMonto());
+        ps.setString(3, movimiento.getMotivo());
+        ps.setInt(4, movimiento.getIdUsuarioRegistro());
+        if (movimiento.getIdVenta() == null) {
+            ps.setNull(5, Types.INTEGER);
+        } else {
+            ps.setInt(5, movimiento.getIdVenta());
+        }
+        if (movimiento.getIdMetodoPago() == null) {
+            ps.setNull(6, Types.INTEGER);
+        } else {
+            ps.setInt(6, movimiento.getIdMetodoPago());
+        }
+    }
+
+    public MovimientoCaja buscarIngresoVenta(Connection con, int idVenta) throws SQLException {
+        String sql = "SELECT " + COLUMNAS + " FROM dbo.MovimientoCaja "
+                + "WHERE idVenta = ? AND tipoMovimiento = 'Ingreso'";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idVenta);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapear(rs) : null;
+            }
         }
     }
 

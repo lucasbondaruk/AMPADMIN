@@ -11,15 +11,29 @@ import Modelos.Cliente;
 
 public class DCliente {
 
+    private static final String CUIT_NORMALIZADO = "REPLACE(REPLACE(REPLACE(cuit, '-', ''), ' ', ''), '.', '')";
+
+    public static final class CuitDuplicado extends SQLException {
+        public CuitDuplicado() {
+            super("El CUIT/CUIL ya est\u00e1 registrado.");
+        }
+    }
+
     private SqlConection conexion = new SqlConection();
 
     public void insert(Cliente c) throws Exception {
+        try (Connection con = conexion.getConexion()) {
+            insert(con, c);
+        }
+    }
 
+    void insert(Connection con, Cliente c) throws SQLException {
         String sql = "INSERT INTO dbo.Cliente "
                 + "(razonSocial, telefono, cuit, fchaIngreso, domicilio, mail, tipoCliente,estado,tipoPersona,idCondIva) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?,?,?,?)";
+                + "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS ("
+                + "SELECT 1 FROM dbo.Cliente WITH (UPDLOCK, HOLDLOCK) WHERE " + CUIT_NORMALIZADO + " = ?)";
 
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, c.getRazonSocial());
             ps.setString(2, c.getTelefono());
@@ -30,25 +44,30 @@ public class DCliente {
             ps.setString(7, c.getTipoCliente());
             ps.setString(8,c.getEstado());
             ps.setString(9,c.getTipoPersona());
-            ps.setInt(10,c.getIdCondIva());
+            ps.setInt(10, c.getIdCondIva());
+            ps.setString(11, c.getCuit());
 
             int filas = ps.executeUpdate();
 
-            if (filas == 0) {
-                throw new Exception("No se insertó ningún registro");
+            if (filas != 1) {
+                throw new CuitDuplicado();
             }
-
-        } catch (Exception e) {
-            throw e;
         }
     }
 
     public void update(Cliente c) throws Exception {
+        try (Connection con = conexion.getConexion()) {
+            update(con, c);
+        }
+    }
+
+    void update(Connection con, Cliente c) throws SQLException {
         String sql = "UPDATE dbo.Cliente SET "
                 + "razonSocial=?, telefono=?, cuit=?, fchaIngreso=?, domicilio=?, mail=?, tipoCliente=?, estado=?, tipoPersona=?, idCondIva = ? "
-                + "WHERE idCliente=?";
+                + "WHERE idCliente=? AND NOT EXISTS (SELECT 1 FROM dbo.Cliente WITH (UPDLOCK, HOLDLOCK) "
+                + "WHERE " + CUIT_NORMALIZADO + " = ? AND idCliente <> ?)";
 
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, c.getRazonSocial());
             ps.setString(2, c.getTelefono());
@@ -60,16 +79,12 @@ public class DCliente {
             ps.setString(8, c.getEstado() == null || c.getEstado().isBlank() ? "Activo" : c.getEstado());
             ps.setString(9, c.getTipoPersona());
             ps.setInt(10, c.getIdCondIva());
-            ps.setInt(11, c.getIdCliente()); // WHERE idCliente = ?
-
-            int filas = ps.executeUpdate();
-
-            if (filas == 0) {
-                throw new Exception("No existe el id " + c.getIdCliente() + ". Ingrese un ID válido");
+            ps.setInt(11, c.getIdCliente());
+            ps.setString(12, c.getCuit());
+            ps.setInt(13, c.getIdCliente());
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("El cliente no existe o el CUIT/CUIL pertenece a otra cuenta.");
             }
-
-        } catch (Exception e) {
-            throw new Exception("Error al actualizar la cuenta corriente: " + e.getMessage(), e);
         }
     }
 
@@ -94,9 +109,15 @@ public class DCliente {
     }
 
     public Cliente select(String cuit) throws Exception {
-        String sql = "SELECT * FROM dbo.Cliente WHERE cuit = ? AND estado = 'Activo'";
+        try (Connection con = conexion.getConexion()) {
+            return select(con, cuit);
+        }
+    }
 
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+    Cliente select(Connection con, String cuit) throws SQLException {
+        String sql = "SELECT * FROM dbo.Cliente WHERE " + CUIT_NORMALIZADO + " = ? AND estado = 'Activo'";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, cuit);
 
@@ -116,12 +137,12 @@ public class DCliente {
                     c.setTipoPersona(rs.getString("tipoPersona"));
                     c.setIdCondIva(rs.getInt("idCondIva"));
 
+                    if (rs.next()) {
+                        throw new SQLException("Hay varios clientes activos con ese CUIT/CUIL. Revise los registros.");
+                    }
                     return c;
                 }
-
                 return null;
-            } catch (SQLException e) {
-                throw new Exception("Error al buscar la cuenta corriente");
             }
         }
     }
@@ -155,43 +176,4 @@ public class DCliente {
         return lista;
     }
 
-    /** true si el CUIT ya lo tiene OTRO cliente (distinto del que se está modificando). */
-    public boolean existeCuitEnOtroCliente(String cuit, int idCliente) throws Exception {
-
-        String sql = "SELECT COUNT(*) FROM dbo.Cliente WHERE cuit = ? AND idCliente <> ?";
-
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, cuit);
-            ps.setInt(2, idCliente);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() && rs.getInt(1) > 0;
-            }
-
-        } catch (SQLException e) {
-            throw new Exception("Error al verificar CUIT", e);
-        }
-    }
-
-    public boolean existeCuit(String cuit) throws Exception {
-
-        String sql = "SELECT COUNT(*) FROM dbo.Cliente WHERE cuit = ?";
-
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, cuit);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt(1) > 0;
-                }
-            }
-
-            return false;
-
-        } catch (SQLException e) {
-            throw new Exception("Error al verificar CUIT", e);
-        }
-    }
 }

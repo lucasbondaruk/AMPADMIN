@@ -69,9 +69,7 @@ public class NCobros {
         nuevoCobro.setCodCli(idCliente);
         nuevoCobro.setCodMp(idMetodoPago);
 
-        // Convertimos a int si tu modelo maneja totalCompras como entero, 
-        // pero lo ideal es mantenerlo en double/float por los centavos de la deuda.
-        nuevoCobro.setTotalCompras((int) totalCompras);
+        nuevoCobro.setTotalCompras(totalCompras);
 
         nuevoCobro.setCuotas(cuotas);
         nuevoCobro.setInteres(interes);
