@@ -1,5 +1,6 @@
 package Presentacion;
 
+import com.toedter.calendar.JDateChooser;
 import Modelos.Transferencia;
 import Modelos.Usuario;
 import Negocio.NNegocio;
@@ -43,7 +44,7 @@ import javax.swing.table.DefaultTableModel;
 final class ControladorTransferencias {
 
     record Controles(JComboBox<String> tipo, JTextField monto, JTextArea motivo, JTextField referencia,
-            JButton registrar, JTextField desde, JTextField hasta, JComboBox<String> tipoFiltro,
+            JButton registrar, JDateChooser desde, JDateChooser hasta, JComboBox<String> tipoFiltro,
             JButton buscar, JButton limpiar, JTable tabla, JLabel ingresos, JLabel egresos, JLabel balance,
             JButton editar, JButton cerrar, JButton emitirInforme) {}
 
@@ -69,6 +70,8 @@ final class ControladorTransferencias {
         this.usuario = usuario;
         this.vista = vista;
         this.negocio = negocio;
+        CampoFechaCaja.conservarTexto(vista.desde());
+        CampoFechaCaja.conservarTexto(vista.hasta());
         modelo = (DefaultTableModel) vista.tabla().getModel();
         vista.tabla().setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         vista.tabla().setDefaultEditor(String.class, null);
@@ -96,7 +99,7 @@ final class ControladorTransferencias {
             return;
         }
         try {
-            cargar(leerFiltro(vista.desde().getText(), vista.hasta().getText(),
+            cargar(leerFiltro(CampoFechaCaja.texto(vista.desde()), CampoFechaCaja.texto(vista.hasta()),
                     (String) vista.tipoFiltro().getSelectedItem()));
         } catch (IllegalArgumentException ex) {
             advertir(ex.getMessage());
@@ -107,8 +110,8 @@ final class ControladorTransferencias {
         if (ocupado) {
             return;
         }
-        vista.desde().setText("");
-        vista.hasta().setText("");
+        vista.desde().setDate(null);
+        vista.hasta().setDate(null);
         vista.tipoFiltro().setSelectedItem("Todos");
         buscar();
     }

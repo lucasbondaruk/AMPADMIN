@@ -164,9 +164,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private Proveedor proveedorSeleccionado;
     private MNegocio n;
     private final NHistorialCaja nHistorialCaja = new NHistorialCaja();
-    private List<RegistroHistorialCaja> registrosHistorialCaja = new ArrayList<>();
     private List<MetodoPago> metodosHistorialCaja = new ArrayList<>();
-    private boolean historialCajaOcupado;
     private Cierre cierreCajaActual;
     private boolean cierreCajaOcupado;
     private boolean cierreCajaImprimiendo;
@@ -617,9 +615,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblTituloHistorialCaja = new javax.swing.JLabel();
         panelFiltrosHistorialCaja = new javax.swing.JPanel();
         lblDesdeHistorialCaja = new javax.swing.JLabel();
-        txtFechaDesdeHistorialCaja = new javax.swing.JFormattedTextField();
+        txtFechaDesdeHistorialCaja = new com.toedter.calendar.JDateChooser();
         lblHastaHistorialCaja = new javax.swing.JLabel();
-        txtFechaHastaHistorialCaja = new javax.swing.JFormattedTextField();
+        txtFechaHastaHistorialCaja = new com.toedter.calendar.JDateChooser();
         lblTipoHistorialCaja = new javax.swing.JLabel();
         cbTipoHistorialCaja = new javax.swing.JComboBox<>();
         lblMetodoHistorialCaja = new javax.swing.JLabel();
@@ -684,9 +682,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         panelFiltrosTransferencias = new javax.swing.JPanel();
         lblFiltrosTransferencias = new javax.swing.JLabel();
         lblDesdeTransferencias = new javax.swing.JLabel();
-        txtDesdeTransferencias = new javax.swing.JTextField();
+        txtDesdeTransferencias = new com.toedter.calendar.JDateChooser();
         lblHastaTransferencias = new javax.swing.JLabel();
-        txtHastaTransferencias = new javax.swing.JTextField();
+        txtHastaTransferencias = new com.toedter.calendar.JDateChooser();
         lblTipoFiltroTransferencias = new javax.swing.JLabel();
         cbTipoFiltroTransferencias = new javax.swing.JComboBox<>();
         btnBuscarTransferencias = new javax.swing.JButton();
@@ -3362,11 +3360,13 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblDesdeHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         lblDesdeHistorialCaja.setText("Desde:");
         panelFiltrosHistorialCaja.add(lblDesdeHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 15, 100, 25));
+        txtFechaDesdeHistorialCaja.setDateFormatString("dd/MM/yyyy");
         panelFiltrosHistorialCaja.add(txtFechaDesdeHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 45, 150, 30));
 
         lblHastaHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         lblHastaHistorialCaja.setText("Hasta:");
         panelFiltrosHistorialCaja.add(lblHastaHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(190, 15, 100, 25));
+        txtFechaHastaHistorialCaja.setDateFormatString("dd/MM/yyyy");
         panelFiltrosHistorialCaja.add(txtFechaHastaHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(190, 45, 150, 30));
 
         lblTipoHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
@@ -3650,10 +3650,12 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         lblDesdeTransferencias.setText("Desde:");
         panelFiltrosTransferencias.add(lblDesdeTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 40, 135, 20));
+        txtDesdeTransferencias.setDateFormatString("dd/MM/yyyy");
         panelFiltrosTransferencias.add(txtDesdeTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 65, 135, 30));
 
         lblHastaTransferencias.setText("Hasta:");
         panelFiltrosTransferencias.add(lblHastaTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(160, 40, 135, 20));
+        txtHastaTransferencias.setDateFormatString("dd/MM/yyyy");
         panelFiltrosTransferencias.add(txtHastaTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(160, 65, 135, 30));
 
         lblTipoFiltroTransferencias.setText("Tipo:");
@@ -8702,222 +8704,308 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
+    private enum PestanaHistorial {
+        COBROS("Cobros", "Fecha", "Boleta", "Cliente", "Tipo", "Método", "Importe", "Responsable", "Estado"),
+        MOVIMIENTOS("Movimientos", "Fecha", "Tipo", "Motivo", "Importe", "Responsable"),
+        DEVOLUCIONES("Devoluciones", "Fecha", "Comprobante", "Boleta", "Cliente", "Compensación", "Importe", "Estado"),
+        TRANSFERENCIAS("Transferencias", "Fecha", "Comprobante", "Tipo", "Motivo", "Importe", "Estado");
+
+        final String titulo;
+        final String[] columnas;
+
+        PestanaHistorial(String titulo, String... columnas) {
+            this.titulo = titulo;
+            this.columnas = columnas;
+        }
+    }
+
+    private record FilaHistorial(Object[] celdas, BigDecimal importe, String detalle) {}
+
+    private final javax.swing.JTabbedPane pestanasHistorial = new javax.swing.JTabbedPane();
+    private final java.util.EnumMap<PestanaHistorial, javax.swing.JTable> tablasHistorial =
+            new java.util.EnumMap<>(PestanaHistorial.class);
+    private List<FilaHistorial> filasHistorial = List.of();
+    private SwingWorker<List<FilaHistorial>, Void> consultaHistorial;
+    private boolean cambiandoPestanaHistorial;
+
     private void configurarHistorialCaja() {
-        cbTipoHistorialCaja.setModel(new DefaultComboBoxModel<>(
-                new String[]{"Todos", "Cobro directo", "Cobro CC", "Ingreso", "Egreso"}));
         cbMetodoHistorialCaja.setModel(new DefaultComboBoxModel<>(new String[]{"Todos"}));
         cbEstadoHistorialCaja.setModel(new DefaultComboBoxModel<>(new String[]{"Todos"}));
         cbEstadoHistorialCaja.setToolTipText("Estado de la venta asociada a un cobro directo.");
-        txtFechaDesdeHistorialCaja.setToolTipText("dd/MM/yyyy");
-        txtFechaHastaHistorialCaja.setToolTipText("dd/MM/yyyy");
-        tablaHistorialCaja.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        CampoFechaCaja.conservarTexto(txtFechaDesdeHistorialCaja);
+        CampoFechaCaja.conservarTexto(txtFechaHastaHistorialCaja);
+        // El diseñador conserva el scroll y la tabla originales; en ejecución pasan a Cobros.
+        panelHistorialCaja.remove(scrollHistorialCaja);
+        for (PestanaHistorial pestana : PestanaHistorial.values()) {
+            javax.swing.JTable tabla = pestana == PestanaHistorial.COBROS
+                    ? tablaHistorialCaja : new javax.swing.JTable();
+            tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            tabla.setModel(modeloHistorial(pestana));
+            tablasHistorial.put(pestana, tabla);
+            tabla.getSelectionModel().addListSelectionListener(evt -> actualizarDetalleHistorial());
+            javax.swing.JScrollPane scroll = pestana == PestanaHistorial.COBROS
+                    ? scrollHistorialCaja : new javax.swing.JScrollPane(tabla);
+            pestanasHistorial.addTab(pestana.titulo, scroll);
+        }
+        boolean devolucionesAutorizadas = usuarioLogueado != null && usuarioLogueado.getId() > 0
+                && usuarioLogueado.getIdRol() != null && "Activo".equalsIgnoreCase(usuarioLogueado.getEstado())
+                && ("Cajero".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol())
+                    || "Gerente".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol()));
+        pestanasHistorial.setEnabledAt(PestanaHistorial.DEVOLUCIONES.ordinal(), devolucionesAutorizadas);
+        panelHistorialCaja.add(pestanasHistorial,
+                new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 220, 900, 285));
         btnCajaHistorial.addActionListener(evt -> mostrarHistorialCaja());
+        pestanasHistorial.addChangeListener(evt -> {
+            if (!cambiandoPestanaHistorial) {
+                cargarPestanaHistorial();
+            }
+        });
         btnBuscarHistorialCaja.addActionListener(evt -> buscarHistorialCaja());
-        btnLimpiarHistorialCaja.addActionListener(evt -> limpiarHistorialCaja());
+        btnLimpiarHistorialCaja.addActionListener(evt -> cargarHoyHistorial());
         btnVerDetalleHistorialCaja.addActionListener(evt -> verDetalleHistorialCaja());
-        actualizarTablaHistorialCaja(new ArrayList<>());
+        mostrarFilasHistorial(PestanaHistorial.COBROS, List.of(), "Operaciones: 0");
     }
 
     private void mostrarHistorialCaja() {
         mostrarVistaCaja("historial");
-        if (historialCajaOcupado) {
-            return;
-        }
-        ocuparHistorialCaja(true);
-        new SwingWorker<Void, Void>() {
-            private List<MetodoPago> metodos;
+        cambiandoPestanaHistorial = true;
+        pestanasHistorial.setSelectedIndex(0);
+        cambiandoPestanaHistorial = false;
+        cargarHoyHistorial();
+        cargarFiltrosCobros();
+    }
+
+    private void cargarFiltrosCobros() {
+        new SwingWorker<List<MetodoPago>, Void>() {
             private List<String> estados;
 
             @Override
-            protected Void doInBackground() throws Exception {
-                metodos = nHistorialCaja.listarMetodos();
+            protected List<MetodoPago> doInBackground() throws SQLException {
                 estados = nHistorialCaja.listarEstados();
-                return null;
+                return nHistorialCaja.listarMetodos();
             }
 
             @Override
             protected void done() {
                 try {
-                    get();
-                    Integer idAnterior = metodoSeleccionadoHistorialCaja();
-                    Object estadoAnterior = cbEstadoHistorialCaja.getSelectedItem();
-                    metodosHistorialCaja = metodos;
+                    String metodoAnterior = (String) cbMetodoHistorialCaja.getSelectedItem();
+                    String estadoAnterior = (String) cbEstadoHistorialCaja.getSelectedItem();
+                    metodosHistorialCaja = get();
                     cbMetodoHistorialCaja.removeAllItems();
                     cbMetodoHistorialCaja.addItem("Todos");
-                    for (MetodoPago metodo : metodos) {
-                        cbMetodoHistorialCaja.addItem(valorHistorialCaja(metodo.getDescripcion())
-                                + " (" + metodo.getIdMetodoPago() + ")");
-                        if (Integer.valueOf(metodo.getIdMetodoPago()).equals(idAnterior)) {
-                            cbMetodoHistorialCaja.setSelectedIndex(cbMetodoHistorialCaja.getItemCount() - 1);
-                        }
+                    for (MetodoPago metodo : metodosHistorialCaja) {
+                        cbMetodoHistorialCaja.addItem(metodo.getDescripcion() + " (#" + metodo.getIdMetodoPago() + ")");
                     }
                     cbEstadoHistorialCaja.removeAllItems();
                     cbEstadoHistorialCaja.addItem("Todos");
-                    for (String estado : estados) {
-                        cbEstadoHistorialCaja.addItem(estado);
-                        if (estado.equals(estadoAnterior)) {
-                            cbEstadoHistorialCaja.setSelectedItem(estado);
-                        }
-                    }
+                    estados.forEach(cbEstadoHistorialCaja::addItem);
+                    cbMetodoHistorialCaja.setSelectedItem(metodoAnterior);
+                    cbEstadoHistorialCaja.setSelectedItem(estadoAnterior);
+                    cbMetodoHistorialCaja.setToolTipText(null);
+                    cbEstadoHistorialCaja.setToolTipText("Estado de la venta asociada a un cobro directo.");
                 } catch (Exception ex) {
-                    informarErrorHistorialCaja(ex);
-                } finally {
-                    ocuparHistorialCaja(false);
+                    logger.log(java.util.logging.Level.WARNING, "No se pudieron cargar los filtros de cobros.", ex);
+                    cbMetodoHistorialCaja.setToolTipText("No se pudieron cargar los métodos. Reabra Historial para actualizar.");
+                    cbEstadoHistorialCaja.setToolTipText("No se pudieron cargar los estados. Reabra Historial para actualizar.");
                 }
             }
         }.execute();
     }
 
-    private Integer metodoSeleccionadoHistorialCaja() {
-        int indice = cbMetodoHistorialCaja.getSelectedIndex();
-        return indice > 0 ? metodosHistorialCaja.get(indice - 1).getIdMetodoPago() : null;
+    private PestanaHistorial pestanaHistorialActual() {
+        return PestanaHistorial.values()[pestanasHistorial.getSelectedIndex()];
     }
 
-    private void ocuparHistorialCaja(boolean ocupado) {
-        historialCajaOcupado = ocupado;
-        btnBuscarHistorialCaja.setEnabled(!ocupado);
-        btnLimpiarHistorialCaja.setEnabled(!ocupado);
-        cbTipoHistorialCaja.setEnabled(!ocupado);
-        cbMetodoHistorialCaja.setEnabled(!ocupado);
-        cbEstadoHistorialCaja.setEnabled(!ocupado);
-        txtFechaDesdeHistorialCaja.setEnabled(!ocupado);
-        txtFechaHastaHistorialCaja.setEnabled(!ocupado);
+    private void cargarHoyHistorial() {
+        java.util.Date hoy = java.sql.Date.valueOf(java.time.LocalDate.now());
+        txtFechaDesdeHistorialCaja.setDate(hoy);
+        txtFechaHastaHistorialCaja.setDate(hoy);
+        cargarPestanaHistorial();
+    }
+
+    private void cargarPestanaHistorial() {
+        if (consultaHistorial != null) {
+            var consultaAnterior = consultaHistorial;
+            consultaHistorial = null;
+            consultaAnterior.cancel(true);
+        }
+        btnBuscarHistorialCaja.setEnabled(true);
+        PestanaHistorial pestana = pestanaHistorialActual();
+        String[] tipos = switch (pestana) {
+            case COBROS -> new String[]{"Todos", "Cobro directo", "Cobro CC"};
+            case MOVIMIENTOS, TRANSFERENCIAS -> new String[]{"Todos", "Ingreso", "Egreso"};
+            case DEVOLUCIONES -> new String[]{"Todos", "Vale", "Dinero"};
+        };
+        cbTipoHistorialCaja.setModel(new DefaultComboBoxModel<>(tipos));
+        lblTipoHistorialCaja.setText(pestana == PestanaHistorial.DEVOLUCIONES ? "Compensación:" : "Tipo:");
+        boolean cobros = pestana == PestanaHistorial.COBROS;
+        lblMetodoHistorialCaja.setVisible(cobros);
+        cbMetodoHistorialCaja.setVisible(cobros);
+        lblEstadoHistorialCaja.setVisible(cobros);
+        cbEstadoHistorialCaja.setVisible(cobros);
+        if (cbMetodoHistorialCaja.getItemCount() > 0) cbMetodoHistorialCaja.setSelectedIndex(0);
+        if (cbEstadoHistorialCaja.getItemCount() > 0) cbEstadoHistorialCaja.setSelectedIndex(0);
+        mostrarFilasHistorial(pestana, List.of(), "Operaciones: 0");
+        buscarHistorialCaja();
     }
 
     private void buscarHistorialCaja() {
-        if (historialCajaOcupado) {
-            return;
-        }
         final java.time.LocalDate desde;
         final java.time.LocalDate hasta;
         try {
-            desde = nHistorialCaja.interpretarFecha(txtFechaDesdeHistorialCaja.getText());
-            hasta = nHistorialCaja.interpretarFecha(txtFechaHastaHistorialCaja.getText());
-            if (desde.isAfter(hasta)) {
-                throw new IllegalArgumentException("Desde no puede ser posterior a Hasta.");
-            }
+            desde = nHistorialCaja.interpretarFecha(CampoFechaCaja.texto(txtFechaDesdeHistorialCaja));
+            hasta = nHistorialCaja.interpretarFecha(CampoFechaCaja.texto(txtFechaHastaHistorialCaja));
+            if (desde.isAfter(hasta)) throw new IllegalArgumentException("Desde no puede ser posterior a Hasta.");
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Revise las fechas", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Historial de Caja", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        final String tipo = (String) cbTipoHistorialCaja.getSelectedItem();
-        final Integer idMetodo = metodoSeleccionadoHistorialCaja();
-        final String estado = (String) cbEstadoHistorialCaja.getSelectedItem();
-        ocuparHistorialCaja(true);
-        new SwingWorker<List<RegistroHistorialCaja>, Void>() {
+        PestanaHistorial pestana = pestanaHistorialActual();
+        String tipo = (String) cbTipoHistorialCaja.getSelectedItem();
+        int metodo = cbMetodoHistorialCaja.getSelectedIndex();
+        Integer idMetodo = pestana == PestanaHistorial.COBROS && metodo > 0
+                ? metodosHistorialCaja.get(metodo - 1).getIdMetodoPago() : null;
+        String estado = pestana == PestanaHistorial.COBROS ? (String) cbEstadoHistorialCaja.getSelectedItem() : null;
+        if (consultaHistorial != null) consultaHistorial.cancel(true);
+        btnBuscarHistorialCaja.setEnabled(false);
+        lblCantidadOperacionesHistorialCaja.setText("Consultando…");
+        consultaHistorial = new SwingWorker<>() {
             @Override
-            protected List<RegistroHistorialCaja> doInBackground() throws Exception {
-                return nHistorialCaja.buscar(desde, hasta, tipo, idMetodo, estado);
+            protected List<FilaHistorial> doInBackground() throws SQLException {
+                return consultarFilasHistorial(pestana, desde, hasta, tipo, idMetodo, estado);
             }
 
             @Override
             protected void done() {
+                if (consultaHistorial != this) return;
+                consultaHistorial = null;
+                btnBuscarHistorialCaja.setEnabled(true);
                 try {
-                    actualizarTablaHistorialCaja(get());
+                    List<FilaHistorial> filas = get();
+                    mostrarFilasHistorial(pestana, filas,
+                            filas.isEmpty() ? "Sin operaciones" : "Operaciones: " + filas.size());
                 } catch (Exception ex) {
-                    informarErrorHistorialCaja(ex);
-                } finally {
-                    ocuparHistorialCaja(false);
+                    logger.log(java.util.logging.Level.WARNING, "Error al consultar el historial de caja.", ex);
+                    lblCantidadOperacionesHistorialCaja.setText("Error de consulta");
+                    JOptionPane.showMessageDialog(PPanelAMP.this, "No se pudo consultar el historial de Caja.",
+                            "Historial de Caja", JOptionPane.ERROR_MESSAGE);
                 }
+                actualizarDetalleHistorial();
             }
-        }.execute();
+        };
+        actualizarDetalleHistorial();
+        consultaHistorial.execute();
     }
 
-    private void limpiarHistorialCaja() {
-        txtFechaDesdeHistorialCaja.setText("");
-        txtFechaHastaHistorialCaja.setText("");
-        cbTipoHistorialCaja.setSelectedIndex(0);
-        cbMetodoHistorialCaja.setSelectedIndex(0);
-        cbEstadoHistorialCaja.setSelectedIndex(0);
-        actualizarTablaHistorialCaja(new ArrayList<>());
+    private List<FilaHistorial> consultarFilasHistorial(PestanaHistorial pestana,
+            java.time.LocalDate desde, java.time.LocalDate hasta, String tipo, Integer metodo, String estado)
+            throws SQLException {
+        return switch (pestana) {
+            case COBROS, MOVIMIENTOS -> nHistorialCaja.buscar(desde, hasta, tipo, metodo, estado).stream()
+                    .filter(r -> pestana == PestanaHistorial.COBROS
+                            ? r.getOrigen() != RegistroHistorialCaja.Origen.MOVIMIENTO
+                            : r.getOrigen() == RegistroHistorialCaja.Origen.MOVIMIENTO && r.getComprobanteDevolucion() == null)
+                    .map(r -> filaMovimientoHistorial(pestana, r)).toList();
+            case DEVOLUCIONES -> new Negocio.NDevolucion().listarHistorial(desde, hasta).stream()
+                    .filter(r -> "Todos".equals(tipo) || tipo.equals(r.devolucion().getModalidadCompensacion()))
+                    .map(r -> {
+                        var d = r.devolucion();
+                        return new FilaHistorial(new Object[]{fechaHoraHistorial(d.getFechaRegistro(), false),
+                            d.getNumeroComprobante(), r.numVenta(), valorHistorialCaja(r.cliente()),
+                            d.getModalidadCompensacion(), monedaHistorial(r.importeDevuelto()), d.getEstado()},
+                                r.importeDevuelto(), "Motivo: " + valorHistorialCaja(d.getMotivo())
+                                + "\nStock repuesto: " + (d.isReponeStock() ? "Sí" : "No"));
+                    }).toList();
+            case TRANSFERENCIAS -> new Negocio.NTransferencia().listarPorFechas(desde, hasta, tipo).stream()
+                    .map(t -> new FilaHistorial(new Object[]{fechaHoraHistorial(t.getFechaRegistro(), false),
+                        t.getNumeroComprobante(), t.getTipo(), t.getMotivo(), monedaHistorial(t.getMonto()), t.getEstado()},
+                            t.getMonto(), "Referencia bancaria: " + valorHistorialCaja(t.getReferenciaBancaria())))
+                    .toList();
+        };
+    }
+
+    private FilaHistorial filaMovimientoHistorial(PestanaHistorial pestana, RegistroHistorialCaja r) {
+        String fecha = fechaHoraHistorial(r.getFecha(), r.getOrigen() == RegistroHistorialCaja.Origen.COBRO_CC);
+        Object[] celdas = pestana == PestanaHistorial.COBROS
+                ? new Object[]{fecha, valorHistorialCaja(r.getNumeroBoleta()), valorHistorialCaja(r.getCliente()),
+                    r.getTipo(), valorHistorialCaja(r.getMetodo()), monedaHistorial(r.getMonto()),
+                    valorHistorialCaja(r.getResponsable()), valorHistorialCaja(r.getEstado())}
+                : new Object[]{fecha, r.getTipo(), valorHistorialCaja(r.getMotivo()), monedaHistorial(r.getMonto()),
+                    valorHistorialCaja(r.getResponsable())};
+        String detalle = "ID: " + r.getIdOrigen();
+        if (pestana == PestanaHistorial.COBROS) {
+            detalle += r.getOrigen() == RegistroHistorialCaja.Origen.COBRO_CC
+                    ? "\nEl registro administrativo no informa boletas asociadas ni operador."
+                    : "\nMotivo: " + valorHistorialCaja(r.getMotivo());
+        }
+        return new FilaHistorial(celdas, r.getMonto(), detalle);
     }
 
     private String valorHistorialCaja(Object valor) {
-        return valor == null ? "\u2014" : valor.toString();
+        return valor == null || valor.toString().isBlank() ? "—" : valor.toString();
     }
 
-    private String fechaHistorialCaja(RegistroHistorialCaja registro) {
-        return registro.getFecha() == null ? "\u2014" : new SimpleDateFormat(
-                registro.getOrigen() == RegistroHistorialCaja.Origen.COBRO_CC
-                ? "dd/MM/yyyy" : "dd/MM/yyyy HH:mm:ss").format(registro.getFecha());
+    private String fechaHoraHistorial(java.util.Date fecha, boolean soloFecha) {
+        return new java.text.SimpleDateFormat(soloFecha ? "dd/MM/yyyy" : "dd/MM/yyyy HH:mm").format(fecha);
     }
 
-    private void actualizarTablaHistorialCaja(List<RegistroHistorialCaja> registros) {
-        DefaultTableModel modelo = new DefaultTableModel(new String[]{"Fecha/Hora", "N\u00b0 Boleta",
-            "Cliente", "Tipo", "M\u00e9todo", "Monto", "Responsable", "Estado"}, 0) {
+    private String monedaHistorial(BigDecimal importe) {
+        return importe == null ? valorHistorialCaja(null)
+                : NumberFormat.getCurrencyInstance(Locale.of("es", "AR")).format(importe);
+    }
+
+    private DefaultTableModel modeloHistorial(PestanaHistorial pestana) {
+        return new DefaultTableModel(pestana.columnas, 0) {
             @Override
             public boolean isCellEditable(int fila, int columna) {
                 return false;
             }
         };
-        NumberFormat moneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
-        for (RegistroHistorialCaja registro : registros) {
-            modelo.addRow(new Object[]{fechaHistorialCaja(registro),
-                valorHistorialCaja(registro.getNumeroBoleta()), valorHistorialCaja(registro.getCliente()),
-                registro.getComprobanteDevolucion() != null ? "Egreso por devolución" : registro.getTipo(),
-                valorHistorialCaja(registro.getMetodo()), montoHistorialCaja(registro, moneda),
-                valorHistorialCaja(registro.getResponsable()), valorHistorialCaja(registro.getEstado())});
-        }
-        // La lista conserva origen + ID; su orden corresponde al modelo, no a la vista ordenada.
-        registrosHistorialCaja = new ArrayList<>(registros);
-        tablaHistorialCaja.setModel(modelo);
-        lblCantidadOperacionesHistorialCaja.setText("Operaciones: " + registros.size());
-        lblTotalVentasHistorialCaja.setText("Total cobros: " + moneda.format(nHistorialCaja.totalCobros(registros)));
-        lblTotalVentasHistorialCaja.setToolTipText("Suma los importes registrados de cobros directos y de cuenta "
-                + "corriente que coinciden con los filtros. Excluye los movimientos de Caja.");
     }
 
-    private String montoHistorialCaja(RegistroHistorialCaja registro, NumberFormat moneda) {
-        return registro.getMonto() == null ? valorHistorialCaja(null) : moneda.format(registro.getMonto());
+    private void mostrarFilasHistorial(PestanaHistorial pestana, List<FilaHistorial> filas, String estado) {
+        DefaultTableModel modelo = modeloHistorial(pestana);
+        filas.forEach(fila -> modelo.addRow(fila.celdas()));
+        filasHistorial = filas;
+        tablasHistorial.get(pestana).setModel(modelo);
+        if (pestana == PestanaHistorial.MOVIMIENTOS || pestana == PestanaHistorial.TRANSFERENCIAS) {
+            int columnaMotivo = pestana == PestanaHistorial.MOVIMIENTOS ? 2 : 3;
+            tablasHistorial.get(pestana).getColumnModel().getColumn(columnaMotivo).setPreferredWidth(240);
+        }
+        lblCantidadOperacionesHistorialCaja.setText(estado);
+        lblTotalVentasHistorialCaja.setVisible(pestana == PestanaHistorial.COBROS);
+        if (pestana == PestanaHistorial.COBROS) {
+            BigDecimal total = filas.stream().map(FilaHistorial::importe).filter(java.util.Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            lblTotalVentasHistorialCaja.setText("Total cobros: " + monedaHistorial(total));
+        }
+        actualizarDetalleHistorial();
+    }
+
+    private void actualizarDetalleHistorial() {
+        btnVerDetalleHistorialCaja.setEnabled(consultaHistorial == null
+                && tablasHistorial.get(pestanaHistorialActual()).getSelectedRow() >= 0);
     }
 
     private void verDetalleHistorialCaja() {
-        int fila = tablaHistorialCaja.getSelectedRow();
-        if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Seleccione un registro para ver su detalle.",
-                    "Historial de caja", JOptionPane.INFORMATION_MESSAGE);
-            return;
+        PestanaHistorial pestana = pestanaHistorialActual();
+        javax.swing.JTable tabla = tablasHistorial.get(pestana);
+        if (consultaHistorial != null || tabla.getSelectedRow() < 0) return;
+        FilaHistorial fila = filasHistorial.get(tabla.convertRowIndexToModel(tabla.getSelectedRow()));
+        StringBuilder detalle = new StringBuilder();
+        for (int i = 0; i < pestana.columnas.length; i++) {
+            detalle.append(pestana.columnas[i]).append(": ").append(valorHistorialCaja(fila.celdas()[i])).append('\n');
         }
-        RegistroHistorialCaja registro = registrosHistorialCaja.get(tablaHistorialCaja.convertRowIndexToModel(fila));
-        String detalle = "ID: " + registro.getIdOrigen() + "\nFecha: " + fechaHistorialCaja(registro)
-                + "\nTipo: " + registro.getTipo() + "\nMonto: "
-                + montoHistorialCaja(registro, NumberFormat.getCurrencyInstance(Locale.of("es", "AR")));
-        if (registro.getOrigen() == RegistroHistorialCaja.Origen.COBRO_DIRECTO) {
-            detalle += "\nNumero de boleta: " + valorHistorialCaja(registro.getNumeroBoleta())
-                    + "\nCliente: " + valorHistorialCaja(registro.getCliente())
-                    + "\nMetodo: " + valorHistorialCaja(registro.getMetodo())
-                    + "\nCajero: " + valorHistorialCaja(registro.getResponsable())
-                    + "\nEstado: " + valorHistorialCaja(registro.getEstado())
-                    + "\nMotivo: " + valorHistorialCaja(registro.getMotivo());
-        } else if (registro.getOrigen() == RegistroHistorialCaja.Origen.COBRO_CC) {
-            detalle += "\nCliente: " + valorHistorialCaja(registro.getCliente())
-                    + "\nMétodo: " + valorHistorialCaja(registro.getMetodo())
-                    + "\nEl registro administrativo no informa boletas asociadas ni operador.";
-        } else {
-            if (registro.getComprobanteDevolucion() != null) {
-                detalle += "\nConcepto: Devolución de dinero"
-                        + "\nComprobante: " + registro.getComprobanteDevolucion()
-                        + "\nBoleta original: " + valorHistorialCaja(registro.getNumeroBoleta());
-            }
-            detalle += "\nUsuario responsable: " + valorHistorialCaja(registro.getResponsable())
-                    + "\nMotivo: " + valorHistorialCaja(registro.getMotivo());
-        }
-        javax.swing.JTextArea texto = new javax.swing.JTextArea(detalle, 14, 48);
+        detalle.append(fila.detalle());
+        javax.swing.JTextArea texto = new javax.swing.JTextArea(detalle.toString(), 14, 48);
         texto.setEditable(false);
         texto.setLineWrap(true);
         texto.setWrapStyleWord(true);
         texto.setCaretPosition(0);
         JOptionPane.showMessageDialog(this, new javax.swing.JScrollPane(texto),
-                "Detalle - " + registro.getOrigen(), JOptionPane.INFORMATION_MESSAGE);
+                "Detalle - " + pestana.titulo, JOptionPane.INFORMATION_MESSAGE);
     }
 
-    private void informarErrorHistorialCaja(Exception ex) {
-        logger.log(java.util.logging.Level.SEVERE, "Error al consultar el historial de caja", ex);
-        JOptionPane.showMessageDialog(this,
-                "No se pudo consultar el historial de caja. Verifique la conexion e intente nuevamente.\n"
-                + "Se conservan los resultados de la ultima busqueda exitosa.",
-                "Historial de caja", JOptionPane.ERROR_MESSAGE);
-    }
 
     private final Negocio.NCobroDirecto cobroDirecto = new Negocio.NCobroDirecto();
     private final java.util.Map<Integer, TarjetaCobroDirecto> tarjetasCobroDirecto = new java.util.HashMap<>();
@@ -9955,7 +10043,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtDescV;
     private javax.swing.JTextField txtDescripcionPP;
     private javax.swing.JTextField txtDescuento;
-    private javax.swing.JTextField txtDesdeTransferencias;
+    private com.toedter.calendar.JDateChooser txtDesdeTransferencias;
     private javax.swing.JLabel txtDetalleDCC;
     private javax.swing.JLabel txtDetalleDCC1;
     private javax.swing.JLabel txtDetalleDCC2;
@@ -9969,11 +10057,11 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtEmailModificarProveedor;
     private javax.swing.JTextField txtEmailProveedor;
     private javax.swing.JLabel txtFechaDCC;
-    private javax.swing.JFormattedTextField txtFechaDesdeHistorialCaja;
-    private javax.swing.JFormattedTextField txtFechaHastaHistorialCaja;
+    private com.toedter.calendar.JDateChooser txtFechaDesdeHistorialCaja;
+    private com.toedter.calendar.JDateChooser txtFechaHastaHistorialCaja;
     private javax.swing.JTextField txtFiltroCuit;
     private javax.swing.JTextField txtFiltroRS;
-    private javax.swing.JTextField txtHastaTransferencias;
+    private com.toedter.calendar.JDateChooser txtHastaTransferencias;
     private javax.swing.JTextField txtIVA;
     private javax.swing.JLabel txtMPDCC;
     private javax.swing.JTextField txtMail;

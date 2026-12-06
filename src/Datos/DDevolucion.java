@@ -259,6 +259,11 @@ public class DDevolucion {
     }
 
     public List<EntradaHistorial> listarHistorial(Connection con) throws SQLException {
+        return listarHistorial(con, null, null);
+    }
+
+    public List<EntradaHistorial> listarHistorial(Connection con, LocalDate desde, LocalDate hasta)
+            throws SQLException {
         String sql = "SELECT " + COLUMNAS_DEVOLUCION + """
                 , v.numVenta, c.razonSocial, COALESCE(a.total, 0) AS importeDevuelto
                   FROM dbo.Devolucion d
@@ -269,14 +274,19 @@ public class DDevolucion {
                         FROM dbo.DetalleDevolucion dd
                        WHERE dd.idDevolucion = d.idDevolucion
                   ) a
-                 ORDER BY d.fechaRegistro DESC, d.idDevolucion DESC
-                """;
+                """ + (desde == null ? "" : " WHERE d.fechaRegistro >= ? AND d.fechaRegistro < ?")
+                + " ORDER BY d.fechaRegistro DESC, d.idDevolucion DESC";
         List<EntradaHistorial> historial = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                historial.add(new EntradaHistorial(mapearDevolucion(rs), rs.getInt("numVenta"),
-                        rs.getString("razonSocial"), rs.getBigDecimal("importeDevuelto")));
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            if (desde != null) {
+                ps.setTimestamp(1, java.sql.Timestamp.valueOf(desde.atStartOfDay()));
+                ps.setTimestamp(2, java.sql.Timestamp.valueOf(hasta.plusDays(1).atStartOfDay()));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    historial.add(new EntradaHistorial(mapearDevolucion(rs), rs.getInt("numVenta"),
+                            rs.getString("razonSocial"), rs.getBigDecimal("importeDevuelto")));
+                }
             }
         }
         return historial;
