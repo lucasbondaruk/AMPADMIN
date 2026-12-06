@@ -9,6 +9,10 @@ public class PInformeIADiseno extends javax.swing.JFrame {
 
     public PInformeIADiseno(java.awt.Frame parent, boolean modal) {
         initComponents();
+        if (panelIngresosInforme.getBorder() instanceof javax.swing.border.TitledBorder borde) {
+            borde.setTitle("Total de ventas");
+        }
+        panelIngresosInforme.setToolTipText("Importe comercial por fecha de venta. Incluye ventas pendientes.");
         if (parent != null) {
             setIconImage(parent.getIconImage()); // mismo ícono que la ventana principal
         }

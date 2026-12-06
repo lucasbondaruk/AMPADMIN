@@ -86,8 +86,8 @@ cumple. Las implementaciones se verificaron contra `scipy` y dan los mismos z y 
 
 ## 4. La IA solo redacta, y se la verifica
 
-1. **Esquema JSON forzado:** Ollama recibe un JSON Schema en `format` y restringe la generación
-   (decodificación restringida). La respuesta siempre tiene la estructura correcta.
+1. **Esquema JSON:** Ollama recibe un JSON Schema en `format`. AMPADMIN valida la respuesta
+   antes de usarla. Claude recibe la estructura solicitada como parte del prompt.
 2. **Temperatura 0,2 y semilla fija:** respuestas estables y reproducibles.
 3. **Citas obligatorias:** cada interpretación, alerta y recomendación indica en `basadoEn` los
    hallazgos que la justifican.
@@ -102,22 +102,33 @@ cumple. Las implementaciones se verificaron contra `scipy` y dan los mismos z y 
 
 El informe indica quién lo redactó: **IA verificada**, **IA con correcciones** o **Automático (sin IA)**.
 
-## Instalación
+## Configuración de la redacción con IA
 
-1. Extraer el zip en la carpeta raíz del proyecto (donde está `build.xml`), combinando carpetas.
-   Son clases nuevas y no se modifica ninguna existente. No hay que agregar librerías.
-2. Instalar Ollama: https://ollama.com
-3. Bajar un modelo (una sola vez):
-   - PC con 16 GB de RAM o más: `ollama pull qwen3:8b`
-   - PC con 8 GB: `ollama pull qwen3:4b`
-4. Copiar `ia.properties.ejemplo` como `ia.properties` y ajustar `ollama.modelo`.
-5. Agregar el botón en `panelContenidoEstadisticas` de PPanelAMP:
+Informes está integrado en AMPADMIN. La opción **Analizar con IA** agrega una redacción
+verificada. También se puede generar y exportar el informe con el análisis automático.
 
-```java
-private void btnInformeIAActionPerformed(java.awt.event.ActionEvent evt) {
-    new PInformeIA(this).setVisible(true);
-}
-```
+Copiá [ia.properties.ejemplo](ia.properties.ejemplo) como `ia.properties` en el directorio
+desde el que arranca AMPADMIN. En NetBeans, normalmente es la raíz del proyecto. El JAR
+usa el directorio de trabajo del proceso. Para indicar otra ubicación, agregá
+`-Dampadmin.ia.config=<ruta>` a los argumentos de la JVM, antes de `-jar` en consola.
+Una ruta relativa se resuelve desde el directorio de trabajo. La configuración se carga
+al abrir Informes.
+
+| Proveedor | Configuración |
+| --- | --- |
+| `ollama` | Predeterminado si falta el archivo local. Usa `http://localhost:11434`, modelo `qwen3:8b`, temperatura `0.2` y contexto `8192`. Instalá [Ollama](https://ollama.com) y descargá un modelo local como `qwen3:8b` o `qwen3:4b`. La URL base admite `localhost` (IPv4), `127.0.0.1` o `[::1]`, con esquema HTTP o HTTPS y puerto opcional. El cliente agrega `/api/chat`. Para una instalación que deba permanecer sin acceso a la nube, deshabilitá también las funciones de nube del propio servicio Ollama. |
+| `claude` | Requiere `proveedor=claude` de forma explícita. Usa la API HTTPS de Anthropic y envía los hallazgos para su redacción. La clave del archivo local tiene prioridad si contiene un valor. Si falta o está vacía, se usa `ANTHROPIC_API_KEY`. |
+| `ninguno` | Desactiva la redacción con IA. |
+
+La plantilla versionada se mantiene sin credenciales. Git ignora `ia.properties` en la
+raíz del proyecto. Guardá cualquier otro archivo con secretos fuera del repositorio.
+Los clientes rechazan redirecciones. Si la configuración es inválida o el proveedor falla,
+Informes conserva el análisis automático y muestra un diagnóstico.
+
+`ia.timeout.segundos` admite de 1 a 600 segundos **por solicitud**, incluida la recepción
+del cuerpo. Si se omite, Ollama usa 600 segundos y Claude 120. Ajustalo a la latencia del
+equipo. La redacción puede realizar una segunda solicitud si la primera respuesta necesita
+correcciones. Las descargas, la instalación de proveedores y el uso de Claude son opcionales.
 
 ## Datos de prueba
 

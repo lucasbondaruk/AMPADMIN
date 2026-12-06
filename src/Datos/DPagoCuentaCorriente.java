@@ -4,23 +4,25 @@ import Conexiones.SqlConection;
 import Modelos.Cliente;
 import Modelos.CobroCuentaCorriente;
 import Modelos.Venta;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Timestamp;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Datos de la pantalla "Gestión de pagos" de cuentas corrientes.
- *
- * Una venta está pendiente de pago mientras su estado no sea 'Pagada'. Al registrar un
- * cobro se marcan como 'Pagada' exactamente las ventas que se cobraron, así una venta
- * hecha el mismo día pero después del pago sigue apareciendo.
- * Si la tabla Venta no tuviera la columna estado, se usa la fecha del último cobro.
- */
+/** Datos de los cobros de ventas de cuenta corriente. */
 public class DPagoCuentaCorriente {
+
+    private static final String DEUDA_CC = "idCliente = ? AND estado = 'Pendiente' "
+            + "AND modalidad = 'CuentaCorriente'";
+    private static final java.util.logging.Logger LOGGER =
+            java.util.logging.Logger.getLogger(DPagoCuentaCorriente.class.getName());
 
     private final SqlConection sqlCon = new SqlConection();
 
@@ -31,7 +33,9 @@ public class DPagoCuentaCorriente {
         StringBuilder sql = new StringBuilder(
                 "SELECT c.*, ci.descripcion AS condIva FROM Cliente c "
                 + "LEFT JOIN CondIva ci ON ci.idCondIva = c.idCondIva "
-                + "WHERE UPPER(c.estado) = 'ACTIVO' AND c.tipoCliente = 'Cuenta Corriente' AND (1 = 0");
+                + "WHERE UPPER(c.estado) = 'ACTIVO' AND (c.tipoCliente = 'Cuenta Corriente' "
+                + "OR EXISTS (SELECT 1 FROM dbo.Venta v WHERE v.idCliente = c.idCliente "
+                + "AND v.estado = 'Pendiente' AND v.modalidad = 'CuentaCorriente')) AND (1 = 0");
         if (!rs.isEmpty()) {
             sql.append(" OR c.razonSocial LIKE ?");
         }
@@ -87,107 +91,110 @@ public class DPagoCuentaCorriente {
         return "";
     }
 
-    /** Ventas del cliente que todavía no se pagaron, de la más vieja a la más nueva. */
-    public List<Venta> ventasPendientes(int idCliente) throws Exception {
-        try (Connection con = sqlCon.getConexion()) {
-            String sql;
-            if (tieneColumnaEstado(con)) {
-                sql = "SELECT * FROM Venta WHERE idCliente = ? "
-                        + "AND (estado IS NULL OR estado <> 'Pagada') ORDER BY fecha, numVenta";
-                try (PreparedStatement ps = con.prepareStatement(sql)) {
-                    ps.setInt(1, idCliente);
-                    return leerVentas(ps);
-                }
-            }
-            // Sin columna estado: ventas posteriores al último cobro
-            Timestamp ultimo = ultimoPago(con, idCliente);
-            sql = "SELECT * FROM Venta WHERE idCliente = ? AND (? IS NULL OR fecha > ?) ORDER BY fecha, numVenta";
-            try (PreparedStatement ps = con.prepareStatement(sql)) {
-                ps.setInt(1, idCliente);
-                ps.setTimestamp(2, ultimo);
-                ps.setTimestamp(3, ultimo);
-                return leerVentas(ps);
-            }
-        } catch (SQLException e) {
-            throw new Exception("Error al listar las ventas pendientes: " + e.getMessage());
+    /** Deuda identificada por la modalidad registrada al momento de la venta. */
+    public List<Venta> ventasPendientes(int idCliente) throws SQLException {
+        String sql = "SELECT * FROM dbo.Venta WHERE " + DEUDA_CC + " ORDER BY fecha, numVenta";
+        try (Connection con = sqlCon.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idCliente);
+            return leerVentas(ps);
         }
     }
 
-    /**
-     * Registra el cobro y marca como pagadas las ventas cobradas, todo en una transacción.
-     * Devuelve el id del cobro (o 0 si la tabla no lo devuelve).
-     */
-    public int registrarPago(CobroCuentaCorriente cobro, List<Integer> idsVentas) throws Exception {
-        String sqlCobro = "INSERT INTO CobroCuentaCorriente (total, totalCompras, fechaPago, cuotas, interes, descuento, codMP, codCli) "
-                + "VALUES (?, ?, GETDATE(), ?, ?, ?, ?, ?)";
-        Connection con = null;
-        try {
-            con = sqlCon.getConexion();
+    public int registrarPago(CobroCuentaCorriente cobro, List<Integer> idsVentas) throws SQLException {
+        int idConfirmado = 0;
+        try (Connection con = sqlCon.getConexion()) {
             con.setAutoCommit(false);
-            int id = 0;
-            try (PreparedStatement ps = con.prepareStatement(sqlCobro, java.sql.Statement.RETURN_GENERATED_KEYS)) {
-                ps.setDouble(1, cobro.getTotal());
-                ps.setInt(2, cobro.getTotalCompras());
-                ps.setInt(3, cobro.getCuotas());
-                ps.setDouble(4, cobro.getInteres());
-                ps.setBoolean(5, cobro.isDescuento());
-                ps.setInt(6, cobro.getCodMp());
-                ps.setInt(7, cobro.getCodCli());
-                if (ps.executeUpdate() == 0) {
-                    throw new SQLException("No se insertó el cobro");
-                }
-                try (ResultSet k = ps.getGeneratedKeys()) {
-                    if (k != null && k.next()) {
-                        id = k.getInt(1);
-                    }
-                }
-            }
-            if (tieneColumnaEstado(con) && idsVentas != null && !idsVentas.isEmpty()) {
-                try (PreparedStatement ps = con.prepareStatement(
-                        "UPDATE Venta SET estado = 'Pagada' WHERE idVenta = ? AND idCliente = ?")) {
-                    for (Integer idVenta : idsVentas) {
-                        ps.setInt(1, idVenta);
-                        ps.setInt(2, cobro.getCodCli());
-                        ps.addBatch();
-                    }
-                    ps.executeBatch();
-                }
-            }
-            con.commit();
-            return id;
-        } catch (SQLException e) {
-            if (con != null) {
+            boolean commitIniciado = false;
+            try {
+                int id = aplicarPago(con, cobro, idsVentas);
+                commitIniciado = true;
+                con.commit();
+                idConfirmado = id;
+            } catch (SQLException | RuntimeException ex) {
                 try {
                     con.rollback();
-                } catch (SQLException ignorada) {
+                } catch (SQLException rollback) {
+                    ex.addSuppressed(rollback);
+                    throw resultadoIncierto(ex);
                 }
+                if (commitIniciado) {
+                    throw resultadoIncierto(ex);
+                }
+                throw ex;
             }
-            throw new Exception("No se pudo registrar el pago: " + e.getMessage());
-        } finally {
-            if (con != null) {
-                try {
-                    con.setAutoCommit(true);
-                    con.close();
-                } catch (SQLException ignorada) {
+        } catch (SQLException ex) {
+            if (idConfirmado == 0) {
+                throw ex;
+            }
+            LOGGER.log(java.util.logging.Level.WARNING, "El cobro se confirm\u00f3, pero fall\u00f3 el cierre de la conexi\u00f3n.", ex);
+        }
+        return idConfirmado;
+    }
+
+    private static SQLException resultadoIncierto(Exception causa) {
+        return new SQLException("No se pudo confirmar el resultado del cobro. Verifique el Historial "
+                + "y la deuda antes de volver a cobrar.", causa);
+    }
+
+    /** Integra la comprobaci\u00f3n de deuda, sus cambios de estado y el cobro en la transacci\u00f3n recibida. */
+    int aplicarPago(Connection con, CobroCuentaCorriente cobro, List<Integer> idsVentas) throws SQLException {
+        Set<Integer> esperadas = new HashSet<>(idsVentas);
+        if (con.getAutoCommit() || esperadas.isEmpty() || esperadas.size() != idsVentas.size()) {
+            throw new SQLException("El cobro requiere una transacci\u00f3n y un conjunto v\u00e1lido de ventas.");
+        }
+        // Bloquea la deuda hasta el commit, incluidas nuevas ventas que entrar\u00edan en el mismo conjunto.
+        Set<Integer> actuales = new HashSet<>();
+        String consultar = "SELECT idVenta FROM dbo.Venta WITH (UPDLOCK, HOLDLOCK) WHERE " + DEUDA_CC;
+        try (PreparedStatement ps = con.prepareStatement(consultar)) {
+            ps.setInt(1, cobro.getCodCli());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    actuales.add(rs.getInt(1));
                 }
             }
         }
-    }
-
-    private static Timestamp ultimoPago(Connection con, int idCliente) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT MAX(fechaPago) FROM CobroCuentaCorriente WHERE codCli = ?")) {
-            ps.setInt(1, idCliente);
-            try (ResultSet r = ps.executeQuery()) {
-                return r.next() ? r.getTimestamp(1) : null;
+        if (!actuales.equals(esperadas)) {
+            throw new SQLException("La deuda pendiente cambi\u00f3. Vuelva a abrir la cuenta y revise el total.");
+        }
+        String metodoActivo = "SELECT 1 FROM dbo.MetodoPago WITH (HOLDLOCK) WHERE idMetodoPago = ? AND activo = 1";
+        try (PreparedStatement ps = con.prepareStatement(metodoActivo)) {
+            ps.setInt(1, cobro.getCodMp());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("El m\u00e9todo de pago ya no est\u00e1 disponible.");
+                }
             }
         }
-    }
-
-    private static boolean tieneColumnaEstado(Connection con) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement("SELECT COL_LENGTH('Venta', 'estado')");
-                ResultSet r = ps.executeQuery()) {
-            return r.next() && r.getObject(1) != null;
+        String actualizar = "UPDATE dbo.Venta SET estado = 'Pagada' WHERE " + DEUDA_CC;
+        try (PreparedStatement ps = con.prepareStatement(actualizar)) {
+            ps.setInt(1, cobro.getCodCli());
+            if (ps.executeUpdate() != esperadas.size()) {
+                throw new SQLException("No se pudieron liquidar todas las ventas pendientes.");
+            }
+        }
+        String insertar = "INSERT INTO dbo.CobroCuentaCorriente "
+                + "(total, totalCompras, fechaPago, cuotas, interes, descuento, codMP, codCli) "
+                + "VALUES (?, ?, GETDATE(), ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = con.prepareStatement(insertar, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setBigDecimal(1, BigDecimal.valueOf(cobro.getTotal()));
+            ps.setBigDecimal(2, BigDecimal.valueOf(cobro.getTotalCompras()));
+            ps.setInt(3, cobro.getCuotas());
+            ps.setBigDecimal(4, BigDecimal.valueOf(cobro.getInteres()));
+            ps.setBoolean(5, cobro.isDescuento());
+            ps.setInt(6, cobro.getCodMp());
+            ps.setInt(7, cobro.getCodCli());
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("No se insert\u00f3 el cobro.");
+            }
+            try (ResultSet claves = ps.getGeneratedKeys()) {
+                if (claves.next()) {
+                    int id = claves.getInt(1);
+                    if (id > 0) {
+                        return id;
+                    }
+                }
+                throw new SQLException("No se obtuvo el identificador del cobro.");
+            }
         }
     }
 

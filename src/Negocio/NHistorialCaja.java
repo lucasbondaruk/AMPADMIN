@@ -54,11 +54,12 @@ public class NHistorialCaja {
                 .collect(Collectors.toList());
     }
 
-    public BigDecimal totalVentas(List<RegistroHistorialCaja> registros) {
-        return registros.stream().filter(r -> r.getOrigen() == Origen.VENTA)
-                .map(RegistroHistorialCaja::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
+    public BigDecimal totalCobros(List<RegistroHistorialCaja> registros) {
+        return registros.stream().filter(r -> r.getOrigen() != Origen.MOVIMIENTO)
+                .map(RegistroHistorialCaja::getMonto).filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public List<MetodoPago> listarMetodos() throws SQLException { return datos.listarMetodos(); }
-    public List<String> listarEstados() throws SQLException { return datos.listarEstadosVentasCobradas(); }
+    public List<String> listarEstados() throws SQLException { return datos.listarEstadosCobrosDirectos(); }
 }

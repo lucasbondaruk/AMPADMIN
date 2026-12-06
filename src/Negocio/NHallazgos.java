@@ -51,7 +51,7 @@ public final class NHallazgos {
         String unidad = e.granularidad() == Granularidad.MENSUAL ? "mes" : "semana";
 
         // ---- Ventas del período
-        String hVentas = agregar(h, "ventas", 3, "Ingresos del período: " + pesos(k.ingresos()) + " en "
+        String hVentas = agregar(h, "ventas", 3, "Total de ventas del período: " + pesos(k.ingresos()) + " en "
                 + k.cantidadVentas() + " ventas, con un ticket promedio de " + pesos(k.ticketPromedio()) + ".");
 
         // ---- Variación contra el período anterior + significancia
@@ -60,7 +60,7 @@ public final class NHallazgos {
         //  · Mann-Whitney: ¿cambió lo que se vende en un DÍA TÍPICO? (necesita varios días con ventas)
         if (k.ingresosAnterior() > 0) {
             double var = k.variacionIngresos();
-            String texto = "Los ingresos " + (var >= 0 ? "subieron" : "bajaron") + " " + pct(Math.abs(var))
+            String texto = "Las ventas " + (var >= 0 ? "subieron" : "bajaron") + " " + pct(Math.abs(var))
                     + " frente al período anterior de igual duración (" + pesos(k.ingresosAnterior())
                     + " → " + pesos(k.ingresos()) + ").";
             boolean significativa = false;
@@ -74,8 +74,8 @@ public final class NHallazgos {
                 significativa |= sigCant;
                 texto += " La cantidad de ventas pasó de " + k.cantidadVentasAnterior() + " a " + k.cantidadVentas()
                         + (sigCant
-                        ? ": el cambio es estadísticamente significativo, no se explica por azar (prueba de Poisson, "
-                        : ": el cambio no es estadísticamente significativo (prueba de Poisson, ")
+                        ? ": hay evidencia estadística de un cambio en la tasa de ventas bajo el modelo de Poisson ("
+                        : ": la prueba de Poisson no aporta evidencia suficiente de un cambio en la tasa de ventas (")
                         + FormatoAR.p(cant.p()) + ").";
             }
 
@@ -85,10 +85,10 @@ public final class NHallazgos {
                 NEstadistica.Comparacion c = NEstadistica.mannWhitney(e.ventasDiariasActual(), e.ventasDiariasAnterior());
                 significativa |= c.significativa();
                 texto += c.significativa()
-                        ? " Lo vendido en un día típico también cambió de forma significativa (Mann-Whitney, "
+                        ? " La comparación de importes diarios aporta evidencia de una diferencia (Mann-Whitney, "
                         + FormatoAR.p(c.p()) + ")."
-                        : " Lo vendido en un día típico no cambió de forma significativa (Mann-Whitney, "
-                        + FormatoAR.p(c.p()) + "): la diferencia se concentra en pocos días.";
+                        : " La comparación de importes diarios no aporta evidencia suficiente de una diferencia (Mann-Whitney, "
+                        + FormatoAR.p(c.p()) + ").";
             } else {
                 texto += " Hubo pocos días con ventas (" + conVentas2 + " en el período anterior y " + conVentas1
                         + " en el actual) para comparar los montos diarios.";
@@ -96,7 +96,7 @@ public final class NHallazgos {
             String id = agregar(h, "variacion", significativa ? 3 : 2, texto);
             if (significativa && var <= -10) {
                 recs.add(new Recomendacion("Analizar la caída de ventas",
-                        "Las ventas bajaron " + pct(Math.abs(var)) + " y la caída es significativa. Revisar si hubo "
+                        "Las ventas bajaron " + pct(Math.abs(var)) + " y al menos una de las pruebas detectó una diferencia. Revisar si hubo "
                         + "faltantes de stock, cambios de precio o menos días abiertos en el período.", "Alta", List.of(id)));
             }
         }
@@ -109,20 +109,26 @@ public final class NHallazgos {
         double[] y = e.serieLimpia().stream().mapToDouble(PuntoSerie::valor).toArray();
         if (y.length >= 8) {
             NEstadistica.Tendencia t = NEstadistica.mannKendall(y);
-            String id;
             if (t.significativa()) {
-                id = agregar(h, "tendencia", 3, "En los últimos " + y.length + " períodos hay una tendencia "
-                        + (t.pendienteSen() > 0 ? "creciente" : "decreciente") + " sostenida de unos "
-                        + pesos(Math.abs(t.pendienteSen())) + " por " + unidad + " (Mann-Kendall, " + FormatoAR.p(t.p())
-                        + "; pendiente de Sen).");
-                if (t.pendienteSen() < 0) {
-                    recs.add(new Recomendacion("Revertir la tendencia a la baja",
-                            "Las ventas vienen cayendo de forma sostenida. Conviene revisar precios frente a la competencia "
-                            + "y planificar promociones sobre los productos más vendidos.", "Alta", List.of(id)));
+                boolean ascendente = t.z() > 0;
+                double magnitud = Math.abs(t.pendienteSen());
+                String ritmo = magnitud == 0
+                        ? " La pendiente de Sen es nula. La prueba detecta una dirección, pero esa pendiente no estima un ritmo de cambio."
+                        : " Magnitud estimada por Sen: "
+                                + (magnitud < 0.01 ? "menos de $ 0,01" : "$ " + String.format(FormatoAR.ES_AR, "%,.2f", magnitud))
+                                + " por " + unidad + ".";
+                String id = agregar(h, "tendencia", 3, "En los " + y.length + " períodos del historial analizado "
+                        + "hay evidencia de una tendencia " + (ascendente ? "creciente" : "decreciente")
+                        + " (Mann-Kendall, " + FormatoAR.p(t.p()) + ")." + ritmo);
+                if (!ascendente && t.pendienteSen() < 0) {
+                    recs.add(new Recomendacion("Revisar la tendencia a la baja",
+                            "La serie histórica presenta una señal descendente. Conviene revisar precios frente a la competencia "
+                            + "y evaluar promociones sobre los productos más vendidos.", "Alta", List.of(id)));
                 }
             } else {
-                agregar(h, "tendencia", 1, "En los últimos " + y.length + " períodos no hay una tendencia clara "
-                        + "de subida ni de bajada (Mann-Kendall, " + FormatoAR.p(t.p()) + ").");
+                agregar(h, "tendencia", 1, "En los " + y.length + " períodos del historial analizado no hay evidencia "
+                        + "suficiente de una tendencia ascendente o descendente (Mann-Kendall, "
+                        + FormatoAR.p(t.p()) + ").");
             }
         }
 
@@ -154,11 +160,11 @@ public final class NHallazgos {
             }
             double pctProductos = 100.0 * kProd / orden.size();
             String id = agregar(h, "productos", 2, kProd + " de " + orden.size() + " productos vendidos ("
-                    + pct(pctProductos) + ") generan el 80 % de los ingresos por productos.");
+                    + pct(pctProductos) + ") generan el 80 % del importe vendido por productos sin IVA.");
             ItemRanking lider = orden.get(0);
             String idLider = agregar(h, "productos", 2, "El producto que más factura es \"" + lider.nombre() + "\": "
                     + pesos(lider.importe()) + " (" + pct(100 * lider.importe() / totalProductos)
-                    + " de los ingresos por productos).");
+                    + " del importe vendido por productos sin IVA).");
             if (pctProductos <= 30) {
                 recs.add(new Recomendacion("Asegurar los productos clave",
                         "Pocos productos explican la mayor parte de la facturación. Mantener siempre stock de ellos, "
@@ -172,18 +178,19 @@ public final class NHallazgos {
         if (totalRubros > 0 && e.rubros().size() >= 2) {
             ItemRanking r = e.rubros().get(0);
             agregar(h, "rubros", 1, "El rubro \"" + r.nombre() + "\" concentra el " + pct(100 * r.importe() / totalRubros)
-                    + " de las ventas por productos (" + pesos(r.importe()) + ").");
+                    + " de las ventas por productos sin IVA (" + pesos(r.importe()) + ").");
         }
 
         // ---- Medios de pago
         double totalPagos = e.pagos().stream().mapToDouble(ItemRanking::importe).sum();
         if (totalPagos > 0) {
             ItemRanking p1 = e.pagos().get(0);
-            String texto = "El " + pct(100 * p1.importe() / totalPagos) + " de lo facturado se cobró con "
-                    + p1.nombre() + ".";
+            String texto = "El " + pct(100 * p1.importe() / totalPagos)
+                    + " del importe total de las ventas corresponde a ventas con " + p1.nombre()
+                    + " como medio registrado. " + NLecturasGraficos.BASE_MEDIOS;
             if (e.pagos().size() >= 2 && p1.cantidad() > 0 && e.pagos().get(1).cantidad() > 0) {
                 ItemRanking p2 = e.pagos().get(1);
-                texto += " Ticket promedio: " + pesos(p1.importe() / p1.cantidad()) + " con " + p1.nombre() + " y "
+                texto += " Ticket promedio por medio registrado: " + pesos(p1.importe() / p1.cantidad()) + " con " + p1.nombre() + " y "
                         + pesos(p2.importe() / p2.cantidad()) + " con " + p2.nombre() + ".";
             }
             agregar(h, "pagos", 1, texto);
@@ -245,7 +252,7 @@ public final class NHallazgos {
                     texto += " (" + pct(pr.mape()) + ")";
                 }
             }
-            texto += ".";
+            texto += ". " + NLecturasGraficos.historialPronostico(e.serieLimpia(), e.granularidad());
             if (y.length >= horizonte) {
                 double previo = 0;
                 for (int i = y.length - horizonte; i < y.length; i++) {

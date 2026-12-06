@@ -29,6 +29,9 @@ public final class NVerificadorIA {
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern ID_HALLAZGO = Pattern.compile(
             "\\s*[\\[(]\\s*H\\d+(?:\\s*[,;y]\\s*H\\d+)*\\s*[\\])]|\\bH\\d+\\b");
+    private static final Pattern AFIRMACION_NO_RESPALDADA = Pattern.compile(
+            "\\b(?:se\\s+cobr[\\u00f3o]|se\\s+cobraron|no\\s+se\\s+explica\\s+por\\s+azar)\\b",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS);
     private static final Set<String> PRIORIDADES = Set.of("Alta", "Media", "Baja");
 
     private NVerificadorIA() {
@@ -90,7 +93,9 @@ public final class NVerificadorIA {
 
         String resumen = texto(j.get("resumen"));
         List<String> malos = numerosNoVerificados(resumen, permitidos);
-        if (resumen.isBlank() || !malos.isEmpty()) {
+        if (afirmacionNoRespaldada(resumen, problemas)) {
+            resumen = automatico.resumen();
+        } else if (resumen.isBlank() || !malos.isEmpty()) {
             problemas.add("El resumen tiene números que no están en los hallazgos: " + malos);
             resumen = automatico.resumen();
         }
@@ -130,7 +135,9 @@ public final class NVerificadorIA {
 
         String comentario = texto(j.get("comentarioPronostico"));
         malos = numerosNoVerificados(comentario, permitidos);
-        if (comentario.isBlank() || !malos.isEmpty()) {
+        if (afirmacionNoRespaldada(comentario, problemas)) {
+            comentario = automatico.comentarioPronostico();
+        } else if (comentario.isBlank() || !malos.isEmpty()) {
             problemas.add("El comentario del pronóstico tiene números que no están en los hallazgos: " + malos);
             comentario = automatico.comentarioPronostico();
         }
@@ -168,7 +175,7 @@ public final class NVerificadorIA {
 
     private static boolean valido(String que, String texto, List<String> fuentes, Set<String> ids,
                                   List<Double> permitidos, List<String> problemas) {
-        if (texto.isBlank()) {
+        if (texto.isBlank() || afirmacionNoRespaldada(texto, problemas)) {
             return false;
         }
         List<String> normalizadas = normalizarIds(fuentes);
@@ -182,6 +189,14 @@ public final class NVerificadorIA {
             return false;
         }
         return true;
+    }
+
+    private static boolean afirmacionNoRespaldada(String texto, List<String> problemas) {
+        if (AFIRMACION_NO_RESPALDADA.matcher(texto).find()) {
+            problemas.add("El texto confunde registros de venta con cobros efectivos o atribuye una causa estadística.");
+            return true;
+        }
+        return false;
     }
 
     /** Números del texto que no coinciden con ningún número de los hallazgos. */

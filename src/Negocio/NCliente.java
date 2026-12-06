@@ -11,14 +11,35 @@ public class NCliente {
 
     public void create(Cliente cuenta) throws Exception {
 
-        String cuit = cuenta.getCuit().replaceAll("[^0-9]", "");
-
-        if (dcc.existeCuit(cuit)) {
-            throw new Exception("El CUIT/CUIL ya está registrado");
-        }
-
+        cuenta.setCuit(normalizarCuit(cuenta.getCuit()));
         dcc.insert(cuenta);
 
+    }
+
+    public Cliente crearDesdeVenta(String cuit, String razonSocial, String domicilio,
+            Modelos.CondIVA condicion) throws Exception {
+        Cliente cliente = prepararAltaVenta(cuit, razonSocial, domicilio, condicion);
+        create(cliente);
+        return cliente;
+    }
+
+    private static Cliente prepararAltaVenta(String cuit, String razonSocial, String domicilio,
+            Modelos.CondIVA condicion) {
+        if (cuit == null || cuit.isBlank()) {
+            throw new IllegalArgumentException("El CUIT/CUIL es obligatorio.");
+        }
+        String cuitNormalizado = normalizarCuit(cuit);
+        if (razonSocial == null || razonSocial.isBlank()) {
+            throw new IllegalArgumentException("La raz\u00f3n social es obligatoria.");
+        }
+        if (domicilio == null || domicilio.isBlank()) {
+            throw new IllegalArgumentException("El domicilio es obligatorio.");
+        }
+        if (condicion == null || condicion.getIdCondIva() <= 0) {
+            throw new IllegalArgumentException("Seleccion\u00e1 la condici\u00f3n IVA.");
+        }
+        return new Cliente(razonSocial.strip(), "", cuitNormalizado, new java.util.Date(),
+                domicilio.strip(), "", "Cliente", "Activo", "", condicion.getIdCondIva());
     }
 
     public void update(Cliente cuenta) throws Exception {
@@ -31,10 +52,7 @@ public class NCliente {
             throw new Exception("La fecha de ingreso es obligatoria");
         }
 
-        if (dcc.existeCuitEnOtroCliente(cuenta.getCuit(), cuenta.getIdCliente())) {
-            throw new Exception("El CUIT/CUIL ya está registrado en otra cuenta");
-        }
-
+        cuenta.setCuit(normalizarCuit(cuenta.getCuit()));
         dcc.update(cuenta);
     }
 
@@ -49,11 +67,25 @@ public class NCliente {
 
     public Cliente select(String cuit) throws Exception {
 
-        if (!cuit.matches("\\d+")) {
-            throw new IllegalArgumentException("CUIT/CUIL inválido");
-        }
+        return dcc.select(normalizarCuit(cuit));
+    }
 
-        return dcc.select(cuit);
+    public static boolean coincideCuit(Cliente cliente, String cuit) {
+        try {
+            return cliente != null && normalizarCuit(cliente.getCuit()).equals(normalizarCuit(cuit));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    static String normalizarCuit(String cuit) {
+        if (cuit != null) {
+            String digitos = cuit.replaceAll("[ .-]", "");
+            if (digitos.matches("[0-9]{11}")) {
+                return digitos;
+            }
+        }
+        throw new IllegalArgumentException("CUIT/CUIL inv\u00e1lido. Ingrese 11 d\u00edgitos.");
     }
 
     public List<Cliente> listar() {

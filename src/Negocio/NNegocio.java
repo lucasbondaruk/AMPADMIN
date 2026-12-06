@@ -35,6 +35,19 @@ public class NNegocio {
         return negocioActual != null;
     }
 
+    public MNegocio obtenerParaComprobante() throws SQLException {
+        MNegocio negocio = datos.obtener();
+        if (negocio == null || incompleto(negocio.getNombreNegocio()) || incompleto(negocio.getDomicilioNegocio())
+                || incompleto(negocio.getProvinciaNegocio()) || incompleto(negocio.getTelefonoNegocio())) {
+            throw new IllegalStateException("Completá los datos reales del comercio en Configuración > Mi negocio.");
+        }
+        return negocio;
+    }
+
+    private static boolean incompleto(String valor) {
+        return valor == null || valor.isBlank();
+    }
+
     private void validar(MNegocio n) {
         n.setNombreNegocio(validarTexto(n.getNombreNegocio(), "nombre del negocio", 100));
         n.setDomicilioNegocio(validarTexto(n.getDomicilioNegocio(), "domicilio", 150));

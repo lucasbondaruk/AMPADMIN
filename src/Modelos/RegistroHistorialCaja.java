@@ -2,10 +2,11 @@ package Modelos;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.Locale;
 
 /** Fila de consulta: no representa una nueva venta ni un movimiento persistible. */
 public class RegistroHistorialCaja {
-    public enum Origen { VENTA, MOVIMIENTO }
+    public enum Origen { COBRO_DIRECTO, COBRO_CC, MOVIMIENTO }
 
     private final Origen origen;
     private final int idOrigen;
@@ -19,10 +20,19 @@ public class RegistroHistorialCaja {
     private final String responsable;
     private final String estado;
     private final String motivo;
+    private final Integer idDevolucion;
 
     public RegistroHistorialCaja(Origen origen, int idOrigen, Date fecha,
             Integer numeroBoleta, String cliente, String tipo, Integer idMetodo,
             String metodo, BigDecimal monto, String responsable, String estado, String motivo) {
+        this(origen, idOrigen, fecha, numeroBoleta, cliente, tipo, idMetodo, metodo, monto,
+                responsable, estado, motivo, null);
+    }
+
+    public RegistroHistorialCaja(Origen origen, int idOrigen, Date fecha,
+            Integer numeroBoleta, String cliente, String tipo, Integer idMetodo,
+            String metodo, BigDecimal monto, String responsable, String estado, String motivo,
+            Integer idDevolucion) {
         this.origen = origen;
         this.idOrigen = idOrigen;
         this.fecha = fecha == null ? null : new Date(fecha.getTime());
@@ -35,6 +45,7 @@ public class RegistroHistorialCaja {
         this.responsable = responsable;
         this.estado = estado;
         this.motivo = motivo;
+        this.idDevolucion = idDevolucion;
     }
 
     public Origen getOrigen() { return origen; }
@@ -49,4 +60,8 @@ public class RegistroHistorialCaja {
     public String getResponsable() { return responsable; }
     public String getEstado() { return estado; }
     public String getMotivo() { return motivo; }
+
+    public String getComprobanteDevolucion() {
+        return idDevolucion == null ? null : String.format(Locale.ROOT, "DEV-%06d", idDevolucion);
+    }
 }

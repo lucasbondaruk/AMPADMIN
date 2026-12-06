@@ -18,6 +18,23 @@ import java.util.List;
  */
 public final class NLecturasGraficos {
 
+    public static final String TITULO_RUBROS = "Ventas por rubro (sin IVA)";
+    public static final String TITULO_MEDIOS = "Medios registrados en ventas (IVA según venta)";
+    public static final String BASE_RUBROS = "Suma de los importes de las líneas de venta, con descuentos y antes de IVA.";
+    public static final String BASE_MEDIOS = "Usa el total de cada venta, con IVA cuando corresponde. "
+            + "Incluye ventas pendientes y no representa cobros efectivos de Caja.";
+
+    public static String historialPronostico(List<InformeIA.PuntoSerie> historia, InformeIA.Granularidad g) {
+        if (historia.isEmpty()) {
+            return "No hay períodos completos en el historial del gráfico.";
+        }
+        var formato = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        var inicio = historia.getFirst().inicio();
+        var fin = g.siguiente(historia.getLast().inicio()).minusDays(1);
+        return "Historial del gráfico: " + inicio.format(formato) + " a " + fin.format(formato)
+                + " (períodos completos). El pronóstico usa esta ventana histórica, más amplia cuando hay datos previos al filtro.";
+    }
+
     private NLecturasGraficos() {
     }
 
@@ -107,13 +124,13 @@ public final class NLecturasGraficos {
     }
 
     public static String rubros(InformeIA inf) {
-        return participacion(inf.ventasPorRubro(), "rubro", "rubros",
+        return BASE_RUBROS + " " + participacion(inf.ventasPorRubro(), "rubro", "rubros",
                 "Las ventas dependen mucho de un solo rubro: una baja en él afecta a todo el negocio.");
     }
 
     public static String pagos(InformeIA inf) {
         List<ItemRanking> pagos = inf.ventasPorMetodoPago();
-        String texto = participacion(pagos, "medio de pago", "medios de pago", null);
+        String texto = BASE_MEDIOS + " " + participacion(pagos, "medio registrado", "medios registrados", null);
         List<String> tickets = new ArrayList<>();
         for (ItemRanking p : pagos) {
             if (p.cantidad() > 0) {
@@ -121,7 +138,7 @@ public final class NLecturasGraficos {
             }
         }
         if (tickets.size() >= 2) {
-            texto += " Ticket promedio por medio de pago: " + String.join("; ", tickets) + ".";
+            texto += " Ticket promedio por medio registrado: " + String.join("; ", tickets) + ".";
         }
         return texto;
     }

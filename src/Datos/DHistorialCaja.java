@@ -19,63 +19,66 @@ public class DHistorialCaja {
 
     public List<RegistroHistorialCaja> listarPorFechas(LocalDate desde, LocalDate hasta)
             throws SQLException {
+        try (Connection con = conexion.getConexion()) {
+            return listarPorFechas(con, desde, hasta);
+        }
+    }
+
+    List<RegistroHistorialCaja> listarPorFechas(Connection con, LocalDate desde, LocalDate hasta)
+            throws SQLException {
         if (desde == null || hasta == null || desde.isAfter(hasta)
                 || hasta.equals(LocalDate.MAX)) {
             throw new IllegalArgumentException("Debe indicar un rango de fechas valido.");
         }
-        String ventas = "SELECT v.idVenta, v.numVenta, v.fecha, v.total, v.estado, "
-                + "v.idMetodoPago, c.razonSocial AS cliente, mp.descripcion AS metodo, "
-                + "u.usuario AS responsable FROM dbo.Venta v "
-                + "LEFT JOIN dbo.Cliente c ON c.idCliente = v.idCliente "
-                + "LEFT JOIN dbo.MetodoPago mp ON mp.idMetodoPago = v.idMetodoPago "
-                + "LEFT JOIN dbo.Usuario u ON u.id = v.idVendedor "
-                + "WHERE v.estado = 'Pagada' AND v.fecha >= ? AND v.fecha < ?";
-        String manuales = "SELECT m.idMovimientoCaja, m.fecha, m.tipoMovimiento, "
-                + "m.monto, m.motivo, u.usuario AS responsable FROM dbo.MovimientoCaja m "
-                + "LEFT JOIN dbo.Usuario u ON u.id = m.idUsuarioRegistro "
-                + "WHERE m.idVenta IS NULL AND m.idMetodoPago IS NULL "
-                + "AND m.fecha >= ? AND m.fecha < ?";
+        String sql = """
+                SELECT 'COBRO_DIRECTO' AS origen, m.idMovimientoCaja AS idOrigen, m.fecha, v.numVenta,
+                       c.razonSocial AS cliente, 'Cobro directo' AS tipo, m.idMetodoPago,
+                       mp.descripcion AS metodo, m.monto, u.usuario AS responsable, v.estado, m.motivo,
+                       CAST(NULL AS int) AS idDevolucion
+                FROM dbo.MovimientoCaja m
+                JOIN dbo.Venta v ON v.idVenta = m.idVenta AND v.modalidad = 'Directa'
+                LEFT JOIN dbo.Cliente c ON c.idCliente = v.idCliente
+                LEFT JOIN dbo.MetodoPago mp ON mp.idMetodoPago = m.idMetodoPago
+                LEFT JOIN dbo.Usuario u ON u.id = m.idUsuarioRegistro
+                WHERE m.tipoMovimiento = 'Ingreso' AND m.fecha >= ? AND m.fecha < ?
+                UNION ALL
+                SELECT 'COBRO_CC', p.idCobroCuentaCorriente, p.fechaPago, NULL,
+                       c.razonSocial, 'Cobro CC', p.codMP, mp.descripcion, p.total, NULL, NULL, NULL, NULL
+                FROM dbo.CobroCuentaCorriente p
+                LEFT JOIN dbo.Cliente c ON c.idCliente = p.codCli
+                LEFT JOIN dbo.MetodoPago mp ON mp.idMetodoPago = p.codMP
+                WHERE p.fechaPago >= ? AND p.fechaPago < ?
+                UNION ALL
+                SELECT 'MOVIMIENTO', m.idMovimientoCaja, m.fecha, v.numVenta,
+                       NULL, m.tipoMovimiento, NULL, NULL, m.monto, u.usuario, NULL, m.motivo, d.idDevolucion
+                FROM dbo.MovimientoCaja m
+                LEFT JOIN dbo.Usuario u ON u.id = m.idUsuarioRegistro
+                LEFT JOIN dbo.Devolucion d ON d.idMovimientoCaja = m.idMovimientoCaja
+                    AND d.modalidadCompensacion = 'Dinero' AND m.tipoMovimiento = 'Egreso'
+                LEFT JOIN dbo.Venta v ON v.idVenta = d.idVenta
+                WHERE m.idVenta IS NULL AND m.idMetodoPago IS NULL AND m.fecha >= ? AND m.fecha < ?
+                """;
         List<RegistroHistorialCaja> resultado = new ArrayList<>();
-        try (Connection con = conexion.getConexion()) {
-            try (PreparedStatement ps = preparar(con, ventas, desde, hasta);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    int numero = rs.getInt("numVenta");
-                    Integer boleta = rs.wasNull() ? null : numero;
-                    int metodo = rs.getInt("idMetodoPago");
-                    Integer idMetodo = rs.wasNull() ? null : metodo;
-                    resultado.add(new RegistroHistorialCaja(Origen.VENTA,
-                            rs.getInt("idVenta"), rs.getDate("fecha"), boleta,
-                            rs.getString("cliente"), "Venta", idMetodo,
-                            rs.getString("metodo"), rs.getBigDecimal("total"),
-                            rs.getString("responsable"), rs.getString("estado"), null));
-                }
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            Timestamp inicio = Timestamp.valueOf(desde.atStartOfDay());
+            Timestamp fin = Timestamp.valueOf(hasta.plusDays(1).atStartOfDay());
+            for (int indice = 1; indice <= 5; indice += 2) {
+                ps.setTimestamp(indice, inicio);
+                ps.setTimestamp(indice + 1, fin);
             }
-            try (PreparedStatement ps = preparar(con, manuales, desde, hasta);
-                 ResultSet rs = ps.executeQuery()) {
+            try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    resultado.add(new RegistroHistorialCaja(Origen.MOVIMIENTO,
-                            rs.getInt("idMovimientoCaja"), rs.getTimestamp("fecha"),
-                            null, null, rs.getString("tipoMovimiento"), null, null,
-                            rs.getBigDecimal("monto"), rs.getString("responsable"),
-                            null, rs.getString("motivo")));
+                    Origen origen = Origen.valueOf(rs.getString("origen"));
+                    resultado.add(new RegistroHistorialCaja(origen, rs.getInt("idOrigen"),
+                            origen == Origen.COBRO_CC ? rs.getDate("fecha") : rs.getTimestamp("fecha"),
+                            rs.getObject("numVenta", Integer.class), rs.getString("cliente"), rs.getString("tipo"),
+                            rs.getObject("idMetodoPago", Integer.class), rs.getString("metodo"),
+                            rs.getBigDecimal("monto"), rs.getString("responsable"), rs.getString("estado"),
+                            rs.getString("motivo"), rs.getObject("idDevolucion", Integer.class)));
                 }
             }
         }
         return resultado;
-    }
-
-    private PreparedStatement preparar(Connection con, String sql, LocalDate desde,
-            LocalDate hasta) throws SQLException {
-        PreparedStatement ps = con.prepareStatement(sql);
-        try {
-            ps.setTimestamp(1, Timestamp.valueOf(desde.atStartOfDay()));
-            ps.setTimestamp(2, Timestamp.valueOf(hasta.plusDays(1).atStartOfDay()));
-            return ps;
-        } catch (SQLException | RuntimeException ex) {
-            ps.close();
-            throw ex;
-        }
     }
 
     public List<MetodoPago> listarMetodos() throws SQLException {
@@ -92,9 +95,11 @@ public class DHistorialCaja {
         return resultado;
     }
 
-    public List<String> listarEstadosVentasCobradas() throws SQLException {
+    public List<String> listarEstadosCobrosDirectos() throws SQLException {
         List<String> resultado = new ArrayList<>();
-        String sql = "SELECT DISTINCT estado FROM dbo.Venta WHERE estado = 'Pagada' ORDER BY estado";
+        String sql = "SELECT DISTINCT v.estado FROM dbo.Venta v "
+                + "JOIN dbo.MovimientoCaja m ON m.idVenta = v.idVenta AND m.tipoMovimiento = 'Ingreso' "
+                + "WHERE v.modalidad = 'Directa' ORDER BY v.estado";
         try (Connection con = conexion.getConexion();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
