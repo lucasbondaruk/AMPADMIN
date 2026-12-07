@@ -179,6 +179,16 @@ public class NDevolucion {
         }
     }
 
+    public List<EntradaHistorial> listarHistorial(java.time.LocalDate desde, java.time.LocalDate hasta)
+            throws SQLException {
+        if (desde == null || hasta == null || desde.isAfter(hasta) || hasta.equals(java.time.LocalDate.MAX)) {
+            throw new IllegalArgumentException("Indique un rango de fechas válido.");
+        }
+        try (Connection con = conexion.getConexion()) {
+            return datos.listarHistorial(con, desde, hasta);
+        }
+    }
+
     public DatosComprobante consultarComprobante(int idDevolucion) throws SQLException {
         validarId(idDevolucion);
         try (Connection con = conexion.getConexion()) {
