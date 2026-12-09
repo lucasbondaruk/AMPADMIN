@@ -48,6 +48,21 @@ public class DCobroDirecto {
         return metodos;
     }
 
+    /** Método de pago que se eligió al registrar la venta (el que se usa para cobrarla). */
+    public MetodoPago metodoDeVenta(Connection con, int idVenta) throws SQLException {
+        String sql = "SELECT m.idMetodoPago, m.descripcion FROM dbo.Venta v "
+                + "JOIN dbo.MetodoPago m ON m.idMetodoPago=v.idMetodoPago WHERE v.idVenta=?";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idVenta);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new MetodoPago(rs.getInt(1), rs.getString(2), true);
+                }
+            }
+        }
+        throw new IllegalArgumentException("La venta no tiene un método de pago registrado.");
+    }
+
     public Pendiente bloquearPendiente(Connection con, int id) throws SQLException {
         String sql = "SELECT numVenta, total, interes, cuotas FROM dbo.Venta v WITH (UPDLOCK, HOLDLOCK) "
                 + "WHERE idVenta=? AND" + DIRECTAS_PENDIENTES;
