@@ -8598,79 +8598,37 @@ public class PPanelAMP extends javax.swing.JFrame {
         if (cierreCajaActual == null || cierreCajaOcupado || cierreCajaImprimiendo) {
             return;
         }
-        // Imprimir el mismo resultado que se muestra en pantalla.
-        final Cierre cierre = cierreCajaActual;
-        DefaultTableModel modelo = modeloCierreCaja();
-        for (int fila = 0; fila < tablaMetodosPagoInformeCaja.getRowCount(); fila++) {
-            modelo.addRow(new Object[]{tablaMetodosPagoInformeCaja.getValueAt(fila, 0),
-                tablaMetodosPagoInformeCaja.getValueAt(fila, 1), tablaMetodosPagoInformeCaja.getValueAt(fila, 2)});
+        Cierre cierre = cierreCajaActual;
+        String responsable = usuarioLogueado.getUsuario();
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Guardar cierre de Caja");
+        selector.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Documento PDF", "pdf"));
+        selector.setSelectedFile(new java.io.File("Cierre_Caja_" + cierre.fecha() + ".pdf"));
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
         }
-        final javax.swing.JTable tabla = new javax.swing.JTable(modelo);
-        tabla.setSize(700, Math.max(tabla.getRowHeight(), tabla.getRowHeight() * modelo.getRowCount()));
-        tabla.getColumnModel().getColumn(0).setPreferredWidth(350);
-        tabla.getColumnModel().getColumn(1).setPreferredWidth(100);
-        tabla.getColumnModel().getColumn(2).setPreferredWidth(250);
-        tabla.doLayout();
-        final String fecha = cierre.fecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        final String total = lblTotalVentasInformeCaja.getText();
-        try {
-            java.awt.print.PrinterJob trabajo = java.awt.print.PrinterJob.getPrinterJob();
-            trabajo.setJobName("Cierre de Caja - " + fecha);
-            final java.awt.print.Printable tablaImprimible = tabla.getPrintable(
-                    javax.swing.JTable.PrintMode.FIT_WIDTH, null, new java.text.MessageFormat("Pagina {0}"));
-            trabajo.setPrintable((graphics, formato, pagina) -> {
-                // Reservar espacio para titulo, fecha y total en todas las paginas.
-                java.awt.print.PageFormat formatoTabla = (java.awt.print.PageFormat) formato.clone();
-                java.awt.print.Paper papel = formatoTabla.getPaper();
-                if (formato.getImageableHeight() <= 100) {
-                    throw new java.awt.print.PrinterException("El papel no tiene espacio suficiente para el cierre.");
-                }
-                papel.setImageableArea(formato.getImageableX(), formato.getImageableY() + 70,
-                        formato.getImageableWidth(), formato.getImageableHeight() - 70);
-                formatoTabla.setPaper(papel);
-                java.awt.Graphics2D contenido = (java.awt.Graphics2D) graphics.create();
-                int resultado;
-                try {
-                    resultado = tablaImprimible.print(contenido, formatoTabla, pagina);
-                } finally {
-                    contenido.dispose();
-                }
-                if (resultado == java.awt.print.Printable.NO_SUCH_PAGE) {
-                    return resultado;
-                }
-                java.awt.Graphics2D encabezado = (java.awt.Graphics2D) graphics.create();
-                try {
-                    encabezado.translate(formato.getImageableX(), formato.getImageableY());
-                    encabezado.setColor(Color.BLACK);
-                    encabezado.setFont(new Font("SansSerif", Font.BOLD, 14));
-                    encabezado.drawString("Cierre de Caja", 0, 18);
-                    encabezado.setFont(new Font("SansSerif", Font.PLAIN, 11));
-                    encabezado.drawString("Fecha: " + fecha, 0, 36);
-                    encabezado.drawString((cierre.omitidos() == 0 ? "Neto: " : "Neto parcial: ") + total, 0, 53);
-                } finally {
-                    encabezado.dispose();
-                }
-                return java.awt.print.Printable.PAGE_EXISTS;
-            });
-            if (!trabajo.printDialog()) {
-                JOptionPane.showMessageDialog(this, "Impresion cancelada.",
-                        "Cierre de Caja", JOptionPane.INFORMATION_MESSAGE);
-                return;
-            }
-            enviarImpresionCierre(trabajo);
-        } catch (SecurityException ex) {
-            mostrarResultadoImpresionCierre(ex);
+        java.io.File elegido = selector.getSelectedFile();
+        if (!elegido.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            elegido = new java.io.File(elegido.getParentFile(), elegido.getName() + ".pdf");
         }
-    }
-
-    private void enviarImpresionCierre(java.awt.print.PrinterJob trabajo) {
+        final java.io.File destino = elegido;
+        final LocalDateTime emision = LocalDateTime.now();
         cierreCajaImprimiendo = true;
         btnImprimirInformeCaja.setEnabled(false);
-        new SwingWorker<Void, Void>() {
+        new SwingWorker<Boolean, Void>() {
             @Override
-            protected Void doInBackground() throws java.awt.print.PrinterException {
-                trabajo.print();
-                return null;
+            protected Boolean doInBackground() throws Exception {
+                Utilidades.CierreCajaPdf.guardar(destino.toPath(), cierre, responsable, emision);
+                try {
+                    if (java.awt.Desktop.isDesktopSupported()
+                            && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.OPEN)) {
+                        java.awt.Desktop.getDesktop().open(destino);
+                        return true;
+                    }
+                } catch (java.io.IOException | RuntimeException ex) {
+                    logger.log(java.util.logging.Level.WARNING, "No se pudo abrir el PDF del cierre.", ex);
+                }
+                return false;
             }
 
             @Override
@@ -8678,30 +8636,22 @@ public class PPanelAMP extends javax.swing.JFrame {
                 cierreCajaImprimiendo = false;
                 btnImprimirInformeCaja.setEnabled(cierreCajaActual != null && !cierreCajaOcupado);
                 try {
-                    get();
-                    mostrarResultadoImpresionCierre(null);
+                    if (!get()) {
+                        JOptionPane.showMessageDialog(PPanelAMP.this,
+                                "El PDF se guard\u00f3 en " + destino.getAbsolutePath()
+                                        + ", pero no se pudo abrir autom\u00e1ticamente.",
+                                "Cierre de Caja", JOptionPane.INFORMATION_MESSAGE);
+                    }
                 } catch (java.util.concurrent.ExecutionException ex) {
-                    mostrarResultadoImpresionCierre(ex.getCause());
+                    logger.log(java.util.logging.Level.WARNING, "No se pudo guardar el PDF del cierre.", ex.getCause());
+                    JOptionPane.showMessageDialog(PPanelAMP.this,
+                            "No se pudo guardar el PDF. Verific\u00e1 el destino y eleg\u00ed un nombre que no exista.",
+                            "Cierre de Caja", JOptionPane.ERROR_MESSAGE);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-                    mostrarResultadoImpresionCierre(ex);
                 }
             }
         }.execute();
-    }
-
-    private void mostrarResultadoImpresionCierre(Throwable error) {
-        if (error == null) {
-            JOptionPane.showMessageDialog(this, "Cierre enviado correctamente a la impresora.",
-                    "Cierre de Caja", JOptionPane.INFORMATION_MESSAGE);
-        } else if (error instanceof java.awt.print.PrinterAbortException) {
-            JOptionPane.showMessageDialog(this, "Impresion cancelada.",
-                    "Cierre de Caja", JOptionPane.INFORMATION_MESSAGE);
-        } else {
-            logger.log(java.util.logging.Level.SEVERE, "Error al imprimir el cierre de Caja", error);
-            JOptionPane.showMessageDialog(this, "No se pudo imprimir el cierre. Verifique la impresora e intente nuevamente.",
-                    "Cierre de Caja", JOptionPane.ERROR_MESSAGE);
-        }
     }
 
     private enum PestanaHistorial {

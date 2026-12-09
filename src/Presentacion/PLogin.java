@@ -132,25 +132,39 @@ public class PLogin extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnIngresarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnIngresarActionPerformed
-        try {
-            String usuario = txtUsuario.getText().trim();
-            String contrasenia = new String(txtContrasenia.getPassword()).trim();
-
-            NUsuario negocio = new NUsuario();
-            Usuario u = negocio.login(usuario, contrasenia);
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Bienvenido " + u.getUsuario()
-            );
-
-            PPanelAMP ventana = new PPanelAMP(u);
-            ventana.setVisible(true);
-            this.dispose();
-
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, e.getMessage());
+        if (!btnIngresar.isEnabled()) {
+            return;
         }
+        String usuario = txtUsuario.getText().trim();
+        char[] clave = txtContrasenia.getPassword();
+        txtContrasenia.setText("");
+        btnIngresar.setEnabled(false);
+        new javax.swing.SwingWorker<Usuario, Void>() {
+            @Override
+            protected Usuario doInBackground() throws Exception {
+                try {
+                    return new NUsuario().login(usuario, new String(clave));
+                } finally {
+                    java.util.Arrays.fill(clave, '\0');
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    Usuario autenticado = get();
+                    JOptionPane.showMessageDialog(PLogin.this, "Bienvenido " + autenticado.getUsuario());
+                    new PPanelAMP(autenticado).setVisible(true);
+                    dispose();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    JOptionPane.showMessageDialog(PLogin.this, ex.getCause().getMessage());
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    btnIngresar.setEnabled(true);
+                }
+            }
+        }.execute();
     }//GEN-LAST:event_btnIngresarActionPerformed
 
     public static void main(String args[]) {
