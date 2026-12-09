@@ -30,7 +30,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.DefaultCellEditor;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -53,7 +52,7 @@ final class ControladorDevoluciones {
 
     record Controles(JTextField boleta, JButton buscar, JButton limpiar, JLabel cliente, JLabel fecha,
             JLabel estado, JLabel totalVenta, JLabel modalidad, JTable tabla, JTextArea motivo,
-            JLabel importe, JButton vale, JButton dinero, JButton historial) {}
+            JLabel importe, JButton vale, JButton dinero, JButton historial, JTextField cantidad) {}
 
     interface Dialogos {
         int elegir(Object mensaje, String titulo, String... opciones);
@@ -100,6 +99,8 @@ final class ControladorDevoluciones {
     private VentaPorBoleta venta;
     private List<Fila> filas = List.of();
     private Estimacion estimacion;
+    /** true mientras el código actualiza el campo de cantidad (no es el usuario escribiendo). */
+    private boolean sincronizandoCantidad;
 
     ControladorDevoluciones(Component ventana, Usuario usuario, Controles vista, NDevolucion negocio) {
         this(usuario, vista, negocio, new Dialogos() {
@@ -159,6 +160,7 @@ final class ControladorDevoluciones {
         this.negocio = negocio;
         this.dialogos = dialogos;
         configurarTabla();
+        configurarCantidad();
         vista.buscar().addActionListener(e -> buscar());
         vista.boleta().addActionListener(e -> buscar());
         vista.limpiar().addActionListener(e -> limpiar());
@@ -185,32 +187,24 @@ final class ControladorDevoluciones {
             @Override public Component getTableCellRendererComponent(JTable t, Object valor,
                     boolean seleccionado, boolean foco, int fila, int columna) {
                 super.getTableCellRendererComponent(t, valor, seleccionado, foco, fila, columna);
+                setHorizontalAlignment(SwingConstants.CENTER);
                 Fila dato = filas.get(t.convertRowIndexToModel(fila));
                 setToolTipText(dato.impedimento == null ? getText() : getText() + " — " + dato.impedimento);
                 return this;
             }
         });
-        DefaultTableCellRenderer derecha = new DefaultTableCellRenderer();
-        derecha.setHorizontalAlignment(SwingConstants.RIGHT);
+        DefaultTableCellRenderer centrado = new DefaultTableCellRenderer();
+        centrado.setHorizontalAlignment(SwingConstants.CENTER);
+        tabla.getColumnModel().getColumn(0).setCellRenderer(centrado);
         for (int i = 2; i <= IMPORTE; i++) {
-            tabla.getColumnModel().getColumn(i).setCellRenderer(derecha);
+            tabla.getColumnModel().getColumn(i).setCellRenderer(centrado);
             tabla.getColumnModel().getColumn(i).setMinWidth(
                     tabla.getTableHeader().getFontMetrics(tabla.getTableHeader().getFont())
                             .stringWidth(tabla.getColumnName(i)) + 12);
         }
-        JTextField cantidad = new JTextField();
-        cantidad.setFont(tabla.getFont());
-        cantidad.setHorizontalAlignment(SwingConstants.RIGHT);
-        tabla.getColumnModel().getColumn(CANTIDAD).setCellEditor(new DefaultCellEditor(cantidad) {
-            @Override public boolean stopCellEditing() {
-                try {
-                    leerCantidad(cantidad.getText(),
-                            filas.get(tabla.convertRowIndexToModel(tabla.getEditingRow())));
-                    return super.stopCellEditing();
-                } catch (IllegalArgumentException ex) {
-                    advertir(ex.getMessage());
-                    return false;
-                }
+        tabla.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                sincronizarCantidad();
             }
         });
     }
@@ -288,15 +282,24 @@ final class ControladorDevoluciones {
     private void mostrarVenta(Consulta consulta) {
         venta = consulta.venta();
         filas = consulta.filas();
-        vista.cliente().setText("Cliente: " + texto(venta.cliente()));
-        vista.fecha().setText("Fecha: " + FECHA.format(venta.fecha()));
-        vista.estado().setText("Estado: " + texto(venta.estado()));
-        vista.totalVenta().setText("Total de venta: " + dinero(venta.total()));
-        vista.modalidad().setText("Modalidad: " + texto(venta.modalidad()));
+        vista.cliente().setText(dato("Cliente", texto(venta.cliente())));
+        vista.fecha().setText(dato("Fecha", FECHA.format(venta.fecha())));
+        vista.estado().setText(dato("Estado", texto(venta.estado())));
+        vista.totalVenta().setText(dato("Total de venta", dinero(venta.total())));
+        vista.modalidad().setText(dato("Modalidad", texto(venta.modalidad())));
         modelo.fireTableDataChanged();
+        for (int i = 0; i < filas.size(); i++) {
+            if (filas.get(i).impedimento == null) {
+                vista.tabla().setRowSelectionInterval(i, i);
+                break;
+            }
+        }
         actualizarControles();
         if (consulta.aviso() != null) {
             advertir(consulta.aviso());
+        } else if (!autorizado()) {
+            advertir("Tu usuario no puede registrar devoluciones: solo los roles Cajero o Gerente "
+                    + "(con usuario Activo) pueden hacer vales o devolver dinero.");
         }
     }
 
@@ -316,13 +319,14 @@ final class ControladorDevoluciones {
         estimacion = null;
         filas = List.of();
         vista.motivo().setText("");
-        vista.cliente().setText("Cliente: —");
-        vista.fecha().setText("Fecha: —");
-        vista.estado().setText("Estado: —");
-        vista.totalVenta().setText("Total de venta: —");
-        vista.modalidad().setText("Modalidad: —");
+        vista.cliente().setText(dato("Cliente", "—"));
+        vista.fecha().setText(dato("Fecha", "—"));
+        vista.estado().setText(dato("Estado", "—"));
+        vista.totalVenta().setText(dato("Total de venta", "—"));
+        vista.modalidad().setText(dato("Modalidad", "—"));
         vista.importe().setText(dinero(BigDecimal.ZERO));
         modelo.fireTableDataChanged();
+        sincronizarCantidad();
         actualizarControles();
     }
 
@@ -570,6 +574,7 @@ final class ControladorDevoluciones {
         vista.tabla().setEnabled(libre);
         vista.motivo().setEnabled(elegible);
         vista.historial().setEnabled(libre && autorizado());
+        vista.cantidad().setEnabled(!confirmando && filaEditable() != null);
         boolean importePositivo = elegible && estimacion != null && estimacion.total().signum() > 0;
         vista.vale().setEnabled(importePositivo);
         vista.dinero().setEnabled(importePositivo);
@@ -605,6 +610,115 @@ final class ControladorDevoluciones {
             LOG.log(Level.WARNING, mensaje, error);
             dialogos.mostrar(mensaje, JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    // ------------------------------------------------------------------ cantidad a devolver
+
+    /** Rótulo en gris oscuro y el dato con el color del label. */
+    private static String dato(String rotulo, String valor) {
+        String v = valor == null ? "—" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return "<html><span style='color:#333333; font-weight:normal'>" + rotulo + ":</span> " + v + "</html>";
+    }
+
+    /** Producto seleccionado en la tabla, si se le puede cargar una cantidad. */
+    private Fila filaEditable() {
+        int fila = vista.tabla().getSelectedRow();
+        if (fila < 0 || venta == null || !autorizado() || porVerificar.containsKey(venta.idVenta())) {
+            return null;
+        }
+        Fila dato = filas.get(vista.tabla().convertRowIndexToModel(fila));
+        return dato.impedimento == null && dato.renglon.cantidadDisponible() > 0 ? dato : null;
+    }
+
+    /**
+     * Campo "Cantidad a devolver": solo números, entre 1 y lo que queda disponible del producto
+     * seleccionado (lo comprado menos lo ya devuelto). Vacío = no se devuelve ese producto.
+     */
+    private void configurarCantidad() {
+        JTextField campo = vista.cantidad();
+        ((javax.swing.text.AbstractDocument) campo.getDocument()).setDocumentFilter(new javax.swing.text.DocumentFilter() {
+            @Override
+            public void insertString(FilterBypass fb, int offset, String texto, javax.swing.text.AttributeSet attr)
+                    throws javax.swing.text.BadLocationException {
+                replace(fb, offset, 0, texto, attr);
+            }
+
+            @Override
+            public void replace(FilterBypass fb, int offset, int largo, String texto, javax.swing.text.AttributeSet attr)
+                    throws javax.swing.text.BadLocationException {
+                String actual = fb.getDocument().getText(0, fb.getDocument().getLength());
+                String nuevo = actual.substring(0, offset) + (texto == null ? "" : texto) + actual.substring(offset + largo);
+                if (sincronizandoCantidad || cantidadValida(nuevo)) {
+                    super.replace(fb, offset, largo, texto, attr);
+                } else {
+                    java.awt.Toolkit.getDefaultToolkit().beep();
+                }
+            }
+
+            @Override
+            public void remove(FilterBypass fb, int offset, int largo) throws javax.swing.text.BadLocationException {
+                replace(fb, offset, largo, "", null);
+            }
+        });
+        campo.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { aplicarCantidad(); }
+            @Override public void removeUpdate(DocumentEvent e) { aplicarCantidad(); }
+            @Override public void changedUpdate(DocumentEvent e) { aplicarCantidad(); }
+        });
+        sincronizarCantidad();
+    }
+
+    /** Vacío, o un número entero entre 1 y lo disponible del producto seleccionado. */
+    private boolean cantidadValida(String texto) {
+        if (texto.isEmpty()) {
+            return true;
+        }
+        Fila fila = filaEditable();
+        if (fila == null || !texto.matches("[0-9]{1,6}") || texto.startsWith("0")) {
+            return false;
+        }
+        int cantidad = Integer.parseInt(texto);
+        return cantidad >= 1 && cantidad <= fila.renglon.cantidadDisponible();
+    }
+
+    private void aplicarCantidad() {
+        if (sincronizandoCantidad) {
+            return;
+        }
+        Fila fila = filaEditable();
+        if (fila == null) {
+            return;
+        }
+        String texto = vista.cantidad().getText();
+        int nueva = texto.isEmpty() ? 0 : Integer.parseInt(texto);
+        if (nueva != fila.cantidad) {
+            fila.cantidad = nueva;
+            int indice = filas.indexOf(fila);
+            modelo.fireTableRowsUpdated(indice, indice);
+            estimarSeleccion();
+        }
+    }
+
+    /** Muestra en el campo la cantidad del producto seleccionado y el máximo permitido. */
+    private void sincronizarCantidad() {
+        JTextField campo = vista.cantidad();
+        Fila fila = filaEditable();
+        sincronizandoCantidad = true;
+        try {
+            campo.setText(fila == null || fila.cantidad == 0 ? "" : String.valueOf(fila.cantidad));
+        } finally {
+            sincronizandoCantidad = false;
+        }
+        String titulo = fila == null ? "Cantidad a devolver: "
+                : "Cantidad (máx. " + fila.renglon.cantidadDisponible() + "): ";
+        if (campo.getBorder() instanceof javax.swing.border.TitledBorder borde) {
+            borde.setTitle(titulo);
+            campo.repaint();
+        }
+        campo.setToolTipText(fila == null ? "Seleccioná un producto de la tabla"
+                : "Entre 1 y " + fila.renglon.cantidadDisponible() + " unidades de "
+                + fila.renglon.venta().descripcion());
+        campo.setEnabled(!confirmando && fila != null);
     }
 
     private void advertir(String mensaje) {
@@ -644,8 +758,7 @@ final class ControladorDevoluciones {
         @Override public String getColumnName(int columna) { return columnas[columna]; }
 
         @Override public boolean isCellEditable(int fila, int columna) {
-            return columna == CANTIDAD && !ocupado && !confirmando && autorizado() && venta != null
-                    && !porVerificar.containsKey(venta.idVenta()) && filas.get(fila).impedimento == null;
+            return false; // la cantidad se carga en "Cantidad a devolver"
         }
 
         @Override public Object getValueAt(int fila, int columna) {
