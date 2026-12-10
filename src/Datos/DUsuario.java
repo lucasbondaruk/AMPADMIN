@@ -177,4 +177,86 @@ public class DUsuario {
             }
         }
     }
+
+    public List<Usuario> listarParaAccesos() throws Exception {
+        List<Usuario> lista = new ArrayList<>();
+        String sql = "SELECT u.id, u.usuario, u.estado, u.telefono, u.domicilio, u.mail, r.idRol, r.nomRol "
+                + "FROM dbo.Usuario u "
+                + "LEFT JOIN dbo.Rol r ON u.idRol = r.idRol "
+                + "WHERE u.estado = 'Activo' "
+                + "ORDER BY u.usuario";
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(mapearConRolOpcional(rs));
+            }
+        }
+        return lista;
+    }
+
+    /**
+     * Igual que buscarPorId, pero con LEFT JOIN: devuelve el usuario aunque no
+     * tenga rol.
+     */
+    public Usuario buscarParaAccesos(int id) throws Exception {
+        String sql = "SELECT u.id, u.usuario, u.estado, u.telefono, u.domicilio, u.mail, r.idRol, r.nomRol "
+                + "FROM dbo.Usuario u "
+                + "LEFT JOIN dbo.Rol r ON u.idRol = r.idRol "
+                + "WHERE u.id = ?";
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapearConRolOpcional(rs) : null;
+            }
+        }
+    }
+
+    /**
+     * Cambia SOLO el rol del usuario (no toca ningún otro campo).
+     */
+    public boolean actualizarRol(int idUsuario, int idRol) throws Exception {
+        String sql = "UPDATE dbo.Usuario SET idRol = ? WHERE id = ?";
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idRol);
+            ps.setInt(2, idUsuario);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Cantidad de usuarios ACTIVOS que tienen el rol con ese nombre (ej.
+     * "Gerente").
+     */
+    public int contarActivosPorRol(String nomRol) throws Exception {
+        String sql = "SELECT COUNT(*) FROM dbo.Usuario u "
+                + "INNER JOIN dbo.Rol r ON u.idRol = r.idRol "
+                + "WHERE r.nomRol = ? AND u.estado = 'Activo'";
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, nomRol);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    /**
+     * Arma el Usuario; si no tiene rol (LEFT JOIN sin match) deja idRol en
+     * null.
+     */
+    private Usuario mapearConRolOpcional(ResultSet rs) throws Exception {
+        Usuario u = new Usuario();
+        u.setId(rs.getInt("id"));
+        u.setUsuario(rs.getString("usuario"));
+        u.setEstado(rs.getString("estado"));
+        u.setTelefono(rs.getString("telefono"));
+        u.setDomicilio(rs.getString("domicilio"));
+        u.setMail(rs.getString("mail"));
+        int idRol = rs.getInt("idRol");
+        if (!rs.wasNull()) {
+            Rol rol = new Rol();
+            rol.setIdRol(idRol);
+            rol.setNomRol(rs.getString("nomRol"));
+            u.setIdRol(rol);
+        }
+        return u;
+    }
 }

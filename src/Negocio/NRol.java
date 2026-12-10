@@ -61,4 +61,12 @@ public class NRol {
             throw new IllegalArgumentException("Ya existe un rol con ese nombre.");
         }
     }
+    public static final String NOMBRE_GERENTE = "Gerente";
+
+    public boolean esGerente(int idRol) throws SQLException {
+        Rol rol = datos.buscarPorId(idRol);
+        return rol != null
+                && rol.getNomRol() != null
+                && NOMBRE_GERENTE.equalsIgnoreCase(rol.getNomRol().trim());
+    }
 }

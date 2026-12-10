@@ -3,10 +3,14 @@ package Negocio;
 import Datos.DUsuario;
 import Modelos.Usuario;
 import java.util.List;
+import Modelos.Rol;
+import java.util.ArrayList;
 
 public class NUsuario {
 
     private DUsuario datos = new DUsuario();
+
+    private NAccesosRol nAccesos = new NAccesosRol();
 
     public Usuario login(String usuario, String contrasenia) throws Exception {
 
@@ -58,7 +62,6 @@ public class NUsuario {
 
         validar(u, u.getId());
 
-      
         if (u.getContrasenia() != null && u.getContrasenia().length() < 4) {
             throw new IllegalArgumentException("La nueva contraseña debe tener al menos 4 caracteres.");
         }
@@ -72,7 +75,6 @@ public class NUsuario {
         }
     }
 
-
     public void eliminar(int id, int idUsuarioLogueado) throws Exception {
         if (id <= 0) {
             throw new IllegalArgumentException("Seleccioná un usuario para eliminar.");
@@ -83,6 +85,71 @@ public class NUsuario {
 
         if (!datos.eliminar(id)) {
             throw new Exception("No se encontró el usuario a eliminar.");
+        }
+    }
+
+    public List<Usuario> buscarUsuariosAccesos(String texto) throws Exception {
+        List<Usuario> todos = datos.listarParaAccesos();
+        if (texto == null || texto.trim().isEmpty()) {
+            return todos;
+        }
+        String t = texto.trim().toLowerCase();
+        List<Usuario> filtrados = new ArrayList<>();
+        for (Usuario u : todos) {
+            String nombre = (u.getUsuario() == null) ? "" : u.getUsuario().toLowerCase();
+            String mail = (u.getMail() == null) ? "" : u.getMail().toLowerCase();
+            if (nombre.contains(t) || mail.contains(t)) {
+                filtrados.add(u);
+            }
+        }
+        return filtrados;
+    }
+
+    /**
+     * Usuario con su rol actual (idRol null si no tiene).
+     */
+    public Usuario buscarParaAccesos(int id) throws Exception {
+        return datos.buscarParaAccesos(id);
+    }
+
+    /**
+     * Cambia el rol de un usuario desde la pantalla Accesos.
+     *
+     * @throws IllegalArgumentException si se rompe una regla (mensaje listo
+     * para JOptionPane)
+     */
+    public void cambiarRol(int idUsuario, int idNuevoRol, int idUsuarioLogueado) throws Exception {
+        if (idUsuario <= 0) {
+            throw new IllegalArgumentException("Seleccioná un usuario.");
+        }
+        if (idNuevoRol <= 0) {
+            throw new IllegalArgumentException("Seleccioná un rol.");
+        }
+        // Regla 2: el Gerente no puede cambiarse el rol a sí mismo.
+        if (idUsuario == idUsuarioLogueado) {
+            throw new IllegalArgumentException("No podés cambiar tu propio rol desde Accesos.");
+        }
+        Usuario actual = datos.buscarParaAccesos(idUsuario);
+        if (actual == null) {
+            throw new IllegalArgumentException("No se encontró el usuario seleccionado.");
+        }
+        Rol rolActual = actual.getIdRol();
+        if (rolActual != null && rolActual.getIdRol() == idNuevoRol) {
+            throw new IllegalArgumentException("El usuario ya tiene ese rol asignado.");
+        }
+        // Regla 3: no asignar un rol sin permisos cargados (el usuario quedaría bloqueado en el login).
+        if (nAccesos.obtenerPorRol(idNuevoRol).isEmpty()) {
+            throw new IllegalArgumentException("El rol seleccionado no tiene permisos cargados. "
+                    + "Cargalos primero en la sección Roles.");
+        }
+        // Refuerzo: nunca dejar el sistema sin ningún Gerente activo.
+        boolean eraGerente = rolActual != null && rolActual.getNomRol() != null
+                && NRol.NOMBRE_GERENTE.equalsIgnoreCase(rolActual.getNomRol().trim());
+        if (eraGerente && datos.contarActivosPorRol(NRol.NOMBRE_GERENTE) <= 1) {
+            throw new IllegalArgumentException("No se puede cambiar el rol: es el único Gerente activo del sistema.");
+        }
+        if (!datos.actualizarRol(idUsuario, idNuevoRol)) {
+            throw new Exception("No se pudo actualizar el rol del usuario.");
         }
     }
 

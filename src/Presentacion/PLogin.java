@@ -6,6 +6,7 @@ import javax.swing.JOptionPane;
 import Modelos.Rol;
 import java.util.Random;
 import javax.swing.ImageIcon;
+import Negocio.NAccesosRol;
 
 public class PLogin extends javax.swing.JFrame {
 
@@ -139,6 +140,11 @@ public class PLogin extends javax.swing.JFrame {
             NUsuario negocio = new NUsuario();
             Usuario u = negocio.login(usuario, contrasenia);
 
+            // NUEVO: Valida que tenga rol y permisos antes de abrir el sistema
+            NAccesosRol nAccesos = new NAccesosRol();
+            Integer idRol = (u.getIdRol() != null) ? u.getIdRol().getIdRol() : null;
+            nAccesos.accesosParaIngreso(idRol, u.getId());
+
             JOptionPane.showMessageDialog(
                     this,
                     "Bienvenido " + u.getUsuario()
@@ -148,6 +154,8 @@ public class PLogin extends javax.swing.JFrame {
             ventana.setVisible(true);
             this.dispose();
 
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Acceso denegado", JOptionPane.WARNING_MESSAGE);
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, e.getMessage());
         }

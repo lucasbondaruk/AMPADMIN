@@ -128,6 +128,21 @@ import Negocio.NPagoCuentaCorriente;
 import javax.swing.UIManager;
 import javax.swing.border.EtchedBorder;
 
+import Modelos.Modulos;
+import Modelos.Rol;
+import Negocio.NAccesosRol;
+import Negocio.NRol;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JCheckBox;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+
 public class PPanelAMP extends javax.swing.JFrame {
 
     private Cliente actual = null;
@@ -203,6 +218,8 @@ public class PPanelAMP extends javax.swing.JFrame {
         revalidate();
         repaint();
         inicializarPaneles();
+        aplicarPermisos();
+        iniciarPanelRoles();
     }
     private boolean opc;
 
@@ -294,6 +311,48 @@ public class PPanelAMP extends javax.swing.JFrame {
         jScrollPane6 = new javax.swing.JScrollPane();
         tablaMiPersonal = new javax.swing.JTable();
         btnEliminarPersonal = new javax.swing.JButton();
+        PanelConfigRoles = new javax.swing.JPanel();
+        jLabel8 = new javax.swing.JLabel();
+        btnRolesVolver = new javax.swing.JButton();
+        pnlRolesContenido = new javax.swing.JPanel();
+        pnlRolesSelector = new javax.swing.JPanel();
+        jLabel2 = new javax.swing.JLabel();
+        cmbRolesRol = new javax.swing.JComboBox<>();
+        jLabel3 = new javax.swing.JLabel();
+        txtRolesDescripcion = new javax.swing.JTextField();
+        scrollRoles = new javax.swing.JScrollPane();
+        pnlRolesModulos = new javax.swing.JPanel();
+        pnlRolInformes = new javax.swing.JPanel();
+        chkRolInformes = new javax.swing.JCheckBox();
+        chkRolInfOperativos = new javax.swing.JCheckBox();
+        chkRolInfGerenciales = new javax.swing.JCheckBox();
+        PnlRolEstadisticas = new javax.swing.JPanel();
+        chkRolEstadisticas = new javax.swing.JCheckBox();
+        chkRolEstVendedores = new javax.swing.JCheckBox();
+        chkRolEstVentas = new javax.swing.JCheckBox();
+        pnlRolVentas = new javax.swing.JPanel();
+        chkRolVentas = new javax.swing.JCheckBox();
+        pnlRolAdministracion = new javax.swing.JPanel();
+        chkRolAdministracion = new javax.swing.JCheckBox();
+        chkRolAdmPagos = new javax.swing.JCheckBox();
+        chkRolAdmClientes = new javax.swing.JCheckBox();
+        chkRolAdmListas = new javax.swing.JCheckBox();
+        pnlRolProductos = new javax.swing.JPanel();
+        chkRolProductos = new javax.swing.JCheckBox();
+        chkRolProdListas = new javax.swing.JCheckBox();
+        chkRolProdGestionar = new javax.swing.JCheckBox();
+        chkRolProdActualizar = new javax.swing.JCheckBox();
+        pnlRolProveedores = new javax.swing.JPanel();
+        chkRolProveedores = new javax.swing.JCheckBox();
+        pnlRolCaja = new javax.swing.JPanel();
+        chkRolCaja = new javax.swing.JCheckBox();
+        chkRolCajaCobros = new javax.swing.JCheckBox();
+        chkRolCajaDevoluciones = new javax.swing.JCheckBox();
+        chkRolCajaTransferencias = new javax.swing.JCheckBox();
+        chkRolCajaHistorial = new javax.swing.JCheckBox();
+        pnlRolesBotones = new javax.swing.JPanel();
+        btnRolesDescartar = new javax.swing.JButton();
+        btnRolesGuardar = new javax.swing.JButton();
         administracionPanel = new javax.swing.JPanel();
         SubNavBarAdministracion = new javax.swing.JPanel();
         btnAClientes = new javax.swing.JButton();
@@ -738,9 +797,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         DetalleCCVenta.setTitle("AMPADMIN");
         DetalleCCVenta.setLocationByPlatform(true);
-        DetalleCCVenta.setMaximumSize(new java.awt.Dimension(507, 664));
         DetalleCCVenta.setMinimumSize(new java.awt.Dimension(507, 664));
-        DetalleCCVenta.setPreferredSize(new java.awt.Dimension(507, 664));
         DetalleCCVenta.setResizable(false);
         DetalleCCVenta.getContentPane().setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
@@ -761,7 +818,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelDetalleCCVenta.add(txtCliDCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 70, 30));
 
         txtDetalleDCC.setFont(new java.awt.Font("Microsoft JhengHei", 3, 14)); // NOI18N
-        txtDetalleDCC.setForeground(new java.awt.Color(0, 0, 0));
         txtDetalleDCC.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         txtDetalleDCC.setText("Subtotal");
         txtDetalleDCC.setBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.lightGray, java.awt.Color.darkGray));
@@ -846,21 +902,18 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelDetalleCCVenta.add(txtTotalDCC1, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 530, 170, 20));
 
         txtDetalleDCC1.setFont(new java.awt.Font("Microsoft JhengHei", 3, 14)); // NOI18N
-        txtDetalleDCC1.setForeground(new java.awt.Color(0, 0, 0));
         txtDetalleDCC1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         txtDetalleDCC1.setText("   DETALLE");
         txtDetalleDCC1.setBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.lightGray, java.awt.Color.darkGray));
         PanelDetalleCCVenta.add(txtDetalleDCC1, new org.netbeans.lib.awtextra.AbsoluteConstraints(-3, 130, 495, -1));
 
         txtDetalleDCC2.setFont(new java.awt.Font("Microsoft JhengHei", 3, 14)); // NOI18N
-        txtDetalleDCC2.setForeground(new java.awt.Color(0, 0, 0));
         txtDetalleDCC2.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         txtDetalleDCC2.setText("Producto");
         txtDetalleDCC2.setBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.lightGray, java.awt.Color.darkGray));
         PanelDetalleCCVenta.add(txtDetalleDCC2, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 160, 280, -1));
 
         txtDetalleDCC3.setFont(new java.awt.Font("Microsoft JhengHei", 3, 14)); // NOI18N
-        txtDetalleDCC3.setForeground(new java.awt.Color(0, 0, 0));
         txtDetalleDCC3.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         txtDetalleDCC3.setText("Cantidad");
         txtDetalleDCC3.setBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.lightGray, java.awt.Color.darkGray));
@@ -1007,7 +1060,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelConfigSeleccion.setPreferredSize(new java.awt.Dimension(980, 690));
         PanelConfigSeleccion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        btnAccesos.setBackground(new java.awt.Color(255, 255, 255));
         btnAccesos.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnAccesos.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/accesos.png"))); // NOI18N
         btnAccesos.setText("ACCESOS");
@@ -1016,9 +1068,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAccesos.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnAccesos.setOpaque(true);
         btnAccesos.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        btnAccesos.addActionListener(this::btnAccesosActionPerformed);
         PanelConfigSeleccion.add(btnAccesos, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 340, 400, 250));
 
-        btnMiNegocio.setBackground(new java.awt.Color(255, 255, 255));
         btnMiNegocio.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnMiNegocio.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/empresa.png"))); // NOI18N
         btnMiNegocio.setText("MI NEGOCIO");
@@ -1030,7 +1082,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnMiNegocio.addActionListener(this::btnMiNegocioActionPerformed);
         PanelConfigSeleccion.add(btnMiNegocio, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 70, 400, 250));
 
-        btnPersonal.setBackground(new java.awt.Color(255, 255, 255));
         btnPersonal.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnPersonal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/personas.png"))); // NOI18N
         btnPersonal.setText("PERSONAL");
@@ -1042,7 +1093,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnPersonal.addActionListener(this::btnPersonalActionPerformed);
         PanelConfigSeleccion.add(btnPersonal, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 70, 400, 250));
 
-        btnRoles.setBackground(new java.awt.Color(255, 255, 255));
         btnRoles.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnRoles.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/roles.png"))); // NOI18N
         btnRoles.setText("ROLES");
@@ -1051,6 +1101,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnRoles.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnRoles.setOpaque(true);
         btnRoles.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        btnRoles.addActionListener(this::btnRolesActionPerformed);
         PanelConfigSeleccion.add(btnRoles, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 340, 400, 250));
 
         btnVolverAInicio.setBackground(new java.awt.Color(117, 41, 27));
@@ -1272,6 +1323,221 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         PanelConfiguracion.add(PanelConfigPersonal, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 690));
 
+        PanelConfigRoles.setBackground(new java.awt.Color(236, 255, 253));
+        PanelConfigRoles.setMaximumSize(new java.awt.Dimension(980, 690));
+        PanelConfigRoles.setMinimumSize(new java.awt.Dimension(980, 690));
+        PanelConfigRoles.setPreferredSize(new java.awt.Dimension(980, 690));
+        PanelConfigRoles.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jLabel8.setBackground(new java.awt.Color(11, 55, 86));
+        jLabel8.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        jLabel8.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel8.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel8.setText("ROLES");
+        jLabel8.setToolTipText("");
+        jLabel8.setOpaque(true);
+        PanelConfigRoles.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
+
+        btnRolesVolver.setBackground(new java.awt.Color(117, 41, 27));
+        btnRolesVolver.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        btnRolesVolver.setForeground(new java.awt.Color(255, 255, 255));
+        btnRolesVolver.setText("Volver");
+        btnRolesVolver.setBorderPainted(false);
+        btnRolesVolver.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnRolesVolver.setFocusPainted(false);
+        btnRolesVolver.addActionListener(this::btnRolesVolverActionPerformed);
+        PanelConfigRoles.add(btnRolesVolver, new org.netbeans.lib.awtextra.AbsoluteConstraints(810, 640, 120, 30));
+
+        pnlRolesContenido.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolesContenido.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+        pnlRolesContenido.setLayout(new java.awt.BorderLayout());
+
+        pnlRolesSelector.setBorder(javax.swing.BorderFactory.createTitledBorder("Seleccionar Rol"));
+
+        jLabel2.setText("Rol:");
+
+        jLabel3.setText("Descripción:");
+
+        txtRolesDescripcion.setEditable(false);
+
+        javax.swing.GroupLayout pnlRolesSelectorLayout = new javax.swing.GroupLayout(pnlRolesSelector);
+        pnlRolesSelector.setLayout(pnlRolesSelectorLayout);
+        pnlRolesSelectorLayout.setHorizontalGroup(
+            pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlRolesSelectorLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 75, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(txtRolesDescripcion)
+                    .addGroup(pnlRolesSelectorLayout.createSequentialGroup()
+                        .addComponent(cmbRolesRol, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(0, 701, Short.MAX_VALUE)))
+                .addContainerGap())
+        );
+        pnlRolesSelectorLayout.setVerticalGroup(
+            pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlRolesSelectorLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel2)
+                    .addComponent(cmbRolesRol, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel3)
+                    .addComponent(txtRolesDescripcion, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+
+        pnlRolesContenido.add(pnlRolesSelector, java.awt.BorderLayout.LINE_START);
+
+        PanelConfigRoles.add(pnlRolesContenido, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 930, 100));
+        pnlRolesContenido.getAccessibleContext().setAccessibleName("");
+
+        scrollRoles.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+
+        pnlRolesModulos.setBackground(new java.awt.Color(236, 255, 253));
+        pnlRolesModulos.setLayout(new java.awt.GridLayout(0, 3, 12, 12));
+
+        pnlRolInformes.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolInformes.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolInformes.setMaximumSize(new java.awt.Dimension(327, 368));
+        pnlRolInformes.setPreferredSize(new java.awt.Dimension(36, 46));
+        pnlRolInformes.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolInformes.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolInformes.setText("Informes");
+        pnlRolInformes.add(chkRolInformes);
+
+        chkRolInfOperativos.setText("Informes operativos");
+        pnlRolInformes.add(chkRolInfOperativos);
+
+        chkRolInfGerenciales.setText("Informes Gerenciales");
+        pnlRolInformes.add(chkRolInfGerenciales);
+
+        pnlRolesModulos.add(pnlRolInformes);
+
+        PnlRolEstadisticas.setBackground(new java.awt.Color(255, 255, 255));
+        PnlRolEstadisticas.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        PnlRolEstadisticas.setMaximumSize(new java.awt.Dimension(328, 368));
+        PnlRolEstadisticas.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolEstadisticas.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolEstadisticas.setText("Estadísticas");
+        PnlRolEstadisticas.add(chkRolEstadisticas);
+
+        chkRolEstVendedores.setText("Estadísticas de vendedores");
+        PnlRolEstadisticas.add(chkRolEstVendedores);
+
+        chkRolEstVentas.setText("Estadísticas de ventas");
+        PnlRolEstadisticas.add(chkRolEstVentas);
+
+        pnlRolesModulos.add(PnlRolEstadisticas);
+
+        pnlRolVentas.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolVentas.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolVentas.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolVentas.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolVentas.setText("Ventas");
+        chkRolVentas.addActionListener(this::chkRolVentasActionPerformed);
+        pnlRolVentas.add(chkRolVentas);
+
+        pnlRolesModulos.add(pnlRolVentas);
+
+        pnlRolAdministracion.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolAdministracion.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolAdministracion.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolAdministracion.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolAdministracion.setText("Administración");
+        pnlRolAdministracion.add(chkRolAdministracion);
+
+        chkRolAdmPagos.setText("Pagos");
+        pnlRolAdministracion.add(chkRolAdmPagos);
+
+        chkRolAdmClientes.setText("Clientes");
+        pnlRolAdministracion.add(chkRolAdmClientes);
+
+        chkRolAdmListas.setText("Actualizar");
+        pnlRolAdministracion.add(chkRolAdmListas);
+
+        pnlRolesModulos.add(pnlRolAdministracion);
+
+        pnlRolProductos.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolProductos.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolProductos.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolProductos.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolProductos.setText("Productos");
+        pnlRolProductos.add(chkRolProductos);
+
+        chkRolProdListas.setText("Listas de Productos");
+        pnlRolProductos.add(chkRolProdListas);
+
+        chkRolProdGestionar.setText("Gestionar Productos");
+        pnlRolProductos.add(chkRolProdGestionar);
+
+        chkRolProdActualizar.setText("Actualizar Productos");
+        pnlRolProductos.add(chkRolProdActualizar);
+
+        pnlRolesModulos.add(pnlRolProductos);
+
+        pnlRolProveedores.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolProveedores.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolProveedores.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolProveedores.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolProveedores.setText("Proveedores");
+        pnlRolProveedores.add(chkRolProveedores);
+
+        pnlRolesModulos.add(pnlRolProveedores);
+
+        pnlRolCaja.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolCaja.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolCaja.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolCaja.setText("Caja");
+        pnlRolCaja.add(chkRolCaja);
+
+        chkRolCajaCobros.setText("Cobros");
+        pnlRolCaja.add(chkRolCajaCobros);
+
+        chkRolCajaDevoluciones.setText("Devoluciones");
+        pnlRolCaja.add(chkRolCajaDevoluciones);
+
+        chkRolCajaTransferencias.setText("Transferencias");
+        pnlRolCaja.add(chkRolCajaTransferencias);
+
+        chkRolCajaHistorial.setText("Historial");
+        pnlRolCaja.add(chkRolCajaHistorial);
+
+        pnlRolesModulos.add(pnlRolCaja);
+
+        scrollRoles.setViewportView(pnlRolesModulos);
+
+        PanelConfigRoles.add(scrollRoles, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 930, 450));
+
+        pnlRolesBotones.setBackground(new java.awt.Color(236, 255, 253));
+        pnlRolesBotones.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
+
+        btnRolesDescartar.setText("Descartar cambios");
+        btnRolesDescartar.setPreferredSize(new java.awt.Dimension(150, 23));
+        pnlRolesBotones.add(btnRolesDescartar);
+
+        btnRolesGuardar.setBackground(new java.awt.Color(0, 204, 0));
+        btnRolesGuardar.setForeground(new java.awt.Color(255, 255, 255));
+        btnRolesGuardar.setText(" Guardar cambios");
+        btnRolesGuardar.setPreferredSize(new java.awt.Dimension(150, 23));
+        pnlRolesBotones.add(btnRolesGuardar);
+
+        PanelConfigRoles.add(pnlRolesBotones, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 640, 380, 40));
+
+        PanelConfiguracion.add(PanelConfigRoles, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 690));
+
         InicioPanel.add(PanelConfiguracion, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 50, 980, 690));
 
         getContentPane().add(InicioPanel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 740));
@@ -1338,28 +1604,24 @@ public class PPanelAMP extends javax.swing.JFrame {
         regEmp.setBackground(new java.awt.Color(255, 255, 255));
         regEmp.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        txtCuit.setBackground(new java.awt.Color(255, 255, 255));
         txtCuit.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtCuit.setForeground(new java.awt.Color(11, 61, 86));
         txtCuit.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtCuit.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "CUIT/CUIL:", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
         regEmp.add(txtCuit, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 220, 370, 60));
 
-        txtMail.setBackground(new java.awt.Color(255, 255, 255));
         txtMail.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtMail.setForeground(new java.awt.Color(11, 61, 86));
         txtMail.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtMail.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Mail: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
         regEmp.add(txtMail, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 390, 650, 60));
 
-        txtTel.setBackground(new java.awt.Color(255, 255, 255));
         txtTel.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtTel.setForeground(new java.awt.Color(11, 61, 86));
         txtTel.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtTel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Teléfono: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
         regEmp.add(txtTel, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 470, 430, 60));
 
-        txtDom.setBackground(new java.awt.Color(255, 255, 255));
         txtDom.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtDom.setForeground(new java.awt.Color(11, 61, 86));
         txtDom.setHorizontalAlignment(javax.swing.JTextField.CENTER);
@@ -1382,14 +1644,12 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtDate.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
         regEmp.add(txtDate, new org.netbeans.lib.awtextra.AbsoluteConstraints(710, 320, 240, 50));
 
-        txtRS.setBackground(new java.awt.Color(255, 255, 255));
         txtRS.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtRS.setForeground(new java.awt.Color(11, 61, 86));
         txtRS.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtRS.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Razón Social/Nombre: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
         regEmp.add(txtRS, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 220, 530, 60));
 
-        cbCondIva.setBackground(new java.awt.Color(255, 255, 255));
         cbCondIva.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         cbCondIva.setForeground(new java.awt.Color(11, 61, 86));
         cbCondIva.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Condición frente al iva: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
@@ -1476,7 +1736,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         ListaPanel.setBackground(new java.awt.Color(255, 255, 255));
         ListaPanel.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        tablaListaCC.setBackground(new java.awt.Color(255, 255, 255));
         tablaListaCC.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null},
@@ -1493,27 +1752,21 @@ public class PPanelAMP extends javax.swing.JFrame {
         ListaPanel.add(jScrollPane1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 960, 380));
 
         PanelFiltroListasAdm.setBackground(new java.awt.Color(255, 255, 255));
-        PanelFiltroListasAdm.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Filtros de Búsqueda: ", javax.swing.border.TitledBorder.LEADING, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18), new java.awt.Color(0, 0, 0))); // NOI18N
+        PanelFiltroListasAdm.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Filtros de Búsqueda: ", javax.swing.border.TitledBorder.LEADING, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
         PanelFiltroListasAdm.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        txtFiltroRS.setBackground(new java.awt.Color(255, 255, 255));
         txtFiltroRS.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        txtFiltroRS.setForeground(new java.awt.Color(0, 0, 0));
-        txtFiltroRS.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Nombre/Razón Social: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14), new java.awt.Color(0, 0, 0))); // NOI18N
+        txtFiltroRS.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Nombre/Razón Social: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         txtFiltroRS.addActionListener(this::txtFiltroRSActionPerformed);
         PanelFiltroListasAdm.add(txtFiltroRS, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 30, 290, 50));
 
-        txtFiltroCuit.setBackground(new java.awt.Color(255, 255, 255));
         txtFiltroCuit.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        txtFiltroCuit.setForeground(new java.awt.Color(0, 0, 0));
-        txtFiltroCuit.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "CUIT/CUIL: ", javax.swing.border.TitledBorder.LEADING, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14), new java.awt.Color(0, 0, 0))); // NOI18N
+        txtFiltroCuit.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "CUIT/CUIL: ", javax.swing.border.TitledBorder.LEADING, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         PanelFiltroListasAdm.add(txtFiltroCuit, new org.netbeans.lib.awtextra.AbsoluteConstraints(315, 30, 210, 50));
 
-        cbTipo.setBackground(new java.awt.Color(255, 255, 255));
         cbTipo.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        cbTipo.setForeground(new java.awt.Color(0, 0, 0));
         cbTipo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todos", "Empresa", "Persona" }));
-        cbTipo.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Tipo de cuenta: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14), new java.awt.Color(0, 0, 0))); // NOI18N
+        cbTipo.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Tipo de cuenta: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         PanelFiltroListasAdm.add(cbTipo, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 30, 170, 50));
 
         btnLimpiar.setBackground(new java.awt.Color(153, 153, 153));
@@ -1559,7 +1812,6 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         btnAContinuar3.setBackground(new java.awt.Color(255, 255, 153));
         btnAContinuar3.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btnAContinuar3.setForeground(new java.awt.Color(0, 0, 0));
         btnAContinuar3.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/descargar.png"))); // NOI18N
         btnAContinuar3.setText("Exportar");
         btnAContinuar3.setToolTipText("");
@@ -1586,7 +1838,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         PagosPanel.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         CCPagosPanel.setBackground(new java.awt.Color(255, 255, 255));
-        CCPagosPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Datos de la cuenta", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18), new java.awt.Color(0, 0, 0))); // NOI18N
+        CCPagosPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Datos de la cuenta", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18))); // NOI18N
         CCPagosPanel.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jLabel44.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
@@ -1597,7 +1849,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         jLabel7.setText("Condición frente al IVA:");
         CCPagosPanel.add(jLabel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 100, 160, -1));
 
-        lblCondIVAPCC.setBackground(new java.awt.Color(255, 255, 255));
         lblCondIVAPCC.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         lblCondIVAPCC.setForeground(new java.awt.Color(11, 61, 86));
         lblCondIVAPCC.setHorizontalAlignment(javax.swing.JTextField.CENTER);
@@ -1613,13 +1864,11 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnBuscarPCC.addActionListener(this::btnBuscarPCCActionPerformed);
         CCPagosPanel.add(btnBuscarPCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 120, 180, 40));
 
-        lblDomicilioPCC.setBackground(new java.awt.Color(255, 255, 255));
         lblDomicilioPCC.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         lblDomicilioPCC.setForeground(new java.awt.Color(11, 61, 86));
         lblDomicilioPCC.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         CCPagosPanel.add(lblDomicilioPCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 120, 320, 40));
 
-        txtRazonSocialPCC.setBackground(new java.awt.Color(255, 255, 255));
         txtRazonSocialPCC.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtRazonSocialPCC.setForeground(new java.awt.Color(11, 61, 86));
         txtRazonSocialPCC.setHorizontalAlignment(javax.swing.JTextField.CENTER);
@@ -1633,7 +1882,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         jLabel12.setText("Cuit-Cuil:");
         CCPagosPanel.add(jLabel12, new org.netbeans.lib.awtextra.AbsoluteConstraints(570, 30, 80, -1));
 
-        txtCuitPCC.setBackground(new java.awt.Color(255, 255, 255));
         txtCuitPCC.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtCuitPCC.setForeground(new java.awt.Color(11, 61, 86));
         txtCuitPCC.setHorizontalAlignment(javax.swing.JTextField.CENTER);
@@ -1642,17 +1890,15 @@ public class PPanelAMP extends javax.swing.JFrame {
         PagosPanel.add(CCPagosPanel, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 960, 190));
 
         PanelCalculo.setBackground(new java.awt.Color(255, 255, 255));
-        PanelCalculo.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.darkGray), "Información del Pago", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18), new java.awt.Color(0, 0, 0))); // NOI18N
+        PanelCalculo.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.darkGray), "Información del Pago", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18))); // NOI18N
         PanelCalculo.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        txtTotalPCC.setBackground(new java.awt.Color(255, 255, 255));
         txtTotalPCC.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtTotalPCC.setForeground(new java.awt.Color(11, 61, 86));
         txtTotalPCC.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtTotalPCC.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Total", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 14), new java.awt.Color(51, 51, 51))); // NOI18N
         PanelCalculo.add(txtTotalPCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(400, 185, 180, 60));
 
-        cbMetodosPagos.setBackground(new java.awt.Color(255, 255, 255));
         cbMetodosPagos.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         cbMetodosPagos.setForeground(new java.awt.Color(11, 61, 86));
         cbMetodosPagos.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
@@ -1684,7 +1930,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblInteresesPCC.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Intereses", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 14), new java.awt.Color(51, 51, 51))); // NOI18N
         PanelCalculo.add(lblInteresesPCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(290, 110, 290, 60));
 
-        txtCuotasPCC.setBackground(new java.awt.Color(255, 255, 255));
         txtCuotasPCC.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtCuotasPCC.setForeground(new java.awt.Color(11, 61, 86));
         txtCuotasPCC.setHorizontalAlignment(javax.swing.JTextField.CENTER);
@@ -1694,7 +1939,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         PagosPanel.add(PanelCalculo, new org.netbeans.lib.awtextra.AbsoluteConstraints(370, 260, 600, 260));
 
         CCPagosInfoPanel.setBackground(new java.awt.Color(255, 255, 255));
-        CCPagosInfoPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.darkGray), "Información de Ventas", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18), new java.awt.Color(0, 0, 0))); // NOI18N
+        CCPagosInfoPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.darkGray), "Información de Ventas", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18))); // NOI18N
         CCPagosInfoPanel.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         lblComprasTotalesPCC.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
@@ -1839,7 +2084,6 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         btnAExportar.setBackground(new java.awt.Color(255, 255, 153));
         btnAExportar.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btnAExportar.setForeground(new java.awt.Color(0, 0, 0));
         btnAExportar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/descargar.png"))); // NOI18N
         btnAExportar.setText("Descargar");
         btnAExportar.setToolTipText("");
@@ -2018,7 +2262,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtDescV.setEditable(false);
         txtDescV.setBackground(new java.awt.Color(255, 255, 255));
         txtDescV.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
-        txtDescV.setForeground(new java.awt.Color(0, 0, 0));
         txtDescV.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtDescV.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Descripción", javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP, new java.awt.Font("Segoe UI", 0, 16), new java.awt.Color(25, 35, 51))); // NOI18N
         buscarPanel.add(txtDescV, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 40, 380, 50));
@@ -2055,16 +2298,12 @@ public class PPanelAMP extends javax.swing.JFrame {
         AgregarV.addActionListener(this::AgregarVActionPerformed);
         buscarPanel.add(AgregarV, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 50, 90, 40));
 
-        txtCantV.setBackground(new java.awt.Color(255, 255, 255));
         txtCantV.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
-        txtCantV.setForeground(new java.awt.Color(0, 0, 0));
         txtCantV.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtCantV.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Cantidad", javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP, new java.awt.Font("Segoe UI", 0, 16), new java.awt.Color(25, 35, 51))); // NOI18N
         buscarPanel.add(txtCantV, new org.netbeans.lib.awtextra.AbsoluteConstraints(630, 40, 120, 50));
 
-        txtCodV.setBackground(new java.awt.Color(255, 255, 255));
         txtCodV.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
-        txtCodV.setForeground(new java.awt.Color(0, 0, 0));
         txtCodV.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtCodV.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Código", javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP, new java.awt.Font("Segoe UI", 0, 16), new java.awt.Color(25, 35, 51))); // NOI18N
         buscarPanel.add(txtCodV, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 40, 130, 50));
@@ -3503,14 +3742,14 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void btnAEmpresaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAEmpresaActionPerformed
         btnAEmpresa.setBackground(new Color(2, 33, 55));
-        btnAPersona.setBackground(new Color(153,153,153));
+        btnAPersona.setBackground(new Color(153, 153, 153));
         opc = false;
 
     }//GEN-LAST:event_btnAEmpresaActionPerformed
 
     private void btnAPersonaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAPersonaActionPerformed
         btnAPersona.setBackground(new Color(2, 33, 55));
-        btnAEmpresa.setBackground(new Color(153,153,153));
+        btnAEmpresa.setBackground(new Color(153, 153, 153));
         opc = true;
 
     }//GEN-LAST:event_btnAPersonaActionPerformed
@@ -3993,8 +4232,8 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnFiltrarActionPerformed
 
     /**
-     * Filtra la lista de cuentas corrientes. Mientras se escribe se llama con avisar = false
-     * (no muestra el cartel de "sin resultados" en cada letra).
+     * Filtra la lista de cuentas corrientes. Mientras se escribe se llama con
+     * avisar = false (no muestra el cartel de "sin resultados" en cada letra).
      */
     private List<Cliente> clientesListaCC;
 
@@ -4065,7 +4304,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
-    /** La lista se actualiza sola al escribir en los filtros o cambiar el tipo de cuenta. */
+    /**
+     * La lista se actualiza sola al escribir en los filtros o cambiar el tipo
+     * de cuenta.
+     */
     private void configurarFiltrosListaCC() {
         javax.swing.event.DocumentListener alEscribir = new javax.swing.event.DocumentListener() {
             @Override
@@ -4089,7 +4331,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtFiltroCuit.addActionListener(this::btnFiltrarActionPerformed); // Enter = Filtrar
     }
 
-    /** Minúsculas y sin acentos, para comparar textos de los filtros. */
+    /**
+     * Minúsculas y sin acentos, para comparar textos de los filtros.
+     */
     private static String normalizarFiltro(String texto) {
         if (texto == null) {
             return "";
@@ -7918,6 +8162,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelConfigSeleccion.setVisible(true);
         PanelConfigMiNegocio.setVisible(false);
         PanelConfigPersonal.setVisible(false);
+        PanelConfigRoles.setVisible(false);
     }//GEN-LAST:event_btnConfiguracionActionPerformed
 
     private void btnVolverAInicioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVolverAInicioActionPerformed
@@ -8154,6 +8399,26 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void btnConfirmarPagoPCCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConfirmarPagoPCCActionPerformed
         confirmarPagoCC();
     }//GEN-LAST:event_btnConfirmarPagoPCCActionPerformed
+
+    private void btnRolesVolverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRolesVolverActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnRolesVolverActionPerformed
+
+    private void btnRolesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRolesActionPerformed
+        PanelConfigSeleccion.setVisible(false);
+        PanelConfigPersonal.setVisible(false);
+        barritaEncabezado.setVisible(false);
+        PanelConfigRoles.setVisible(true);
+        abrirPanelRoles();
+    }//GEN-LAST:event_btnRolesActionPerformed
+
+    private void btnAccesosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAccesosActionPerformed
+
+    }//GEN-LAST:event_btnAccesosActionPerformed
+
+    private void chkRolVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkRolVentasActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_chkRolVentasActionPerformed
 
     private void configurarInformeVentasDia() {
         tablaMetodosPagoInformeCaja.setModel(modeloInformeVentasDia());
@@ -8678,6 +8943,209 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
+    // =====================================================================================
+    // AFG-55 - SECCIÓN ROLES dentro de PPanelAMP 
+    private final NRol nRol = new NRol();
+    private final NAccesosRol nAccesos = new NAccesosRol();
+    private final Map<String, JCheckBox> checksRol = new LinkedHashMap<>();
+    private boolean cargandoRoles = false;
+
+// ------------------------------------------------------- inicialización
+    /**
+     * Llamar UNA vez, al final del constructor de PPanelAMP.
+     */
+    private void iniciarPanelRoles() {
+        PanelConfigRoles.setVisible(false);          // arranca oculto; lo muestra la tarjeta Roles
+        txtRolesDescripcion.setEditable(false);
+        mapearChecksRol();
+        configurarCascadaRol();
+        cmbRolesRol.addActionListener(e -> {
+            if (!cargandoRoles) {
+                cargarRolSeleccionado();
+            }
+        });
+        btnRolesGuardar.addActionListener(e -> guardarRol());
+        btnRolesDescartar.addActionListener(e -> cargarRolSeleccionado());
+        btnRolesVolver.addActionListener(e -> mostrarConfig(PanelConfigSeleccion));
+    }
+
+    /**
+     * código de módulo -> checkbox del diseñador.
+     */
+    private void mapearChecksRol() {
+        checksRol.put(Modulos.INFORMES, chkRolInformes);
+        checksRol.put(Modulos.INFORMES_OPERATIVOS, chkRolInfOperativos);
+        checksRol.put(Modulos.INFORMES_GERENCIALES, chkRolInfGerenciales);
+        checksRol.put(Modulos.ESTADISTICAS, chkRolEstadisticas);
+        checksRol.put(Modulos.ESTAD_VENDEDORES, chkRolEstVendedores);
+        checksRol.put(Modulos.ESTAD_VENTAS, chkRolEstVentas);
+        checksRol.put(Modulos.VENTAS, chkRolVentas);
+        checksRol.put(Modulos.ADMINISTRACION, chkRolAdministracion);
+        checksRol.put(Modulos.ADMIN_PAGOS, chkRolAdmPagos);
+        checksRol.put(Modulos.ADMIN_CLIENTES, chkRolAdmClientes);
+        checksRol.put(Modulos.ADMIN_LISTAS, chkRolAdmListas);
+        checksRol.put(Modulos.PRODUCTOS, chkRolProductos);
+        checksRol.put(Modulos.PROD_LISTAS, chkRolProdListas);
+        checksRol.put(Modulos.PROD_GESTIONAR, chkRolProdGestionar);
+        checksRol.put(Modulos.PROD_ACTUALIZAR, chkRolProdActualizar);
+        checksRol.put(Modulos.PROVEEDORES, chkRolProveedores);
+        checksRol.put(Modulos.CAJA, chkRolCaja);
+        checksRol.put(Modulos.CAJA_COBROS, chkRolCajaCobros);
+        checksRol.put(Modulos.CAJA_DEVOLUCIONES, chkRolCajaDevoluciones);
+        checksRol.put(Modulos.CAJA_TRANSFERENCIAS, chkRolCajaTransferencias);
+        checksRol.put(Modulos.CAJA_HISTORIAL, chkRolCajaHistorial);
+    }
+
+    private void configurarCascadaRol() {
+        conectarCascadaRol(chkRolInformes, chkRolInfOperativos, chkRolInfGerenciales);
+        conectarCascadaRol(chkRolEstadisticas, chkRolEstVendedores, chkRolEstVentas);
+        conectarCascadaRol(chkRolAdministracion, chkRolAdmPagos, chkRolAdmClientes, chkRolAdmListas);
+        conectarCascadaRol(chkRolProductos, chkRolProdListas, chkRolProdGestionar, chkRolProdActualizar);
+        conectarCascadaRol(chkRolCaja, chkRolCajaCobros, chkRolCajaDevoluciones,
+                chkRolCajaTransferencias, chkRolCajaHistorial);
+        // Ventas y Proveedores no tienen hijos.
+    }
+
+    /**
+     * Cascada padre-hijo con ActionListener: solo se dispara con clics del
+     * usuario, no con setSelected() desde código, así que no hay bucles entre
+     * listeners.
+     */
+    private void conectarCascadaRol(JCheckBox padre, JCheckBox... hijos) {
+        padre.addActionListener(e -> {
+            for (JCheckBox hijo : hijos) {
+                hijo.setSelected(padre.isSelected());
+            }
+        });
+        for (JCheckBox hijo : hijos) {
+            hijo.addActionListener(e -> padre.setSelected(hayAlgunoTildadoRol(hijos)));
+        }
+    }
+
+    private boolean hayAlgunoTildadoRol(JCheckBox[] hijos) {
+        for (JCheckBox hijo : hijos) {
+            if (hijo.isSelected()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+// ------------------------------------------------------------ navegación
+    /**
+     * Muestra un solo panel de configuración y oculta los demás. Si ya tenés un
+     * método propio para esto, usá el tuyo y borrá este. Si agregás más paneles
+     * (ej. Accesos), sumalos al arreglo.
+     */
+    private void mostrarConfig(JPanel destino) {
+        JPanel[] paneles = {PanelConfigSeleccion, PanelConfigMiNegocio, PanelConfigPersonal, PanelConfigRoles};
+        for (JPanel p : paneles) {
+            p.setVisible(p == destino);
+        }
+        destino.revalidate();
+        destino.repaint();
+    }
+
+    /**
+     * Llamar desde el evento de la tarjeta "Roles" de PanelConfigSeleccion.
+     */
+    private void abrirPanelRoles() {
+        try {
+            Integer idRol = (usuarioLogueado.getIdRol() != null) ? usuarioLogueado.getIdRol().getIdRol() : null;
+            if (idRol == null || !nRol.esGerente(idRol)) {
+                JOptionPane.showMessageDialog(this, "Solo el Gerente puede administrar los roles.",
+                        "Acceso denegado", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            cargarRolesCombo();
+            mostrarConfig(PanelConfigRoles);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo abrir la sección Roles: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+// ----------------------------------------------------------------- carga
+    private void cargarRolesCombo() throws SQLException {
+        cargandoRoles = true;                       // evita cargas dobles mientras se arma el combo
+        try {
+            DefaultComboBoxModel<Rol> modelo = new DefaultComboBoxModel<>();
+            for (Rol rol : nRol.listar()) {
+                modelo.addElement(rol);             // objetos Rol completos, no Strings
+            }
+            cmbRolesRol.setModel(modelo);
+        } finally {
+            cargandoRoles = false;
+        }
+        cargarRolSeleccionado();
+    }
+
+    private void cargarRolSeleccionado() {
+        Rol rol = (Rol) cmbRolesRol.getSelectedItem();
+        if (rol == null) {
+            return;
+        }
+        txtRolesDescripcion.setText(rol.getDescripcion() == null ? "" : rol.getDescripcion());
+        try {
+            Set<String> permisos = nAccesos.obtenerPorRol(rol.getIdRol());
+            for (Map.Entry<String, JCheckBox> entrada : checksRol.entrySet()) {
+                entrada.getValue().setSelected(permisos.contains(entrada.getKey()));
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudieron cargar los permisos: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+// --------------------------------------------------------------- guardado
+    private void guardarRol() {
+        Rol rol = (Rol) cmbRolesRol.getSelectedItem();
+        if (rol == null) {
+            JOptionPane.showMessageDialog(this, "Seleccioná un rol.", "Atención", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        List<String> tildados = new ArrayList<>();
+        for (Map.Entry<String, JCheckBox> entrada : checksRol.entrySet()) {
+            if (entrada.getValue().isSelected()) {
+                tildados.add(entrada.getKey());
+            }
+        }
+        try {
+            Integer miRol = (usuarioLogueado.getIdRol() != null) ? usuarioLogueado.getIdRol().getIdRol() : null;
+            if (miRol == null) {
+                throw new IllegalStateException(NAccesosRol.MSG_SIN_PERMISOS);
+            }
+            nAccesos.guardar(rol.getIdRol(), tildados, miRol);
+            JOptionPane.showMessageDialog(this,
+                    "Permisos del rol \"" + rol.getNomRol() + "\" guardados correctamente.",
+                    "Listo", JOptionPane.INFORMATION_MESSAGE);
+            cargarRolSeleccionado();                // refleja lo normalizado (padres incluidos)
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo guardar: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void aplicarPermisos() {
+        String accesos;
+        try {
+            accesos = new NAccesosRol().obtenerPorUsuario(usuarioLogueado.getId());
+        } catch (SQLException ex) {
+            accesos = "";
+            JOptionPane.showMessageDialog(this, "No se pudieron cargar los permisos: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+        PermisosUI.aplicarAlguno(accesos, btnInformes, Modulos.INFORMES, Modulos.ESTADISTICAS);
+        PermisosUI.aplicar(accesos, btnVentas4, Modulos.VENTAS);
+        PermisosUI.aplicar(accesos, btnAdministracion4, Modulos.ADMINISTRACION);
+        PermisosUI.aplicar(accesos, btnProductos4, Modulos.PRODUCTOS);
+        PermisosUI.aplicar(accesos, btnProveedores4, Modulos.PROVEEDORES);
+        PermisosUI.aplicar(accesos, btnCaja4, Modulos.CAJA);
+    }
+
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton AGAceptar;
     private javax.swing.JPanel AccionGestion;
@@ -8726,6 +9194,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel PanelCalculo;
     private javax.swing.JPanel PanelConfigMiNegocio;
     private javax.swing.JPanel PanelConfigPersonal;
+    private javax.swing.JPanel PanelConfigRoles;
     private javax.swing.JPanel PanelConfigSeleccion;
     private javax.swing.JPanel PanelConfiguracion;
     private javax.swing.JPanel PanelDetalleCCVenta;
@@ -8737,6 +9206,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel PanelOfertas;
     private javax.swing.JPanel PanelPromoExistente;
     private javax.swing.JPanel PanelPromociones;
+    private javax.swing.JPanel PnlRolEstadisticas;
     private javax.swing.JLabel PrecioNuevo;
     private javax.swing.JButton RehacerV;
     private javax.swing.JButton RehacerVenta;
@@ -8821,6 +9291,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnRegistrarMovimientoCaja;
     private javax.swing.JButton btnRegistrarProveedor;
     private javax.swing.JButton btnRoles;
+    private javax.swing.JButton btnRolesDescartar;
+    private javax.swing.JButton btnRolesGuardar;
+    private javax.swing.JButton btnRolesVolver;
     private javax.swing.JButton btnSinStockP;
     private javax.swing.JButton btnVentas4;
     private javax.swing.JButton btnVerDetalleHistorialCaja;
@@ -8853,6 +9326,28 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JComboBox<String> cbTipoMovimientoCaja;
     private javax.swing.JComboBox<TipoProducto> cbTipoP;
     private javax.swing.JComboBox<TipoProducto> cbTipoV;
+    private javax.swing.JCheckBox chkRolAdmClientes;
+    private javax.swing.JCheckBox chkRolAdmListas;
+    private javax.swing.JCheckBox chkRolAdmPagos;
+    private javax.swing.JCheckBox chkRolAdministracion;
+    private javax.swing.JCheckBox chkRolCaja;
+    private javax.swing.JCheckBox chkRolCajaCobros;
+    private javax.swing.JCheckBox chkRolCajaDevoluciones;
+    private javax.swing.JCheckBox chkRolCajaHistorial;
+    private javax.swing.JCheckBox chkRolCajaTransferencias;
+    private javax.swing.JCheckBox chkRolEstVendedores;
+    private javax.swing.JCheckBox chkRolEstVentas;
+    private javax.swing.JCheckBox chkRolEstadisticas;
+    private javax.swing.JCheckBox chkRolInfGerenciales;
+    private javax.swing.JCheckBox chkRolInfOperativos;
+    private javax.swing.JCheckBox chkRolInformes;
+    private javax.swing.JCheckBox chkRolProdActualizar;
+    private javax.swing.JCheckBox chkRolProdGestionar;
+    private javax.swing.JCheckBox chkRolProdListas;
+    private javax.swing.JCheckBox chkRolProductos;
+    private javax.swing.JCheckBox chkRolProveedores;
+    private javax.swing.JCheckBox chkRolVentas;
+    private javax.swing.JComboBox<Modelos.Rol> cmbRolesRol;
     private javax.swing.JPanel detPanel;
     private javax.swing.JButton factA;
     private javax.swing.JButton factB;
@@ -8866,9 +9361,11 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel16;
+    private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel26;
     private javax.swing.JLabel jLabel27;
     private javax.swing.JLabel jLabel28;
+    private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel30;
     private javax.swing.JLabel jLabel31;
     private javax.swing.JLabel jLabel32;
@@ -8899,6 +9396,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel77;
     private javax.swing.JLabel jLabel78;
     private javax.swing.JLabel jLabel79;
+    private javax.swing.JLabel jLabel8;
     private javax.swing.JLabel jLabel80;
     private javax.swing.JLabel jLabel81;
     private javax.swing.JLabel jLabel82;
@@ -9009,6 +9507,16 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel panelRegistrarProveedor;
     private javax.swing.JPanel panelResumenInformeCaja;
     private javax.swing.JPanel panelTarjetaCobro;
+    private javax.swing.JPanel pnlRolAdministracion;
+    private javax.swing.JPanel pnlRolCaja;
+    private javax.swing.JPanel pnlRolInformes;
+    private javax.swing.JPanel pnlRolProductos;
+    private javax.swing.JPanel pnlRolProveedores;
+    private javax.swing.JPanel pnlRolVentas;
+    private javax.swing.JPanel pnlRolesBotones;
+    private javax.swing.JPanel pnlRolesContenido;
+    private javax.swing.JPanel pnlRolesModulos;
+    private javax.swing.JPanel pnlRolesSelector;
     private javax.swing.JPanel productosPanel;
     private javax.swing.JPanel proveedoresPanel;
     private javax.swing.JPanel regEmp;
@@ -9017,6 +9525,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JScrollPane scrollHistorialCaja;
     private javax.swing.JScrollPane scrollMetodosPagoInformeCaja;
     private javax.swing.JScrollPane scrollMotivoMovimientoCaja;
+    private javax.swing.JScrollPane scrollRoles;
     private javax.swing.JScrollPane scrollTablaProveedores;
     private javax.swing.JTable tablaHistorialCaja;
     private javax.swing.JTable tablaListaCC;
@@ -9090,6 +9599,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtProvEmpresa;
     private javax.swing.JTextField txtRS;
     private javax.swing.JTextField txtRazonSocialPCC;
+    private javax.swing.JTextField txtRolesDescripcion;
     private javax.swing.JTextField txtRubroModificarProveedor;
     private javax.swing.JTextField txtRubroProveedor;
     private javax.swing.JLabel txtSaldoT;
