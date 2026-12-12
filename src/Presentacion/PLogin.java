@@ -6,6 +6,7 @@ import javax.swing.JOptionPane;
 import Modelos.Rol;
 import java.util.Random;
 import javax.swing.ImageIcon;
+import Negocio.NAccesosRol;
 
 public class PLogin extends javax.swing.JFrame {
 
@@ -132,8 +133,31 @@ public class PLogin extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnIngresarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnIngresarActionPerformed
-        if (!btnIngresar.isEnabled()) {
-            return;
+        try {
+            String usuario = txtUsuario.getText().trim();
+            String contrasenia = new String(txtContrasenia.getPassword()).trim();
+
+            NUsuario negocio = new NUsuario();
+            Usuario u = negocio.login(usuario, contrasenia);
+
+            // NUEVO: Valida que tenga rol y permisos antes de abrir el sistema
+            NAccesosRol nAccesos = new NAccesosRol();
+            Integer idRol = (u.getIdRol() != null) ? u.getIdRol().getIdRol() : null;
+            nAccesos.accesosParaIngreso(idRol, u.getId());
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Bienvenido " + u.getUsuario()
+            );
+
+            PPanelAMP ventana = new PPanelAMP(u);
+            ventana.setVisible(true);
+            this.dispose();
+
+        } catch (IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Acceso denegado", JOptionPane.WARNING_MESSAGE);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
         }
         String usuario = txtUsuario.getText().trim();
         char[] clave = txtContrasenia.getPassword();
