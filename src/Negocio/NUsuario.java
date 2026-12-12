@@ -11,6 +11,20 @@ public class NUsuario {
     private DUsuario datos = new DUsuario();
 
     private NAccesosRol nAccesos = new NAccesosRol();
+    
+    public static final String MSG_GERENTE_PROTEGIDO
+            = "El rol Gerente es el de mayor jerarquía del sistema y quitárselo a un usuario "
+            + "es una operación crítica.\n\n"
+            + "Por seguridad no se puede hacer desde Accesos. Se recomienda conversarlo con el "
+            + "equipo y gestionarlo como un cambio formal, con aprobación, antes de modificarlo.";
+
+    /** Regla crítica rota: la pantalla la muestra con un cartel propio. */
+    public static class OperacionCriticaException extends IllegalArgumentException {
+
+        public OperacionCriticaException(String mensaje) {
+            super(mensaje);
+        }
+    }
 
     public Usuario login(String usuario, String contrasenia) throws Exception {
 
@@ -143,14 +157,19 @@ public class NUsuario {
                     + "Cargalos primero en la sección Roles.");
         }
         // Refuerzo: nunca dejar el sistema sin ningún Gerente activo.
-        boolean eraGerente = rolActual != null && rolActual.getNomRol() != null
-                && NRol.NOMBRE_GERENTE.equalsIgnoreCase(rolActual.getNomRol().trim());
-        if (eraGerente && datos.contarActivosPorRol(NRol.NOMBRE_GERENTE) <= 1) {
-            throw new IllegalArgumentException("No se puede cambiar el rol: es el único Gerente activo del sistema.");
+        if (esGerente(actual)) {
+            throw new OperacionCriticaException(MSG_GERENTE_PROTEGIDO);
         }
         if (!datos.actualizarRol(idUsuario, idNuevoRol)) {
             throw new Exception("No se pudo actualizar el rol del usuario.");
         }
+    }
+    
+    public boolean esGerente(Usuario u) {
+        return u != null
+                && u.getIdRol() != null
+                && u.getIdRol().getNomRol() != null
+                && NRol.NOMBRE_GERENTE.equalsIgnoreCase(u.getIdRol().getNomRol().trim());
     }
 
     private void validar(Usuario u, int idExcluir) throws Exception {
