@@ -13,7 +13,8 @@ public class NNegocio {
         negocioActual = datos.obtener();
     }
 
-    public void guardar(MNegocio n) throws SQLException {
+    public void guardar(MNegocio n, Modelos.Usuario actor) throws Exception {
+        new NUsuario().exigirGerencia(actor);
         validar(n);
         n.setIdNegocio(1);
         datos.guardar(n);

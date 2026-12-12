@@ -15,7 +15,7 @@ public class NUsuario {
     public static final String MSG_GERENTE_PROTEGIDO
             = "El rol Gerente es el de mayor jerarquía del sistema y quitárselo a un usuario "
             + "es una operación crítica.\n\n"
-            + "Por seguridad no se puede hacer desde Accesos. Se recomienda conversarlo con el "
+            + "Por seguridad no se puede hacer desde Configuración. Se recomienda conversarlo con el "
             + "equipo y gestionarlo como un cambio formal, con aprobación, antes de modificarlo.";
 
     /** Regla crítica rota: la pantalla la muestra con un cartel propio. */
@@ -45,7 +45,8 @@ public class NUsuario {
         return u;
     }
 
-    public List<Usuario> listar() throws Exception {
+    public List<Usuario> listar(Usuario actor) throws Exception {
+        exigirGerencia(actor);
         return datos.listar();
     }
 
@@ -53,7 +54,8 @@ public class NUsuario {
         return datos.buscarPorId(id);
     }
 
-    public void registrar(Usuario u) throws Exception {
+    public void registrar(Usuario u, Usuario actor) throws Exception {
+        exigirGerencia(actor);
         validar(u, 0);
 
         if (u.getContrasenia() == null || u.getContrasenia().length() < 4) {
@@ -69,7 +71,8 @@ public class NUsuario {
         }
     }
 
-    public void modificar(Usuario u) throws Exception {
+    public void modificar(Usuario u, Usuario actor) throws Exception {
+        exigirGerencia(actor);
         if (u.getId() <= 0) {
             throw new IllegalArgumentException("Seleccioná un usuario para modificar.");
         }
@@ -84,16 +87,24 @@ public class NUsuario {
             u.setEstado("Activo");
         }
 
+        Usuario actual = datos.buscarParaAccesos(u.getId());
+        if (actual == null) {
+            throw new IllegalArgumentException("No se encontró el usuario a modificar.");
+        }
+        if (actual.getIdRol() == null || actual.getIdRol().getIdRol() != u.getIdRol().getIdRol()) {
+            validarCambioRol(actual, u.getIdRol().getIdRol(), actor);
+        }
         if (!datos.actualizar(u)) {
             throw new Exception("No se encontró el usuario a modificar.");
         }
     }
 
-    public void eliminar(int id, int idUsuarioLogueado) throws Exception {
+    public void eliminar(int id, Usuario actor) throws Exception {
+        exigirGerencia(actor);
         if (id <= 0) {
             throw new IllegalArgumentException("Seleccioná un usuario para eliminar.");
         }
-        if (id == idUsuarioLogueado) {
+        if (id == actor.getId()) {
             throw new IllegalArgumentException("No podés eliminar tu propio usuario.");
         }
 
@@ -132,16 +143,13 @@ public class NUsuario {
      * @throws IllegalArgumentException si se rompe una regla (mensaje listo
      * para JOptionPane)
      */
-    public void cambiarRol(int idUsuario, int idNuevoRol, int idUsuarioLogueado) throws Exception {
+    public void cambiarRol(int idUsuario, int idNuevoRol, Usuario actor) throws Exception {
+        exigirGerencia(actor);
         if (idUsuario <= 0) {
             throw new IllegalArgumentException("Seleccioná un usuario.");
         }
         if (idNuevoRol <= 0) {
             throw new IllegalArgumentException("Seleccioná un rol.");
-        }
-        // Regla 2: el Gerente no puede cambiarse el rol a sí mismo.
-        if (idUsuario == idUsuarioLogueado) {
-            throw new IllegalArgumentException("No podés cambiar tu propio rol desde Accesos.");
         }
         Usuario actual = datos.buscarParaAccesos(idUsuario);
         if (actual == null) {
@@ -150,6 +158,16 @@ public class NUsuario {
         Rol rolActual = actual.getIdRol();
         if (rolActual != null && rolActual.getIdRol() == idNuevoRol) {
             throw new IllegalArgumentException("El usuario ya tiene ese rol asignado.");
+        }
+        validarCambioRol(actual, idNuevoRol, actor);
+        if (!datos.actualizarRol(idUsuario, idNuevoRol)) {
+            throw new Exception("No se pudo actualizar el rol del usuario.");
+        }
+    }
+
+    private void validarCambioRol(Usuario actual, int idNuevoRol, Usuario actor) throws Exception {
+        if (actual.getId() == actor.getId()) {
+            throw new IllegalArgumentException("No podés cambiar tu propio rol.");
         }
         // Regla 3: no asignar un rol sin permisos cargados (el usuario quedaría bloqueado en el login).
         if (nAccesos.obtenerPorRol(idNuevoRol).isEmpty()) {
@@ -160,11 +178,19 @@ public class NUsuario {
         if (esGerente(actual)) {
             throw new OperacionCriticaException(MSG_GERENTE_PROTEGIDO);
         }
-        if (!datos.actualizarRol(idUsuario, idNuevoRol)) {
-            throw new Exception("No se pudo actualizar el rol del usuario.");
+    }
+
+    public void exigirGerencia(Usuario actor) throws Exception {
+        if (actor == null || actor.getId() <= 0 || !esGerente(actor)) {
+            throw new SecurityException("Esta operación es exclusiva de Gerencia.");
+        }
+        Usuario vigente = datos.buscarPorId(actor.getId());
+        if (!esGerente(vigente) || !"Activo".equalsIgnoreCase(vigente.getEstado())
+                || vigente.getIdRol().getIdRol() != actor.getIdRol().getIdRol()) {
+            throw new SecurityException("Esta operación es exclusiva de Gerencia.");
         }
     }
-    
+
     public boolean esGerente(Usuario u) {
         return u != null
                 && u.getIdRol() != null

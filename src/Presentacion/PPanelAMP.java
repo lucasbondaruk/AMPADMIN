@@ -9814,6 +9814,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnVolverASeleccionC1ActionPerformed
 
     private void btnMiNegocioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMiNegocioActionPerformed
+        if (!permitirConfiguracionGerencial()) {
+            return;
+        }
         PanelConfigSeleccion.setVisible(false);
         PanelConfigMiNegocio.setVisible(true);
         barritaEncabezado.setVisible(false);
@@ -9827,6 +9830,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnMiNegocioActionPerformed
 
     private void btnPersonalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPersonalActionPerformed
+        if (!permitirConfiguracionGerencial()) {
+            return;
+        }
         PanelConfigSeleccion.setVisible(false);
         PanelConfigPersonal.setVisible(true);
         barritaEncabezado.setVisible(false);
@@ -9835,6 +9841,19 @@ public class PPanelAMP extends javax.swing.JFrame {
         limpiarCamposPersonal();
 
     }//GEN-LAST:event_btnPersonalActionPerformed
+
+    private boolean permitirConfiguracionGerencial() {
+        try {
+            new NUsuario().exigirGerencia(usuarioLogueado);
+            return true;
+        } catch (SecurityException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Acceso denegado", JOptionPane.WARNING_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo verificar el permiso de Gerencia.",
+                    "Acceso denegado", JOptionPane.WARNING_MESSAGE);
+        }
+        return false;
+    }
 
     private void cargarTablaPersonal() {
         DefaultTableModel modelo = new DefaultTableModel(new Object[]{"Nombre", "Rol"}, 0) {
@@ -9846,7 +9865,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         try {
             listaUsuarios.clear();
-            for (Usuario u : new NUsuario().listar()) {
+            for (Usuario u : new NUsuario().listar(usuarioLogueado)) {
                 listaUsuarios.add(u);
                 modelo.addRow(new Object[]{u.getUsuario(), u.getIdRol().getNomRol()});
             }
@@ -9882,7 +9901,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
             boolean eraNuevo = !NNegocio.hayNegocioCargado();
 
-            new NNegocio().guardar(n);
+            new NNegocio().guardar(n, usuarioLogueado);
 
             JOptionPane.showMessageDialog(this,
                     eraNuevo ? "Negocio registrado correctamente." : "Datos del negocio actualizados.",
@@ -9925,7 +9944,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
     private void btnGuardarUsuarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGuardarUsuarioActionPerformed
         try {
-            new NUsuario().registrar(leerFormularioPersonal());
+            new NUsuario().registrar(leerFormularioPersonal(), usuarioLogueado);
             JOptionPane.showMessageDialog(this, "Usuario registrado.");
             limpiarCamposPersonal();
         } catch (IllegalArgumentException e) {
@@ -9977,7 +9996,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
 
         try {
-            new NUsuario().eliminar(idSeleccionadoUsuario, usuarioLogueado.getId());
+            new NUsuario().eliminar(idSeleccionadoUsuario, usuarioLogueado);
             JOptionPane.showMessageDialog(this, "Usuario dado de baja.");
             limpiarCamposPersonal();
             cargarTablaPersonal();
@@ -9994,7 +10013,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             return;
         }
         try {
-            new NUsuario().modificar(leerFormularioPersonal());
+            new NUsuario().modificar(leerFormularioPersonal(), usuarioLogueado);
             JOptionPane.showMessageDialog(this, "Usuario modificado.");
             limpiarCamposPersonal();
             cargarTablaPersonal();
@@ -11711,7 +11730,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             return;
         }
         try {
-            nUsuarioAccesos.cambiarRol(u.getId(), nuevo.getIdRol(), usuarioLogueado.getId());
+            nUsuarioAccesos.cambiarRol(u.getId(), nuevo.getIdRol(), usuarioLogueado);
             JOptionPane.showMessageDialog(this,
                     "El rol de \"" + u.getUsuario() + "\" ahora es \"" + nuevo.getNomRol() + "\".\n"
                     + "El cambio se aplica en su próximo inicio de sesión.",
