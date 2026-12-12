@@ -299,6 +299,51 @@ public class DProducto {
         return lista;
     }
 
+    public int obtenerIdStockParaVenta(Connection conn, int idProducto) throws SQLException {
+        String sql = "SELECT idStockProducto FROM dbo.Producto WITH (HOLDLOCK) WHERE idProducto = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idProducto);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    int idStock = rs.getInt(1);
+                    if (idStock > 0) {
+                        return idStock;
+                    }
+                }
+            }
+        }
+        throw new SQLException("El producto " + idProducto + " no tiene una fila de stock asignada.");
+    }
+
+    public void descontarStockPorFila(Connection conn, int idStock, int cantidad) throws SQLException {
+        String sql = "UPDATE dbo.StockProducto SET stockAct = stockAct - ? "
+                + "WHERE idStockProducto = ? AND stockAct >= ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, cantidad);
+            ps.setInt(2, idStock);
+            ps.setInt(3, cantidad);
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("Stock insuficiente o inexistente para la fila " + idStock + ".");
+            }
+        }
+    }
+
+    public void reponerStockPorFila(Connection conn, int idStock, int cantidad) throws SQLException {
+        if (idStock <= 0 || cantidad <= 0 || conn.getAutoCommit()) {
+            throw new SQLException("La reposición requiere una fila, una cantidad positiva y una transacción.");
+        }
+        String sql = "UPDATE dbo.StockProducto SET stockAct = stockAct + ? "
+                + "WHERE idStockProducto = ? AND stockAct <= ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, cantidad);
+            ps.setInt(2, idStock);
+            ps.setInt(3, Integer.MAX_VALUE - cantidad);
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("Stock inexistente o fuera de rango para la fila " + idStock + ".");
+            }
+        }
+    }
+
     public boolean descontarStock(int idProducto, int cantidad) throws Exception {
 
         String sql = "UPDATE StockProducto "

@@ -1,5 +1,8 @@
 package Presentacion;
 
+import Datos.DEstadistica;
+import Datos.DEstadistica.ResumenDevoluciones;
+
 import Modelos.InformeIA;
 import Modelos.InformeIA.AnalisisIA;
 import Modelos.InformeIA.Granularidad;
@@ -9,6 +12,7 @@ import Modelos.InformeIA.Kpis;
 import Modelos.InformeIA.ProductoCritico;
 import Modelos.InformeIA.Recomendacion;
 import Negocio.NInformeIA;
+import Negocio.NLecturasGraficos;
 import Utilidades.FormatoAR;
 import Utilidades.GeneradorPDFInformeIA;
 import Utilidades.GraficosInformeIA;
@@ -17,10 +21,14 @@ import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Window;
 import java.io.File;
+import java.sql.SQLException;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -58,6 +66,9 @@ import org.jfree.chart.ChartPanel;
  * Los nombres de tus variables pueden ser otros: lo que importa es el orden y el tipo.
  */
 public class ControladorInformeIA {
+    private static final Logger LOG = Logger.getLogger(ControladorInformeIA.class.getName());
+
+    private record ResultadoInforme(InformeIA informe, ResumenDevoluciones devoluciones) {}
 
     /**
      * Componentes del diseño que usa el controlador.
@@ -108,7 +119,7 @@ public class ControladorInformeIA {
             return false;
         }
     };
-    private InformeIA informeActual;
+    private ResultadoInforme resultadoActual;
 
     // Pestaña Vendedores (opcional: se conecta con agregarVendedores)
     private JComboBox<Object> cmbVendedor;
@@ -130,7 +141,8 @@ public class ControladorInformeIA {
         c.btnPDF().setEnabled(false);
         if (!negocio.iaDisponible()) {
             c.chkIA().setSelected(false);
-            c.chkIA().setToolTipText("Configurá ia.properties para activar la IA");
+            c.chkIA().setEnabled(false);
+            c.chkIA().setToolTipText(negocio.descripcionIA());
         }
 
         // Contenido HTML y layouts que necesitan los gráficos (pisan lo que tenga el diseño)
@@ -179,8 +191,8 @@ public class ControladorInformeIA {
                 mostrarVendedorSeleccionado();
             }
         });
-        if (informeActual != null) {
-            mostrarVendedores(informeActual);
+        if (resultadoActual != null) {
+            mostrarVendedores(resultadoActual.informe());
         }
         return this;
     }
@@ -215,14 +227,14 @@ public class ControladorInformeIA {
     }
 
     private void mostrarVendedorSeleccionado() {
-        if (informeActual == null || !(cmbVendedor.getSelectedItem() instanceof VentasVendedor v)) {
+        if (resultadoActual == null || !(cmbVendedor.getSelectedItem() instanceof VentasVendedor v)) {
             return;
         }
-        lblTotalVendedor.setText("<html>Total de ingresos de <b>" + esc(v.usuario()) + "</b>: <b>"
+        lblTotalVendedor.setText("<html>Total de ventas de <b>" + esc(v.usuario()) + "</b>: <b>"
                 + FormatoAR.pesos(v.ingresos()) + "</b> &nbsp;·&nbsp; " + v.cantidad() + " ventas"
                 + " &nbsp;·&nbsp; Ticket promedio: " + FormatoAR.pesos(v.ticketPromedio())
                 + (v.cantidad() == 0 ? " &nbsp;<i>(sin ventas en el período)</i>" : "") + "</html>");
-        poner(panelVendedorBarras, new ChartPanel(GraficosInformeIA.ventasVendedor(v, informeActual.granularidad())));
+        poner(panelVendedorBarras, new ChartPanel(GraficosInformeIA.ventasVendedor(v, resultadoActual.informe().granularidad())));
     }
 
     private void generar() {
@@ -244,10 +256,17 @@ public class ControladorInformeIA {
                 : "Calculando estadísticas...");
 
         // SwingWorker: la consulta a la BD y a la IA no congela la pantalla
-        new SwingWorker<InformeIA, Void>() {
+        new SwingWorker<ResultadoInforme, Void>() {
             @Override
-            protected InformeIA doInBackground() throws Exception {
-                return negocio.generar(desde, hasta, g, horizonte, usarIA);
+            protected ResultadoInforme doInBackground() throws Exception {
+                InformeIA informe = negocio.generar(desde, hasta, g, horizonte, usarIA);
+                ResumenDevoluciones devoluciones = null;
+                try {
+                    devoluciones = new DEstadistica().resumirDevoluciones(desde, hasta);
+                } catch (SQLException ex) {
+                    LOG.log(Level.WARNING, "No se pudieron consultar los indicadores de devoluciones.", ex);
+                }
+                return new ResultadoInforme(informe, devoluciones);
             }
 
             @Override
@@ -255,10 +274,12 @@ public class ControladorInformeIA {
                 c.ventana().setCursor(Cursor.getDefaultCursor());
                 c.btnGenerar().setEnabled(true);
                 try {
-                    informeActual = get();
-                    mostrar(informeActual);
+                    ResultadoInforme resultado = get();
+                    resultadoActual = resultado;
+                    InformeIA informe = resultado.informe();
+                    mostrar(informe, resultado.devoluciones());
                     c.btnPDF().setEnabled(true);
-                    c.lblEstado().setText(informeActual.errorIA() != null ? informeActual.errorIA()
+                    c.lblEstado().setText(informe.errorIA() != null ? informe.errorIA()
                             : "Informe generado · IA: " + (usarIA ? negocio.descripcionIA() : "no usada"));
                 } catch (Exception ex) {
                     Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
@@ -271,7 +292,7 @@ public class ControladorInformeIA {
         }.execute();
     }
 
-    private void mostrar(InformeIA inf) {
+    private void mostrar(InformeIA inf, ResumenDevoluciones devoluciones) {
         Kpis k = inf.kpis();
         c.lblIngresos().setText(FormatoAR.pesos(k.ingresos()));
         c.lblIngresosVar().setText(variacion(k.variacionIngresos(), FormatoAR.pesos(k.ingresosAnterior())));
@@ -284,7 +305,7 @@ public class ControladorInformeIA {
         colorear(c.lblVentasVar(), k.variacionCantidad());
         colorear(c.lblTicketVar(), k.variacionTicket());
 
-        mostrarHtml(html(inf));
+        mostrarHtml(html(inf, devoluciones));
         c.txtCalidad().setText(htmlCalidad(inf));
         c.txtCalidad().setCaretPosition(0);
 
@@ -297,8 +318,10 @@ public class ControladorInformeIA {
 
         poner(c.panelProductos(), new ChartPanel(GraficosInformeIA.productos(inf.topProductos())));
         poner(c.panelDias(), new ChartPanel(GraficosInformeIA.promedioPorDia(inf.promedioPorDiaSemana())));
-        poner(c.panelTortaRubros(), new ChartPanel(GraficosInformeIA.torta("Ventas por rubro", inf.ventasPorRubro())));
-        poner(c.panelTortaPagos(), new ChartPanel(GraficosInformeIA.torta("Medios de pago", inf.ventasPorMetodoPago())));
+        poner(c.panelTortaRubros(), new ChartPanel(GraficosInformeIA.torta(
+                NLecturasGraficos.TITULO_RUBROS, inf.ventasPorRubro())));
+        poner(c.panelTortaPagos(), new ChartPanel(GraficosInformeIA.torta(
+                NLecturasGraficos.TITULO_MEDIOS, inf.ventasPorMetodoPago())));
 
         mostrarVendedores(inf);
 
@@ -355,12 +378,14 @@ public class ControladorInformeIA {
     }
 
     private void exportarPDF() {
-        if (informeActual == null) {
+        ResultadoInforme resultado = resultadoActual;
+        if (resultado == null) {
             return;
         }
+        InformeIA informe = resultado.informe();
         JFileChooser fc = new JFileChooser();
         fc.setFileFilter(new FileNameExtensionFilter("PDF", "pdf"));
-        fc.setSelectedFile(new File("Informe_IA_" + informeActual.desde() + "_" + informeActual.hasta() + ".pdf"));
+        fc.setSelectedFile(new File("Informe_IA_" + informe.desde() + "_" + informe.hasta() + ".pdf"));
         if (fc.showSaveDialog(c.ventana()) != JFileChooser.APPROVE_OPTION) {
             return;
         }
@@ -369,7 +394,7 @@ public class ControladorInformeIA {
             archivo = new File(archivo.getParentFile(), archivo.getName() + ".pdf");
         }
         try {
-            GeneradorPDFInformeIA.generar(archivo, informeActual, negocio.descripcionIA());
+            GeneradorPDFInformeIA.generar(archivo, informe, negocio.descripcionIA(), resultado.devoluciones());
             JOptionPane.showMessageDialog(c.ventana(), "PDF guardado en:\n" + archivo.getAbsolutePath());
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(c.ventana(), "No se pudo generar el PDF:\n" + ex.getMessage(),
@@ -380,8 +405,9 @@ public class ControladorInformeIA {
     // ------------------------------------------------------------------ HTML y helpers
 
     private static String textoPronostico(InformeIA inf) {
+        String alcance = NLecturasGraficos.historialPronostico(inf.historico(), inf.granularidad());
         if (inf.pronostico() == null) {
-            return "  Sin pronóstico: se necesitan al menos 4 períodos completos de ventas.";
+            return "<html>Sin pronóstico: se necesitan al menos 4 períodos completos de ventas.<br>" + esc(alcance) + "</html>";
         }
         var p = inf.pronostico();
         String s = "  Modelo elegido por validación cruzada: " + p.metodo() + " · Total esperado: "
@@ -392,12 +418,28 @@ public class ControladorInformeIA {
                 s += " (" + FormatoAR.pct(p.mape()) + ")";
             }
         }
-        return "<html>" + esc(s) + (p.advertencia() == null ? "" : "<br>&nbsp;&nbsp;<i>" + esc(p.advertencia()) + "</i>")
+        return "<html>" + esc(alcance) + "<br>" + esc(s) + (p.advertencia() == null ? "" : "<br>&nbsp;&nbsp;<i>" + esc(p.advertencia()) + "</i>")
                 + "</html>";
     }
 
-    private static String html(InformeIA inf) {
+    private static String html(InformeIA inf, ResumenDevoluciones devoluciones) {
         StringBuilder h = new StringBuilder("<html><body style='font-family:sans-serif; font-size:11px; padding:8px'>");
+        h.append("<h2 style='color:#265a8e'>Devoluciones del período</h2>");
+        if (devoluciones == null) {
+            h.append("<p>Los indicadores de devoluciones no están disponibles.</p>");
+        } else {
+            NumberFormat moneda = NumberFormat.getCurrencyInstance(FormatoAR.ES_AR);
+            h.append("<p>Cantidad de devoluciones: <b>").append(devoluciones.cantidad())
+                    .append("</b><br>Importe total devuelto: <b>").append(esc(moneda.format(devoluciones.importeDevuelto())))
+                    .append("</b><br>Importe comercial neto del período: <b>")
+                    .append(esc(moneda.format(devoluciones.importeComercialNeto()))).append("</b></p>")
+                    .append("<p>Ventas por fecha de venta menos devoluciones por fecha de registro. ")
+                    .append("Incluye devoluciones en dinero y vales. El balance de Caja se consulta en Cierre de Caja.</p>");
+        }
+        h.append("<p>").append(esc(NLecturasGraficos.TITULO_RUBROS)).append(". ")
+                .append(esc(NLecturasGraficos.BASE_RUBROS)).append("<br>")
+                .append(esc(NLecturasGraficos.TITULO_MEDIOS)).append(". ")
+                .append(esc(NLecturasGraficos.BASE_MEDIOS)).append("</p>");
         AnalisisIA a = inf.analisis();
         if (a == null) {
             h.append("<p style='color:#8a5a00'>")

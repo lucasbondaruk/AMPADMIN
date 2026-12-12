@@ -13,47 +13,76 @@ public class DUsuario {
 
     private SqlConection conexion = new SqlConection();
 
-    public Usuario validarLogin(String usuario, String contrasenia) throws Exception {    //SI TIENEN PROBLEMAS PARA VALIDAR USUARIO, CAPAZ ES POR EL STRING DE CONEXIÓN
-
-        String sql = "SELECT u.id, u.usuario, u.estado, r.idRol, r.nomRol "
-                + "FROM dbo.Usuario u "
-                + "INNER JOIN dbo.Rol r ON u.idRol = r.idRol "
-                + "WHERE u.usuario = ? AND u.contrasenia = ? AND u.estado = 'Activo'";
-
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, usuario);
-            ps.setString(2, contrasenia);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    Rol rol = new Rol();
-                    rol.setIdRol(rs.getInt("idRol"));
-                    rol.setNomRol(rs.getString("nomRol"));
-
-                    Usuario u = new Usuario();
-                    u.setId(rs.getInt("id"));
-                    u.setUsuario(rs.getString("usuario"));
-                    u.setEstado(rs.getString("estado"));
-                    u.setIdRol(rol);
-                    return u;
-                }
-                return null;
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new Exception("Error, usuario inválido: " + e.getMessage());
+    public Usuario validarLogin(String usuario, String contrasenia) throws Exception {
+        try (Connection con = conexion.getConexion()) {
+            return validarLogin(con, usuario, contrasenia);
+        } catch (Exception ex) {
+            throw new Exception("No se pudo verificar el acceso. Intente nuevamente.", ex);
         }
     }
 
+    Usuario validarLogin(Connection con, String usuario, String contrasenia) throws Exception {
+        String sql = "SELECT u.id, u.usuario, u.estado, u.contrasenia, "
+                + "CONVERT(varbinary(255), u.contrasenia) AS contraseniaOriginal, r.idRol, r.nomRol "
+                + "FROM dbo.Usuario u INNER JOIN dbo.Rol r ON u.idRol = r.idRol "
+                + "WHERE u.usuario = ? AND u.estado = 'Activo'";
+        Usuario candidato;
+        String valor;
+        byte[] original;
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, usuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                Rol rol = new Rol();
+                rol.setIdRol(rs.getInt("idRol"));
+                rol.setNomRol(rs.getString("nomRol"));
+                candidato = new Usuario();
+                candidato.setId(rs.getInt("id"));
+                candidato.setUsuario(rs.getString("usuario"));
+                candidato.setEstado(rs.getString("estado"));
+                candidato.setIdRol(rol);
+                valor = rs.getString("contrasenia");
+                original = rs.getBytes("contraseniaOriginal");
+                if (rs.next()) {
+                    return null;
+                }
+            }
+        }
+        if (!ContraseniasUsuario.coincide(contrasenia, valor)) {
+            return null;
+        }
+        if (ContraseniasUsuario.esLegada(valor)) {
+            String actualizar = "UPDATE dbo.Usuario SET contrasenia = ? WHERE id = ? AND estado = 'Activo' "
+                    + "AND DATALENGTH(contrasenia) = ? AND CONVERT(varbinary(255), contrasenia) = ?";
+            try (PreparedStatement ps = con.prepareStatement(actualizar)) {
+                ps.setString(1, ContraseniasUsuario.proteger(contrasenia));
+                ps.setInt(2, candidato.getId());
+                ps.setInt(3, original.length);
+                ps.setBytes(4, original);
+                if (ps.executeUpdate() != 1) {
+                    return null;
+                }
+            }
+        }
+        return candidato;
+    }
+
     public boolean insertar(Usuario u) throws Exception {
+        try (Connection con = conexion.getConexion()) {
+            return insertar(con, u);
+        }
+    }
+
+    boolean insertar(Connection con, Usuario u) throws Exception {
         String sql = "INSERT INTO dbo.Usuario (usuario, contrasenia, estado, telefono, domicilio, mail, idRol) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, u.getUsuario());
-            ps.setString(2, u.getContrasenia());
+            ps.setString(2, ContraseniasUsuario.proteger(u.getContrasenia()));
             ps.setString(3, u.getEstado());
             ps.setString(4, u.getTelefono());
             ps.setString(5, u.getDomicilio());
@@ -121,13 +150,19 @@ public class DUsuario {
     }
 
     public boolean actualizar(Usuario u) throws Exception {
+        try (Connection con = conexion.getConexion()) {
+            return actualizar(con, u);
+        }
+    }
+
+    boolean actualizar(Connection con, Usuario u) throws Exception {
         boolean cambiaContrasenia = u.getContrasenia() != null;
 
         String sql = "UPDATE dbo.Usuario SET usuario = ?, estado = ?, telefono = ?, domicilio = ?, mail = ?, idRol = ?"
                 + (cambiaContrasenia ? ", contrasenia = ?" : "")
                 + " WHERE id = ?";
 
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, u.getUsuario());
             ps.setString(2, u.getEstado());
             ps.setString(3, u.getTelefono());
@@ -136,7 +171,7 @@ public class DUsuario {
             ps.setInt(6, u.getIdRol().getIdRol());
 
             if (cambiaContrasenia) {
-                ps.setString(7, u.getContrasenia());
+                ps.setString(7, ContraseniasUsuario.proteger(u.getContrasenia()));
                 ps.setInt(8, u.getId());
             } else {
                 ps.setInt(7, u.getId());

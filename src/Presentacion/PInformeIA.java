@@ -71,7 +71,7 @@ public class PInformeIA extends JDialog {
         JLabel lblTicketVar = new JLabel(" ");
         JPanel kpis = new JPanel(new GridLayout(1, 3, 10, 0));
         kpis.setBorder(BorderFactory.createEmptyBorder(4, 10, 8, 10));
-        kpis.add(tarjeta("Ingresos", lblIngresos, lblIngresosVar));
+        kpis.add(tarjeta("Total de ventas", lblIngresos, lblIngresosVar));
         kpis.add(tarjeta("Cantidad de ventas", lblVentas, lblVentasVar));
         kpis.add(tarjeta("Ticket promedio", lblTicket, lblTicketVar));
 

@@ -1,6 +1,5 @@
 package Presentacion;
 
-import Datos.DCliente;
 import Datos.DProducto;
 import java.util.Date;
 import java.awt.Color;
@@ -54,6 +53,7 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HashMap;
 import javax.swing.table.DefaultTableModel;
 import java.util.List;
 import java.util.Locale;
@@ -122,8 +122,8 @@ import javax.swing.ListSelectionModel;
 import Modelos.RegistroHistorialCaja;
 import Negocio.NHistorialCaja;
 import javax.swing.SwingWorker;
-import Modelos.InformeVentasDia;
-import Negocio.NInformeVentasDia;
+import Negocio.NCierreCaja;
+import Negocio.NCierreCaja.Cierre;
 import Negocio.NPagoCuentaCorriente;
 import javax.swing.UIManager;
 import javax.swing.border.EtchedBorder;
@@ -152,7 +152,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private Cliente actual = null;
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(PPanelAMP.class.getName());
-    private NDetalleVenta nDetalleVenta = new NDetalleVenta();
+    private boolean ventaPendienteDeVerificacion;
     private NProducto nProducto = new NProducto();
     DecimalFormat df = new DecimalFormat("#,##0.00");
     private Usuario usuarioLogueado;
@@ -167,6 +167,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private float ivaCalculado = 0;
     private boolean esCuota = false;
     private List<DetalleVenta> ListaVentas = new ArrayList<>();
+    private final Map<DetalleVenta, BigDecimal> tasasIvaVenta = new HashMap<>();
     private final DEstadistica dEstadistica = new DEstadistica();
     private Timer timerEstadisticas;
     private JFreeChart graficoVentas;
@@ -183,11 +184,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     private Proveedor proveedorSeleccionado;
     private MNegocio n;
     private final NHistorialCaja nHistorialCaja = new NHistorialCaja();
-    private List<RegistroHistorialCaja> registrosHistorialCaja = new ArrayList<>();
-    private List<MetodoPago> metodosHistorialCaja = new ArrayList<>();
-    private boolean historialCajaOcupado;
-    private InformeVentasDia informeVentasDiaActual;
-    private boolean informeVentasDiaOcupado;
+    private Cierre cierreCajaActual;
+    private boolean cierreCajaOcupado;
+    private boolean cierreCajaImprimiendo;
 
     public PPanelAMP(Usuario usuarioLogueado) {
         // La navbar única se superpone a las pantallas: sin esto, al repintarse una pantalla
@@ -199,20 +198,28 @@ public class PPanelAMP extends javax.swing.JFrame {
             }
         });
         initComponents();
+        configurarListaCobros();
         configurarNavbar();
         // Responsive: lo diseñado con AbsoluteLayout se escala con el tamaño de la ventana
         Utilidades.LayoutProporcional.aplicar(getContentPane());
+        configurarVistasCaja();
         configurarSubNavBars();
+        formatearTablaVenta();
         configurarTablasResponsive();
         setResizable(true);
         setMinimumSize(getSize()); // no se puede achicar por debajo del tamaño original
         setIconImage(new ImageIcon(getClass().getResource("/img/ampadmin_icon_64.png")).getImage());
         this.usuarioLogueado = usuarioLogueado;
-        btnCajaCobros.addActionListener(this::btnCajaCobrosActionPerformed);
-        btnCajaMovimientos.addActionListener(this::btnCajaMovimientosActionPerformed);
+        panelListaCobros.remove(panelTarjetaCobro);
+        lblSinCobros.setVisible(false);
+        scrollCobros.getViewport().addChangeListener(e -> ajustarListaAlViewport(scrollCobros, panelListaCobros));
         btnRegistrarMovimientoCaja.addActionListener(this::btnRegistrarMovimientoCajaActionPerformed);
         configurarHistorialCaja();
-        configurarInformeVentasDia();
+        estiloTablaHistorial(tablaHistMovM);
+        anchosColumnas(tablaHistMovM, 150, 90, 500, 150);
+        configurarCierreCaja();
+        configurarTransferenciasCaja();
+        configurarDevolucionesCaja();
         setLocationRelativeTo(null);
         iniciarPaneles();
         opc = false;
@@ -691,14 +698,16 @@ public class PPanelAMP extends javax.swing.JFrame {
         panelInicioCaja = new javax.swing.JPanel();
         SubNavBarCaja = new javax.swing.JPanel();
         btnCajaCobros = new javax.swing.JButton();
-        btnCajaTransferencias = new javax.swing.JButton();
-        btnCajaDevolucion = new javax.swing.JButton();
         btnCajaHistorial = new javax.swing.JButton();
         btnCajaMovimientos = new javax.swing.JButton();
+        btnCajaCierre = new javax.swing.JButton();
         panelContenidoInicioCaja = new javax.swing.JPanel();
+        panelBienvenidaCaja = new javax.swing.JPanel();
+        imgCajaInicio = new javax.swing.JLabel();
+        lblTituloCajaInicio = new javax.swing.JLabel();
+        lblSubTituloCajaInicio = new javax.swing.JLabel();
         panelCobrosCaja = new javax.swing.JPanel();
         lblTituloCobros = new javax.swing.JLabel();
-        lblSinCobros = new javax.swing.JLabel();
         scrollCobros = new javax.swing.JScrollPane();
         panelListaCobros = new javax.swing.JPanel();
         panelTarjetaCobro = new javax.swing.JPanel();
@@ -710,52 +719,135 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblClienteCobro = new javax.swing.JLabel();
         lblMontoCobro = new javax.swing.JLabel();
         lblVendedorCobro = new javax.swing.JLabel();
-        cbMetodoPagoCobro = new javax.swing.JComboBox<>();
-        lblMontoAbonadoTitulo = new javax.swing.JLabel();
-        txtMontoAbonadoCobro = new javax.swing.JTextField();
-        lblCambioTitulo = new javax.swing.JLabel();
-        txtCambioCobro = new javax.swing.JTextField();
         btnCobrarVenta = new javax.swing.JButton();
+        lblSinCobros = new javax.swing.JLabel();
+        jLabel17 = new javax.swing.JLabel();
         panelHistorialCaja = new javax.swing.JPanel();
         lblTituloHistorialCaja = new javax.swing.JLabel();
         panelFiltrosHistorialCaja = new javax.swing.JPanel();
         lblDesdeHistorialCaja = new javax.swing.JLabel();
-        txtFechaDesdeHistorialCaja = new javax.swing.JFormattedTextField();
+        txtFechaDesdeHistorialCaja = new com.toedter.calendar.JDateChooser();
         lblHastaHistorialCaja = new javax.swing.JLabel();
-        txtFechaHastaHistorialCaja = new javax.swing.JFormattedTextField();
-        lblTipoHistorialCaja = new javax.swing.JLabel();
-        cbTipoHistorialCaja = new javax.swing.JComboBox<>();
-        lblMetodoHistorialCaja = new javax.swing.JLabel();
-        cbMetodoHistorialCaja = new javax.swing.JComboBox<>();
-        lblEstadoHistorialCaja = new javax.swing.JLabel();
-        cbEstadoHistorialCaja = new javax.swing.JComboBox<>();
-        btnBuscarHistorialCaja = new javax.swing.JButton();
-        btnLimpiarHistorialCaja = new javax.swing.JButton();
-        scrollHistorialCaja = new javax.swing.JScrollPane();
-        tablaHistorialCaja = new javax.swing.JTable();
-        btnVerDetalleHistorialCaja = new javax.swing.JButton();
-        lblTotalVentasHistorialCaja = new javax.swing.JLabel();
-        lblCantidadOperacionesHistorialCaja = new javax.swing.JLabel();
+        txtFechaHastaHistorialCaja = new com.toedter.calendar.JDateChooser();
+        panelCobrosHistorial = new javax.swing.JPanel();
+        scrollCobrosHistorial = new javax.swing.JScrollPane();
+        tablaCobrosHistorial = new javax.swing.JTable();
+        lblTotalCobrosHistorial = new javax.swing.JLabel();
+        jLabel18 = new javax.swing.JLabel();
+        panelMovimientosHistorial = new javax.swing.JPanel();
+        scrollMovimientosHistorial = new javax.swing.JScrollPane();
+        tablaMovimientosHistorial = new javax.swing.JTable();
+        lblTotalMovimientosHistorial = new javax.swing.JLabel();
+        jLabel19 = new javax.swing.JLabel();
+        panelDevolucionesHistorial = new javax.swing.JPanel();
+        scrollDevolucionesHistorial = new javax.swing.JScrollPane();
+        tablaDevolucionesHistorial = new javax.swing.JTable();
+        lblTotalDevolucionesHistorial = new javax.swing.JLabel();
+        jLabel20 = new javax.swing.JLabel();
+        panelTransferenciasHistorial = new javax.swing.JPanel();
+        scrollTransferenciasHistorial = new javax.swing.JScrollPane();
+        tablaTransferenciasHistorial = new javax.swing.JTable();
+        lblTotalTransferenciasHistorial = new javax.swing.JLabel();
+        jLabel21 = new javax.swing.JLabel();
         panelInformeVentasCaja = new javax.swing.JPanel();
         lblTituloInformeVentasCaja = new javax.swing.JLabel();
         panelResumenInformeCaja = new javax.swing.JPanel();
         lblTotalVentasTituloCaja = new javax.swing.JLabel();
         lblTotalVentasInformeCaja = new javax.swing.JLabel();
+        lblFechaCierreTitulo = new javax.swing.JLabel();
+        lblFechaCierreCaja = new javax.swing.JLabel();
+        lblCobrosCierreTitulo = new javax.swing.JLabel();
+        lblCobrosCierreCaja = new javax.swing.JLabel();
+        lblIngresosCierreTitulo = new javax.swing.JLabel();
+        lblIngresosCierreCaja = new javax.swing.JLabel();
+        lblEgresosCierreTitulo = new javax.swing.JLabel();
+        lblEgresosCierreCaja = new javax.swing.JLabel();
         panelMetodosPagoInformeCaja = new javax.swing.JPanel();
-        lblTituloMetodosInformeCaja = new javax.swing.JLabel();
         scrollMetodosPagoInformeCaja = new javax.swing.JScrollPane();
         tablaMetodosPagoInformeCaja = new javax.swing.JTable();
         btnImprimirInformeCaja = new javax.swing.JButton();
+        lblInfoCierreCaja = new javax.swing.JLabel();
+        lblEstadoCierreCaja = new javax.swing.JLabel();
+        panelDevolucionesCaja = new javax.swing.JPanel();
+        lblTituloDevoluciones = new javax.swing.JLabel();
+        panelBuscarVentaDevolucion = new javax.swing.JPanel();
+        txtBoletaDevolucion = new javax.swing.JTextField();
+        btnBuscarVentaDevolucion = new javax.swing.JButton();
+        btnLimpiarDevolucion = new javax.swing.JButton();
+        lblClienteDevolucion = new javax.swing.JLabel();
+        lblFechaVentaDevolucion = new javax.swing.JLabel();
+        lblEstadoVentaDevolucion = new javax.swing.JLabel();
+        lblTotalVentaDevolucion = new javax.swing.JLabel();
+        lblModalidadVentaDevolucion = new javax.swing.JLabel();
+        panelProductosDevolucion = new javax.swing.JPanel();
+        scrollProductosDevolucion = new javax.swing.JScrollPane();
+        tablaProductosDevolucion = new javax.swing.JTable();
+        panelDetalleDevolucion = new javax.swing.JPanel();
+        scrollMotivoDevolucion = new javax.swing.JScrollPane();
+        txtMotivoDevolucion = new javax.swing.JTextArea();
+        txtCantidadDevolucion = new javax.swing.JTextField();
+        lblTituloImporteDevolucion = new javax.swing.JLabel();
+        lblImporteTotalDevolucion = new javax.swing.JLabel();
+        btnRealizarVale = new javax.swing.JButton();
+        btnDevolverDinero = new javax.swing.JButton();
+        btnHistorialDevoluciones = new javax.swing.JButton();
+        btnLimpiarDevolucion1 = new javax.swing.JButton();
+        panelTransferenciasCaja = new javax.swing.JPanel();
+        lblTituloTransferenciasCaja = new javax.swing.JLabel();
+        panelRegistrarTransferencia = new javax.swing.JPanel();
+        lblRegistrarTransferencia = new javax.swing.JLabel();
+        lblTipoTransferencia = new javax.swing.JLabel();
+        cbTipoTransferencia = new javax.swing.JComboBox<>();
+        lblMontoTransferencia = new javax.swing.JLabel();
+        txtMontoTransferencia = new javax.swing.JTextField();
+        lblMotivoTransferencia = new javax.swing.JLabel();
+        scrollMotivoTransferencia = new javax.swing.JScrollPane();
+        txtMotivoTransferencia = new javax.swing.JTextArea();
+        lblReferenciaTransferencia = new javax.swing.JLabel();
+        txtReferenciaTransferencia = new javax.swing.JTextField();
+        btnRegistrarTransferencia = new javax.swing.JButton();
+        panelFiltrosTransferencias = new javax.swing.JPanel();
+        lblFiltrosTransferencias = new javax.swing.JLabel();
+        lblDesdeTransferencias = new javax.swing.JLabel();
+        txtDesdeTransferencias = new com.toedter.calendar.JDateChooser();
+        lblHastaTransferencias = new javax.swing.JLabel();
+        txtHastaTransferencias = new com.toedter.calendar.JDateChooser();
+        lblTipoFiltroTransferencias = new javax.swing.JLabel();
+        cbTipoFiltroTransferencias = new javax.swing.JComboBox<>();
+        btnBuscarTransferencias = new javax.swing.JButton();
+        btnLimpiarFiltrosTransferencias = new javax.swing.JButton();
+        panelResumenTransferencias = new javax.swing.JPanel();
+        lblResumenTransferencias = new javax.swing.JLabel();
+        lblTotalIngresosTransferencias = new javax.swing.JLabel();
+        lblValorIngresosTransferencias = new javax.swing.JLabel();
+        lblTotalEgresosTransferencias = new javax.swing.JLabel();
+        lblValorEgresosTransferencias = new javax.swing.JLabel();
+        lblBalanceNetoTransferencias = new javax.swing.JLabel();
+        lblValorBalanceTransferencias = new javax.swing.JLabel();
+        lblHistorialTransferencias = new javax.swing.JLabel();
+        scrollHistorialTransferencias = new javax.swing.JScrollPane();
+        tablaTransferencias = new javax.swing.JTable();
+        btnEditarTransferencia = new javax.swing.JButton();
+        btnCerrarTransferencia = new javax.swing.JButton();
+        btnEmitirInformeTransferencias = new javax.swing.JButton();
+        btnVolverAMovimientosT = new javax.swing.JButton();
         panelMovimientoCaja = new javax.swing.JPanel();
         lblTituloMovimientoCaja = new javax.swing.JLabel();
-        lblTipoMovimientoCaja = new javax.swing.JLabel();
+        btnIrDevolucionCaja = new javax.swing.JButton();
+        btnIrTransferenciaCaja = new javax.swing.JButton();
+        panelGestionIngresos = new javax.swing.JPanel();
         cbTipoMovimientoCaja = new javax.swing.JComboBox<>();
+        lblTipoMovimientoCaja = new javax.swing.JLabel();
         lblMontoMovimientoCaja = new javax.swing.JLabel();
         txtMontoMovimientoCaja = new javax.swing.JTextField();
-        lblMotivoMovimientoCaja = new javax.swing.JLabel();
         scrollMotivoMovimientoCaja = new javax.swing.JScrollPane();
         jTextArea1 = new javax.swing.JTextArea();
+        lblMotivoMovimientoCaja = new javax.swing.JLabel();
         btnRegistrarMovimientoCaja = new javax.swing.JButton();
+        panelHistorialMovimientosM = new javax.swing.JPanel();
+        lblHistorialMov = new javax.swing.JLabel();
+        jScrollPane8 = new javax.swing.JScrollPane();
+        tablaHistMovM = new javax.swing.JTable();
 
         PBuscarProductoV.setMinimumSize(new java.awt.Dimension(870, 464));
         PBuscarProductoV.setResizable(false);
@@ -904,7 +996,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnImprimirVentaDCC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/documento.png"))); // NOI18N
         btnImprimirVentaDCC.setText("Imprimir");
         btnImprimirVentaDCC.setBorderPainted(false);
-        btnImprimirVentaDCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnImprimirVentaDCC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnImprimirVentaDCC.setFocusPainted(false);
         btnImprimirVentaDCC.setFocusable(false);
         PanelDetalleCCVenta.add(btnImprimirVentaDCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 570, 230, 40));
@@ -945,7 +1037,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnCerrarDCC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
         btnCerrarDCC.setText("Cerrar");
         btnCerrarDCC.setBorderPainted(false);
-        btnCerrarDCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCerrarDCC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnCerrarDCC.setFocusPainted(false);
         btnCerrarDCC.setFocusable(false);
         btnCerrarDCC.addActionListener(this::btnCerrarDCCActionPerformed);
@@ -1872,7 +1964,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAClientes.setForeground(new java.awt.Color(255, 255, 255));
         btnAClientes.setText("Clientes");
         btnAClientes.setBorderPainted(false);
-        btnAClientes.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAClientes.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAClientes.addActionListener(this::btnAClientesActionPerformed);
         SubNavBarAdministracion.add(btnAClientes, new org.netbeans.lib.awtextra.AbsoluteConstraints(547, 0, 100, 50));
 
@@ -1880,7 +1972,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAPagos.setForeground(new java.awt.Color(255, 255, 255));
         btnAPagos.setText("Pagos");
         btnAPagos.setBorderPainted(false);
-        btnAPagos.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAPagos.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAPagos.addActionListener(this::btnAPagosActionPerformed);
         SubNavBarAdministracion.add(btnAPagos, new org.netbeans.lib.awtextra.AbsoluteConstraints(441, 0, 100, 50));
 
@@ -1888,7 +1980,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAListas.setForeground(new java.awt.Color(255, 255, 255));
         btnAListas.setText("Listas");
         btnAListas.setBorderPainted(false);
-        btnAListas.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAListas.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAListas.addActionListener(this::btnAListasActionPerformed);
         SubNavBarAdministracion.add(btnAListas, new org.netbeans.lib.awtextra.AbsoluteConstraints(653, 0, 100, 50));
 
@@ -1971,7 +2063,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         cbCondIva.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         cbCondIva.setForeground(new java.awt.Color(11, 61, 86));
         cbCondIva.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Condición frente al iva: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
-        cbCondIva.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        cbCondIva.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         regEmp.add(cbCondIva, new org.netbeans.lib.awtextra.AbsoluteConstraints(480, 470, 470, 60));
 
         btnAEmpresa.setBackground(new java.awt.Color(153, 153, 153));
@@ -1981,7 +2073,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAEmpresa.setText("EMPRESA");
         btnAEmpresa.setBorder(new javax.swing.border.SoftBevelBorder(javax.swing.border.BevelBorder.RAISED));
         btnAEmpresa.setBorderPainted(false);
-        btnAEmpresa.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAEmpresa.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAEmpresa.setFocusPainted(false);
         btnAEmpresa.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
         btnAEmpresa.addActionListener(this::btnAEmpresaActionPerformed);
@@ -1994,7 +2086,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAPersona.setText("PERSONA");
         btnAPersona.setBorder(new javax.swing.border.SoftBevelBorder(javax.swing.border.BevelBorder.RAISED));
         btnAPersona.setBorderPainted(false);
-        btnAPersona.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAPersona.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAPersona.setFocusPainted(false);
         btnAPersona.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
         btnAPersona.addActionListener(this::btnAPersonaActionPerformed);
@@ -2015,7 +2107,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAContinuar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
         btnAContinuar.setText("Agregar");
         btnAContinuar.setBorderPainted(false);
-        btnAContinuar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAContinuar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAContinuar.addActionListener(this::btnAContinuarActionPerformed);
         GestionAdmPanel.add(btnAContinuar, new org.netbeans.lib.awtextra.AbsoluteConstraints(780, 570, 170, 40));
 
@@ -2025,7 +2117,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnABuscar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
         btnABuscar.setText("Buscar ");
         btnABuscar.setBorderPainted(false);
-        btnABuscar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnABuscar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnABuscar.addActionListener(this::btnABuscarActionPerformed);
         GestionAdmPanel.add(btnABuscar, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 570, 170, 40));
 
@@ -2035,7 +2127,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAModificar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-modificar.png"))); // NOI18N
         btnAModificar.setText("Modificar");
         btnAModificar.setBorderPainted(false);
-        btnAModificar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAModificar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAModificar.addActionListener(this::btnAModificarActionPerformed);
         GestionAdmPanel.add(btnAModificar, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 570, 170, 40));
 
@@ -2112,7 +2204,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAGestionarCC.setText("Gestionar");
         btnAGestionarCC.setActionCommand("<Volver>");
         btnAGestionarCC.setBorderPainted(false);
-        btnAGestionarCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAGestionarCC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAGestionarCC.addActionListener(this::btnAGestionarCCActionPerformed);
         ListaPanel.add(btnAGestionarCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 560, 170, 50));
 
@@ -2124,7 +2216,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnADetalleCC.setToolTipText("");
         btnADetalleCC.setActionCommand("<Volver>");
         btnADetalleCC.setBorderPainted(false);
-        btnADetalleCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnADetalleCC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnADetalleCC.addActionListener(this::btnADetalleCCActionPerformed);
         ListaPanel.add(btnADetalleCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(800, 560, 170, 50));
 
@@ -2136,7 +2228,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAContinuar3.setActionCommand("<Volver>");
         btnAContinuar3.setBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.lightGray, java.awt.Color.lightGray));
         btnAContinuar3.setBorderPainted(false);
-        btnAContinuar3.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAContinuar3.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAContinuar3.addActionListener(this::btnExportarCliente);
         ListaPanel.add(btnAContinuar3, new org.netbeans.lib.awtextra.AbsoluteConstraints(620, 560, 170, 50));
 
@@ -2178,7 +2270,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnBuscarPCC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
         btnBuscarPCC.setText("Buscar");
         btnBuscarPCC.setBorderPainted(false);
-        btnBuscarPCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnBuscarPCC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnBuscarPCC.addActionListener(this::btnBuscarPCCActionPerformed);
         CCPagosPanel.add(btnBuscarPCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 120, 180, 40));
 
@@ -2305,7 +2397,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         verDetallePCC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/documento.png"))); // NOI18N
         verDetallePCC.setText("Ver detalle");
         verDetallePCC.setBorderPainted(false);
-        verDetallePCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        verDetallePCC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         verDetallePCC.setFocusPainted(false);
         verDetallePCC.setFocusable(false);
         verDetallePCC.addActionListener(this::verDetallePCCActionPerformed);
@@ -2319,7 +2411,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnCancelarPCC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
         btnCancelarPCC.setText(" Cancelar");
         btnCancelarPCC.setBorderPainted(false);
-        btnCancelarPCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCancelarPCC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnCancelarPCC.addActionListener(this::btnCancelarPCCActionPerformed);
         PagosPanel.add(btnCancelarPCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(570, 550, 190, 40));
 
@@ -2329,7 +2421,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnConfirmarPagoPCC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/tick.png"))); // NOI18N
         btnConfirmarPagoPCC.setText("Confirmar pago");
         btnConfirmarPagoPCC.setBorderPainted(false);
-        btnConfirmarPagoPCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnConfirmarPagoPCC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnConfirmarPagoPCC.addActionListener(this::btnConfirmarPagoPCCActionPerformed);
         PagosPanel.add(btnConfirmarPagoPCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(775, 550, 190, 40));
 
@@ -2382,7 +2474,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAVolver.setText("Volver");
         btnAVolver.setBorder(null);
         btnAVolver.setBorderPainted(false);
-        btnAVolver.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAVolver.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAVolver.setFocusPainted(false);
         btnAVolver.setOpaque(true);
         btnAVolver.addActionListener(this::btnAVolverActionPerformed);
@@ -2396,7 +2488,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnACobrar.setToolTipText("");
         btnACobrar.setActionCommand("<Volver>");
         btnACobrar.setBorderPainted(false);
-        btnACobrar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnACobrar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnACobrar.addActionListener(this::btnACobrarActionPerformed);
         verDetallePanel.add(btnACobrar, new org.netbeans.lib.awtextra.AbsoluteConstraints(590, 570, 170, 50));
 
@@ -2407,7 +2499,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAExportar.setToolTipText("");
         btnAExportar.setActionCommand("<Volver>");
         btnAExportar.setBorderPainted(false);
-        btnAExportar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnAExportar.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAExportar.addActionListener(this::btnAExportarbtnExportarCliente);
         verDetallePanel.add(btnAExportar, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 570, 170, 50));
 
@@ -2586,7 +2678,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         BuscarDescV.setBackground(new java.awt.Color(219, 229, 253));
         BuscarDescV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
-        BuscarDescV.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        BuscarDescV.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         BuscarDescV.addActionListener(this::BuscarDescVActionPerformed);
         buscarPanel.add(BuscarDescV, new org.netbeans.lib.awtextra.AbsoluteConstraints(580, 50, 45, 40));
 
@@ -2594,7 +2686,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         RehacerV.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
         RehacerV.setForeground(new java.awt.Color(255, 255, 255));
         RehacerV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/rehacer-blanco.png"))); // NOI18N
-        RehacerV.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        RehacerV.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         RehacerV.addActionListener(this::RehacerVActionPerformed);
         buscarPanel.add(RehacerV, new org.netbeans.lib.awtextra.AbsoluteConstraints(860, 50, 90, 40));
 
@@ -2602,7 +2694,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         BuscarV.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
         BuscarV.setForeground(new java.awt.Color(255, 255, 255));
         BuscarV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
-        BuscarV.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        BuscarV.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         BuscarV.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         BuscarV.addActionListener(this::BuscarVActionPerformed);
         buscarPanel.add(BuscarV, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 50, 45, 40));
@@ -2611,7 +2703,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         AgregarV.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
         AgregarV.setForeground(new java.awt.Color(255, 255, 255));
         AgregarV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
-        AgregarV.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        AgregarV.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         AgregarV.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
         AgregarV.addActionListener(this::AgregarVActionPerformed);
         buscarPanel.add(AgregarV, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 50, 90, 40));
@@ -2679,7 +2771,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         RehacerVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/rehacer_1.png"))); // NOI18N
         RehacerVenta.setText("Rehacer");
         RehacerVenta.setBorderPainted(false);
-        RehacerVenta.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        RehacerVenta.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         RehacerVenta.addActionListener(this::RehacerVentaActionPerformed);
         ventasPanel.add(RehacerVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 700, 230, 35));
 
@@ -2689,7 +2781,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         DatosCobroVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/tarjeta.png"))); // NOI18N
         DatosCobroVenta.setText("Datos del cobro");
         DatosCobroVenta.setBorderPainted(false);
-        DatosCobroVenta.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        DatosCobroVenta.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         DatosCobroVenta.addActionListener(this::DatosCobroVentaActionPerformed);
         ventasPanel.add(DatosCobroVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 700, 230, 35));
 
@@ -2699,7 +2791,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         EliminarItemV.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/basura.png"))); // NOI18N
         EliminarItemV.setText("Eliminar item");
         EliminarItemV.setBorderPainted(false);
-        EliminarItemV.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        EliminarItemV.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         EliminarItemV.addActionListener(this::EliminarItemVActionPerformed);
         ventasPanel.add(EliminarItemV, new org.netbeans.lib.awtextra.AbsoluteConstraints(255, 700, 230, 35));
 
@@ -2709,7 +2801,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         ConfirmarVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/tick.png"))); // NOI18N
         ConfirmarVenta.setText("Confirmar venta");
         ConfirmarVenta.setBorderPainted(false);
-        ConfirmarVenta.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        ConfirmarVenta.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         ConfirmarVenta.addActionListener(this::ConfirmarVentaActionPerformed);
         ventasPanel.add(ConfirmarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(745, 700, 224, 35));
 
@@ -3740,217 +3832,511 @@ public class PPanelAMP extends javax.swing.JFrame {
         SubNavBarCaja.setAlignmentY(50.0F);
         SubNavBarCaja.setPreferredSize(new java.awt.Dimension(980, 50));
 
+        btnCajaCobros.setBackground(new java.awt.Color(20, 52, 83));
+        btnCajaCobros.setForeground(new java.awt.Color(255, 255, 255));
         btnCajaCobros.setText("Cobros");
+        btnCajaCobros.setBorderPainted(false);
+        btnCajaCobros.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCajaCobros.setFocusPainted(false);
+        btnCajaCobros.setFocusable(false);
+        btnCajaCobros.addActionListener(this::btnCajaCobrosActionPerformed);
 
-        btnCajaTransferencias.setText("Transferencias");
-
-        btnCajaDevolucion.setText("Devolución");
-
+        btnCajaHistorial.setBackground(new java.awt.Color(20, 52, 83));
+        btnCajaHistorial.setForeground(new java.awt.Color(255, 255, 255));
         btnCajaHistorial.setText("Historial");
+        btnCajaHistorial.setBorderPainted(false);
+        btnCajaHistorial.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCajaHistorial.setFocusPainted(false);
+        btnCajaHistorial.setFocusable(false);
+        btnCajaHistorial.addActionListener(this::btnCajaHistorialActionPerformed);
 
+        btnCajaMovimientos.setBackground(new java.awt.Color(20, 52, 83));
+        btnCajaMovimientos.setForeground(new java.awt.Color(255, 255, 255));
         btnCajaMovimientos.setText("Movimientos");
+        btnCajaMovimientos.setBorderPainted(false);
+        btnCajaMovimientos.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCajaMovimientos.setFocusPainted(false);
+        btnCajaMovimientos.setFocusable(false);
+        btnCajaMovimientos.addActionListener(this::btnCajaMovimientosActionPerformed);
+
+        btnCajaCierre.setBackground(new java.awt.Color(20, 52, 83));
+        btnCajaCierre.setForeground(new java.awt.Color(255, 255, 255));
+        btnCajaCierre.setText("Cierre");
+        btnCajaCierre.setBorderPainted(false);
+        btnCajaCierre.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCajaCierre.setFocusPainted(false);
+        btnCajaCierre.setFocusable(false);
+        btnCajaCierre.addActionListener(this::btnCajaCierreActionPerformed);
 
         javax.swing.GroupLayout SubNavBarCajaLayout = new javax.swing.GroupLayout(SubNavBarCaja);
         SubNavBarCaja.setLayout(SubNavBarCajaLayout);
         SubNavBarCajaLayout.setHorizontalGroup(
             SubNavBarCajaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, SubNavBarCajaLayout.createSequentialGroup()
-                .addContainerGap(406, Short.MAX_VALUE)
+                .addContainerGap(522, Short.MAX_VALUE)
                 .addComponent(btnCajaCobros, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnCajaMovimientos, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnCajaDevolucion, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnCajaHistorial, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnCajaTransferencias, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnCajaHistorial, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addComponent(btnCajaCierre, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
         SubNavBarCajaLayout.setVerticalGroup(
             SubNavBarCajaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(SubNavBarCajaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(btnCajaTransferencias, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addComponent(btnCajaHistorial, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addComponent(btnCajaCobros, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addComponent(btnCajaDevolucion, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addComponent(btnCajaMovimientos, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addComponent(btnCajaMovimientos, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(btnCajaCierre, javax.swing.GroupLayout.PREFERRED_SIZE, 50, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
 
         panelInicioCaja.add(SubNavBarCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
 
         panelContenidoInicioCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
+        panelBienvenidaCaja.setBackground(new java.awt.Color(255, 255, 255));
+        panelBienvenidaCaja.setFocusable(false);
+        panelBienvenidaCaja.setMaximumSize(new java.awt.Dimension(980, 490));
+        panelBienvenidaCaja.setMinimumSize(new java.awt.Dimension(0, 0));
+
+        imgCajaInicio.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/caja-img.jpg"))); // NOI18N
+
+        lblTituloCajaInicio.setFont(new java.awt.Font("Times New Roman", 0, 48)); // NOI18N
+        lblTituloCajaInicio.setForeground(new java.awt.Color(20, 52, 83));
+        lblTituloCajaInicio.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTituloCajaInicio.setText("CAJA");
+
+        lblSubTituloCajaInicio.setFont(new java.awt.Font("Arial", 0, 18)); // NOI18N
+        lblSubTituloCajaInicio.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblSubTituloCajaInicio.setText("<html> Aca podrás realizar operaciones de cobros,<br> y consultar la actividad comercial.</hmtl>");
+
+        javax.swing.GroupLayout panelBienvenidaCajaLayout = new javax.swing.GroupLayout(panelBienvenidaCaja);
+        panelBienvenidaCaja.setLayout(panelBienvenidaCajaLayout);
+        panelBienvenidaCajaLayout.setHorizontalGroup(
+            panelBienvenidaCajaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, panelBienvenidaCajaLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(panelBienvenidaCajaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblTituloCajaInicio, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, panelBienvenidaCajaLayout.createSequentialGroup()
+                        .addGap(0, 39, Short.MAX_VALUE)
+                        .addComponent(lblSubTituloCajaInicio, javax.swing.GroupLayout.PREFERRED_SIZE, 380, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(imgCajaInicio)
+                .addGap(69, 69, 69))
+        );
+        panelBienvenidaCajaLayout.setVerticalGroup(
+            panelBienvenidaCajaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(panelBienvenidaCajaLayout.createSequentialGroup()
+                .addGroup(panelBienvenidaCajaLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(panelBienvenidaCajaLayout.createSequentialGroup()
+                        .addGap(151, 151, 151)
+                        .addComponent(imgCajaInicio))
+                    .addGroup(panelBienvenidaCajaLayout.createSequentialGroup()
+                        .addGap(224, 224, 224)
+                        .addComponent(lblTituloCajaInicio)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(lblSubTituloCajaInicio, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(159, Short.MAX_VALUE))
+        );
+
+        panelContenidoInicioCaja.add(panelBienvenidaCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 640));
+
+        panelCobrosCaja.setBackground(new java.awt.Color(255, 255, 255));
         panelCobrosCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        lblTituloCobros.setFont(new java.awt.Font("Segoe UI", 1, 22)); // NOI18N
-        lblTituloCobros.setText("Confirmación de cobro");
-        panelCobrosCaja.add(lblTituloCobros, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 25, 300, 35));
-
-        lblSinCobros.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
-        lblSinCobros.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        lblSinCobros.setText("No hay ventas pendientes de cobro");
-        panelCobrosCaja.add(lblSinCobros, new org.netbeans.lib.awtextra.AbsoluteConstraints(330, 260, 350, 40));
+        lblTituloCobros.setBackground(new java.awt.Color(13, 48, 66));
+        lblTituloCobros.setFont(new java.awt.Font("Microsoft JhengHei", 3, 18)); // NOI18N
+        lblTituloCobros.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloCobros.setText("    GESTIÓN DE COBROS");
+        lblTituloCobros.setOpaque(true);
+        panelCobrosCaja.add(lblTituloCobros, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
 
         scrollCobros.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 
-        panelListaCobros.setLayout(new javax.swing.BoxLayout(panelListaCobros, javax.swing.BoxLayout.Y_AXIS));
+        panelListaCobros.setBackground(new java.awt.Color(255, 255, 255));
 
+        panelTarjetaCobro.setBackground(new java.awt.Color(255, 255, 255));
         panelTarjetaCobro.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(180, 180, 180)));
         panelTarjetaCobro.setMaximumSize(new java.awt.Dimension(32767, 150));
         panelTarjetaCobro.setMinimumSize(new java.awt.Dimension(908, 150));
         panelTarjetaCobro.setPreferredSize(new java.awt.Dimension(908, 150));
         panelTarjetaCobro.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
+        lblBoletaTitulo.setBackground(new java.awt.Color(16, 54, 86));
         lblBoletaTitulo.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblBoletaTitulo.setForeground(new java.awt.Color(255, 255, 255));
+        lblBoletaTitulo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblBoletaTitulo.setText("N° de Boleta");
-        panelTarjetaCobro.add(lblBoletaTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(25, 25, -1, -1));
+        lblBoletaTitulo.setOpaque(true);
+        panelTarjetaCobro.add(lblBoletaTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 150, 30));
 
+        lblClienteTitulo.setBackground(new java.awt.Color(16, 54, 86));
         lblClienteTitulo.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblClienteTitulo.setForeground(new java.awt.Color(255, 255, 255));
+        lblClienteTitulo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblClienteTitulo.setText("Cliente");
-        panelTarjetaCobro.add(lblClienteTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(160, 25, 40, -1));
+        lblClienteTitulo.setOpaque(true);
+        panelTarjetaCobro.add(lblClienteTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 0, 230, 30));
 
+        lblMontoTitulo.setBackground(new java.awt.Color(16, 54, 86));
         lblMontoTitulo.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblMontoTitulo.setForeground(new java.awt.Color(255, 255, 255));
+        lblMontoTitulo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblMontoTitulo.setText("Monto");
-        panelTarjetaCobro.add(lblMontoTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 25, -1, -1));
+        lblMontoTitulo.setOpaque(true);
+        panelTarjetaCobro.add(lblMontoTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 0, 170, 30));
 
+        lblVendedorTitulo.setBackground(new java.awt.Color(16, 54, 86));
         lblVendedorTitulo.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblVendedorTitulo.setForeground(new java.awt.Color(255, 255, 255));
+        lblVendedorTitulo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblVendedorTitulo.setText("Vendedor");
-        panelTarjetaCobro.add(lblVendedorTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 25, -1, -1));
+        lblVendedorTitulo.setOpaque(true);
+        panelTarjetaCobro.add(lblVendedorTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 0, 170, 30));
 
+        lblBoletaCobro.setForeground(new java.awt.Color(51, 51, 51));
+        lblBoletaCobro.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblBoletaCobro.setText("554");
-        panelTarjetaCobro.add(lblBoletaCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(25, 55, -1, -1));
+        panelTarjetaCobro.add(lblBoletaCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 30, 150, 55));
 
+        lblClienteCobro.setBackground(new java.awt.Color(226, 247, 249));
+        lblClienteCobro.setForeground(new java.awt.Color(51, 51, 51));
+        lblClienteCobro.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblClienteCobro.setText("Cliente");
-        panelTarjetaCobro.add(lblClienteCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(160, 55, -1, -1));
+        lblClienteCobro.setOpaque(true);
+        panelTarjetaCobro.add(lblClienteCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 31, 230, 55));
 
+        lblMontoCobro.setForeground(new java.awt.Color(51, 51, 51));
+        lblMontoCobro.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblMontoCobro.setText("$ 10.500");
-        panelTarjetaCobro.add(lblMontoCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(310, 55, -1, -1));
+        panelTarjetaCobro.add(lblMontoCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 30, 170, 55));
 
+        lblVendedorCobro.setBackground(new java.awt.Color(226, 247, 249));
+        lblVendedorCobro.setForeground(new java.awt.Color(51, 51, 51));
+        lblVendedorCobro.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblVendedorCobro.setText("Cesar Ramirez");
-        panelTarjetaCobro.add(lblVendedorCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 55, -1, -1));
+        lblVendedorCobro.setOpaque(true);
+        panelTarjetaCobro.add(lblVendedorCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 31, 170, 55));
 
-        cbMetodoPagoCobro.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Seleccione una opción" }));
-        panelTarjetaCobro.add(cbMetodoPagoCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(625, 25, 165, 25));
-
-        lblMontoAbonadoTitulo.setText("Monto Abonado:");
-        panelTarjetaCobro.add(lblMontoAbonadoTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(625, 52, 120, 20));
-        panelTarjetaCobro.add(txtMontoAbonadoCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(625, 75, 100, 25));
-
-        lblCambioTitulo.setText("Cambio:");
-        panelTarjetaCobro.add(lblCambioTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 52, 80, 20));
-        panelTarjetaCobro.add(txtCambioCobro, new org.netbeans.lib.awtextra.AbsoluteConstraints(750, 75, 100, 25));
-
+        btnCobrarVenta.setBackground(new java.awt.Color(33, 112, 105));
+        btnCobrarVenta.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        btnCobrarVenta.setForeground(new java.awt.Color(255, 255, 255));
+        btnCobrarVenta.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/tarjeta.png"))); // NOI18N
         btnCobrarVenta.setText("Cobrar");
-        panelTarjetaCobro.add(btnCobrarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(805, 25, 80, 25));
+        btnCobrarVenta.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        panelTarjetaCobro.add(btnCobrarVenta, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 25, 120, 40));
 
-        panelListaCobros.add(panelTarjetaCobro);
+        lblSinCobros.setBackground(new java.awt.Color(255, 255, 255));
+        lblSinCobros.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        lblSinCobros.setForeground(new java.awt.Color(51, 51, 51));
+        lblSinCobros.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblSinCobros.setText("No hay ventas pendientes de cobro");
+
+        javax.swing.GroupLayout panelListaCobrosLayout = new javax.swing.GroupLayout(panelListaCobros);
+        panelListaCobros.setLayout(panelListaCobrosLayout);
+        panelListaCobrosLayout.setHorizontalGroup(
+            panelListaCobrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(panelTarjetaCobro, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addGroup(panelListaCobrosLayout.createSequentialGroup()
+                .addGap(318, 318, 318)
+                .addComponent(lblSinCobros))
+        );
+        panelListaCobrosLayout.setVerticalGroup(
+            panelListaCobrosLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(panelListaCobrosLayout.createSequentialGroup()
+                .addComponent(panelTarjetaCobro, javax.swing.GroupLayout.PREFERRED_SIZE, 88, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(164, 164, 164)
+                .addComponent(lblSinCobros)
+                .addContainerGap())
+        );
 
         scrollCobros.setViewportView(panelListaCobros);
 
-        panelCobrosCaja.add(scrollCobros, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 80, 910, 530));
+        panelCobrosCaja.add(scrollCobros, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 110, 910, 500));
+
+        jLabel17.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        jLabel17.setForeground(new java.awt.Color(153, 153, 153));
+        jLabel17.setText("En esta sección se visualiza todos los cobros pendientes a realizar en caja, hacer click en cobrar confirmará la venta. ");
+        panelCobrosCaja.add(jLabel17, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 60, 910, 30));
 
         panelContenidoInicioCaja.add(panelCobrosCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 640));
 
+        panelHistorialCaja.setBackground(new java.awt.Color(255, 255, 255));
         panelHistorialCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        lblTituloHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
+        lblTituloHistorialCaja.setBackground(new java.awt.Color(13, 48, 66));
+        lblTituloHistorialCaja.setFont(new java.awt.Font("Microsoft JhengHei", 3, 18)); // NOI18N
+        lblTituloHistorialCaja.setForeground(new java.awt.Color(255, 255, 255));
         lblTituloHistorialCaja.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-        lblTituloHistorialCaja.setText("Historial de Caja");
-        panelHistorialCaja.add(lblTituloHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 30, 300, 35));
+        lblTituloHistorialCaja.setText("    HISTORIAL DE CAJA");
+        lblTituloHistorialCaja.setOpaque(true);
+        panelHistorialCaja.add(lblTituloHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
 
-        panelFiltrosHistorialCaja.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(180, 180, 180)));
+        panelFiltrosHistorialCaja.setBackground(new java.awt.Color(255, 255, 255));
+        panelFiltrosHistorialCaja.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Seleccione un periodo", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 1, 18), new java.awt.Color(51, 51, 51))); // NOI18N
         panelFiltrosHistorialCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        lblDesdeHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         lblDesdeHistorialCaja.setText("Desde:");
-        panelFiltrosHistorialCaja.add(lblDesdeHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 15, 100, 25));
-        panelFiltrosHistorialCaja.add(txtFechaDesdeHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 45, 150, 30));
+        lblDesdeHistorialCaja.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblDesdeHistorialCaja.setForeground(new java.awt.Color(51, 51, 51));
+        panelFiltrosHistorialCaja.add(lblDesdeHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 33, 60, 30));
 
-        lblHastaHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        txtFechaDesdeHistorialCaja.setDateFormatString("dd/MM/yyyy");
+        panelFiltrosHistorialCaja.add(txtFechaDesdeHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(290, 32, 170, 32));
+
         lblHastaHistorialCaja.setText("Hasta:");
-        panelFiltrosHistorialCaja.add(lblHastaHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(190, 15, 100, 25));
-        panelFiltrosHistorialCaja.add(txtFechaHastaHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(190, 45, 150, 30));
+        lblHastaHistorialCaja.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblHastaHistorialCaja.setForeground(new java.awt.Color(51, 51, 51));
+        panelFiltrosHistorialCaja.add(lblHastaHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 33, 60, 30));
 
-        lblTipoHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        lblTipoHistorialCaja.setText("Tipo:");
-        panelFiltrosHistorialCaja.add(lblTipoHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 15, 100, 25));
+        txtFechaHastaHistorialCaja.setDateFormatString("dd/MM/yyyy");
+        panelFiltrosHistorialCaja.add(txtFechaHastaHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(560, 32, 170, 32));
 
-        cbTipoHistorialCaja.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todos", "Ingreso", "Egreso" }));
-        panelFiltrosHistorialCaja.add(cbTipoHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(360, 45, 150, 30));
+        panelHistorialCaja.add(panelFiltrosHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 58, 960, 75));
 
-        lblMetodoHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        lblMetodoHistorialCaja.setText("Método:");
-        panelFiltrosHistorialCaja.add(lblMetodoHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(545, 15, 100, 25));
+        panelCobrosHistorial.setBackground(new java.awt.Color(38, 80, 129));
+        panelCobrosHistorial.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+        panelCobrosHistorial.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        cbMetodoHistorialCaja.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todos", "Efectivo", "Transferencia" }));
-        panelFiltrosHistorialCaja.add(cbMetodoHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(545, 45, 150, 30));
-
-        lblEstadoHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        lblEstadoHistorialCaja.setText("Estado:");
-        panelFiltrosHistorialCaja.add(lblEstadoHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(745, 15, 100, 25));
-
-        cbEstadoHistorialCaja.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todos", "Completado", "Anulado" }));
-        panelFiltrosHistorialCaja.add(cbEstadoHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(745, 45, 130, 30));
-
-        btnBuscarHistorialCaja.setText("Buscar");
-        panelFiltrosHistorialCaja.add(btnBuscarHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(700, 85, 85, 30));
-
-        btnLimpiarHistorialCaja.setText("Limpiar");
-        panelFiltrosHistorialCaja.add(btnLimpiarHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(795, 85, 85, 30));
-
-        panelHistorialCaja.add(panelFiltrosHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 85, 900, 120));
-
-        tablaHistorialCaja.setModel(new javax.swing.table.DefaultTableModel(
+        tablaCobrosHistorial.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null}
+
             },
             new String [] {
-                "Fecha/Hora ", "N° Boleta ", "Cliente", "Tipo", "Método", "Monto", "Vendedor", "Estado"
+                "Boleta", "Cliente", "Método", "Importe"
             }
-        ));
-        scrollHistorialCaja.setViewportView(tablaHistorialCaja);
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false
+            };
 
-        panelHistorialCaja.add(scrollHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 220, 900, 270));
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        scrollCobrosHistorial.setViewportView(tablaCobrosHistorial);
 
-        btnVerDetalleHistorialCaja.setText("Ver detalle");
-        panelHistorialCaja.add(btnVerDetalleHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 510, 120, 35));
+        panelCobrosHistorial.add(scrollCobrosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 32, 445, 175));
 
-        lblTotalVentasHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        lblTotalVentasHistorialCaja.setText("Total ventas del día: $0,00");
-        panelHistorialCaja.add(lblTotalVentasHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 515, 200, 25));
+        lblTotalCobrosHistorial.setFont(new java.awt.Font("Microsoft JhengHei", 1, 15)); // NOI18N
+        lblTotalCobrosHistorial.setForeground(new java.awt.Color(255, 255, 255));
+        lblTotalCobrosHistorial.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblTotalCobrosHistorial.setText("Total: $ 0,00");
+        panelCobrosHistorial.add(lblTotalCobrosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 212, 445, 25));
 
-        lblCantidadOperacionesHistorialCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
-        lblCantidadOperacionesHistorialCaja.setText("Operaciones: 0");
-        panelHistorialCaja.add(lblCantidadOperacionesHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 515, 140, 25));
+        jLabel18.setBackground(new java.awt.Color(38, 80, 129));
+        jLabel18.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        jLabel18.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel18.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel18.setText("Cobros");
+        jLabel18.setOpaque(true);
+        panelCobrosHistorial.add(jLabel18, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
+
+        panelHistorialCaja.add(panelCobrosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 140, 470, 245));
+
+        panelMovimientosHistorial.setBackground(new java.awt.Color(33, 112, 105));
+        panelMovimientosHistorial.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+        panelMovimientosHistorial.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        tablaMovimientosHistorial.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Fecha", "Tipo", "Motivo", "Importe"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        scrollMovimientosHistorial.setViewportView(tablaMovimientosHistorial);
+
+        panelMovimientosHistorial.add(scrollMovimientosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 32, 445, 175));
+
+        lblTotalMovimientosHistorial.setFont(new java.awt.Font("Microsoft JhengHei", 1, 15)); // NOI18N
+        lblTotalMovimientosHistorial.setForeground(new java.awt.Color(255, 255, 255));
+        lblTotalMovimientosHistorial.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblTotalMovimientosHistorial.setText("Total: $ 0,00");
+        panelMovimientosHistorial.add(lblTotalMovimientosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 212, 445, 25));
+
+        jLabel19.setBackground(new java.awt.Color(33, 112, 105));
+        jLabel19.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        jLabel19.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel19.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel19.setText("Movimientos");
+        jLabel19.setOpaque(true);
+        panelMovimientosHistorial.add(jLabel19, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
+
+        panelHistorialCaja.add(panelMovimientosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(495, 140, 470, 245));
+
+        panelDevolucionesHistorial.setBackground(new java.awt.Color(33, 112, 105));
+        panelDevolucionesHistorial.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+        panelDevolucionesHistorial.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        tablaDevolucionesHistorial.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Fecha", "Comprobante", "Cliente", "Compensación", "Importe"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        scrollDevolucionesHistorial.setViewportView(tablaDevolucionesHistorial);
+
+        panelDevolucionesHistorial.add(scrollDevolucionesHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 32, 445, 175));
+
+        lblTotalDevolucionesHistorial.setFont(new java.awt.Font("Microsoft JhengHei", 1, 15)); // NOI18N
+        lblTotalDevolucionesHistorial.setForeground(new java.awt.Color(255, 255, 255));
+        lblTotalDevolucionesHistorial.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblTotalDevolucionesHistorial.setText("Total: $ 0,00");
+        panelDevolucionesHistorial.add(lblTotalDevolucionesHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 212, 445, 25));
+
+        jLabel20.setBackground(new java.awt.Color(33, 112, 105));
+        jLabel20.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        jLabel20.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel20.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel20.setText("Devoluciones");
+        jLabel20.setOpaque(true);
+        panelDevolucionesHistorial.add(jLabel20, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
+
+        panelHistorialCaja.add(panelDevolucionesHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 390, 470, 245));
+
+        panelTransferenciasHistorial.setBackground(new java.awt.Color(38, 80, 129));
+        panelTransferenciasHistorial.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+        panelTransferenciasHistorial.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        tablaTransferenciasHistorial.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Fecha", "Tipo", "Importe"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        scrollTransferenciasHistorial.setViewportView(tablaTransferenciasHistorial);
+
+        panelTransferenciasHistorial.add(scrollTransferenciasHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 32, 445, 175));
+
+        lblTotalTransferenciasHistorial.setFont(new java.awt.Font("Microsoft JhengHei", 1, 15)); // NOI18N
+        lblTotalTransferenciasHistorial.setForeground(new java.awt.Color(255, 255, 255));
+        lblTotalTransferenciasHistorial.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblTotalTransferenciasHistorial.setText("Total: $ 0,00");
+        panelTransferenciasHistorial.add(lblTotalTransferenciasHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 212, 445, 25));
+
+        jLabel21.setBackground(new java.awt.Color(38, 80, 129));
+        jLabel21.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        jLabel21.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel21.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel21.setText("Transferencias");
+        jLabel21.setOpaque(true);
+        panelTransferenciasHistorial.add(jLabel21, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
+
+        panelHistorialCaja.add(panelTransferenciasHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(495, 390, 470, 245));
 
         panelContenidoInicioCaja.add(panelHistorialCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 640));
 
+        panelInformeVentasCaja.setBackground(new java.awt.Color(255, 255, 255));
         panelInformeVentasCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        lblTituloInformeVentasCaja.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
-        lblTituloInformeVentasCaja.setText("Informe de Ventas del Día");
-        panelInformeVentasCaja.add(lblTituloInformeVentasCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 30, 350, 35));
+        lblTituloInformeVentasCaja.setText("    CIERRE DE CAJA");
+        lblTituloInformeVentasCaja.setBackground(new java.awt.Color(13, 48, 66));
+        lblTituloInformeVentasCaja.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloInformeVentasCaja.setFont(new java.awt.Font("Microsoft JhengHei", 3, 18)); // NOI18N
+        lblTituloInformeVentasCaja.setOpaque(true);
+        panelInformeVentasCaja.add(lblTituloInformeVentasCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 60));
 
+        panelResumenInformeCaja.setBackground(new java.awt.Color(255, 255, 255));
+        panelResumenInformeCaja.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Resumen del día", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18))); // NOI18N
         panelResumenInformeCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
+        lblTotalVentasTituloCaja.setText("Neto de Caja");
         lblTotalVentasTituloCaja.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        lblTotalVentasTituloCaja.setText("Total de ventas del día:");
-        panelResumenInformeCaja.add(lblTotalVentasTituloCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(25, 20, 200, 25));
+        lblTotalVentasTituloCaja.setForeground(new java.awt.Color(51, 51, 51));
+        lblTotalVentasTituloCaja.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        panelResumenInformeCaja.add(lblTotalVentasTituloCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(732, 38, 180, 24));
 
-        lblTotalVentasInformeCaja.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        lblTotalVentasInformeCaja.setText("$0,00");
-        panelResumenInformeCaja.add(lblTotalVentasInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(25, 50, 250, 30));
+        lblTotalVentasInformeCaja.setText("$ 0,00");
+        lblTotalVentasInformeCaja.setFont(new java.awt.Font("Microsoft JhengHei", 1, 20)); // NOI18N
+        lblTotalVentasInformeCaja.setForeground(new java.awt.Color(11, 61, 86));
+        lblTotalVentasInformeCaja.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        panelResumenInformeCaja.add(lblTotalVentasInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(732, 62, 180, 36));
 
-        panelInformeVentasCaja.add(panelResumenInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 85, 900, 100));
+        lblFechaCierreTitulo.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblFechaCierreTitulo.setForeground(new java.awt.Color(51, 51, 51));
+        lblFechaCierreTitulo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblFechaCierreTitulo.setText("Fecha");
+        panelResumenInformeCaja.add(lblFechaCierreTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 38, 170, 24));
 
+        lblFechaCierreCaja.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
+        lblFechaCierreCaja.setForeground(new java.awt.Color(11, 61, 86));
+        lblFechaCierreCaja.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblFechaCierreCaja.setText("-");
+        panelResumenInformeCaja.add(lblFechaCierreCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 64, 170, 34));
+
+        lblCobrosCierreTitulo.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblCobrosCierreTitulo.setForeground(new java.awt.Color(51, 51, 51));
+        lblCobrosCierreTitulo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblCobrosCierreTitulo.setText("Total cobrado");
+        panelResumenInformeCaja.add(lblCobrosCierreTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(198, 38, 170, 24));
+
+        lblCobrosCierreCaja.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
+        lblCobrosCierreCaja.setForeground(new java.awt.Color(11, 61, 86));
+        lblCobrosCierreCaja.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblCobrosCierreCaja.setText("$ 0,00");
+        panelResumenInformeCaja.add(lblCobrosCierreCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(198, 64, 170, 34));
+
+        lblIngresosCierreTitulo.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblIngresosCierreTitulo.setForeground(new java.awt.Color(51, 51, 51));
+        lblIngresosCierreTitulo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblIngresosCierreTitulo.setText("Ingresos manuales");
+        panelResumenInformeCaja.add(lblIngresosCierreTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(376, 38, 170, 24));
+
+        lblIngresosCierreCaja.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
+        lblIngresosCierreCaja.setForeground(new java.awt.Color(38, 128, 68));
+        lblIngresosCierreCaja.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblIngresosCierreCaja.setText("$ 0,00");
+        panelResumenInformeCaja.add(lblIngresosCierreCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(376, 64, 170, 34));
+
+        lblEgresosCierreTitulo.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblEgresosCierreTitulo.setForeground(new java.awt.Color(51, 51, 51));
+        lblEgresosCierreTitulo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblEgresosCierreTitulo.setText("Egresos de Caja");
+        panelResumenInformeCaja.add(lblEgresosCierreTitulo, new org.netbeans.lib.awtextra.AbsoluteConstraints(554, 38, 170, 24));
+
+        lblEgresosCierreCaja.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
+        lblEgresosCierreCaja.setForeground(new java.awt.Color(185, 54, 54));
+        lblEgresosCierreCaja.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblEgresosCierreCaja.setText("$ 0,00");
+        panelResumenInformeCaja.add(lblEgresosCierreCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(554, 64, 170, 34));
+
+        panelInformeVentasCaja.add(panelResumenInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 100, 910, 120));
+
+        panelMetodosPagoInformeCaja.setBackground(new java.awt.Color(255, 255, 255));
+        panelMetodosPagoInformeCaja.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Detalle de cobros y movimientos", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18))); // NOI18N
         panelMetodosPagoInformeCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-
-        lblTituloMetodosInformeCaja.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
-        lblTituloMetodosInformeCaja.setText("Ventas por método de pago");
-        panelMetodosPagoInformeCaja.add(lblTituloMetodosInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 15, 300, 30));
 
         tablaMetodosPagoInformeCaja.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
@@ -3965,42 +4351,560 @@ public class PPanelAMP extends javax.swing.JFrame {
         ));
         scrollMetodosPagoInformeCaja.setViewportView(tablaMetodosPagoInformeCaja);
 
-        panelMetodosPagoInformeCaja.add(scrollMetodosPagoInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 55, 860, 100));
+        panelMetodosPagoInformeCaja.add(scrollMetodosPagoInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 35, 880, 270));
 
-        panelInformeVentasCaja.add(panelMetodosPagoInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 205, 900, 180));
+        panelInformeVentasCaja.add(panelMetodosPagoInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 235, 910, 320));
 
-        btnImprimirInformeCaja.setText("Imprimir informe");
-        panelInformeVentasCaja.add(btnImprimirInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 410, 150, 35));
+        btnImprimirInformeCaja.setText("Guardar cierre en PDF");
+        btnImprimirInformeCaja.setBackground(new java.awt.Color(20, 52, 83));
+        btnImprimirInformeCaja.setForeground(new java.awt.Color(255, 255, 255));
+        btnImprimirInformeCaja.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        btnImprimirInformeCaja.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/descargar.png"))); // NOI18N
+        btnImprimirInformeCaja.setBorderPainted(false);
+        panelInformeVentasCaja.add(btnImprimirInformeCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(705, 572, 240, 45));
+
+        lblInfoCierreCaja.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblInfoCierreCaja.setForeground(new java.awt.Color(153, 153, 153));
+        lblInfoCierreCaja.setText("Resumen de lo cobrado y de los ingresos y egresos manuales del día. Revisá los importes antes de guardar el cierre en PDF.");
+        panelInformeVentasCaja.add(lblInfoCierreCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 60, 910, 30));
+
+        lblEstadoCierreCaja.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblEstadoCierreCaja.setForeground(new java.awt.Color(51, 51, 51));
+        lblEstadoCierreCaja.setText(" ");
+        panelInformeVentasCaja.add(lblEstadoCierreCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 572, 650, 45));
 
         panelContenidoInicioCaja.add(panelInformeVentasCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 640));
 
+        panelDevolucionesCaja.setBackground(new java.awt.Color(255, 255, 255));
+        panelDevolucionesCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        lblTituloDevoluciones.setBackground(new java.awt.Color(13, 48, 66));
+        lblTituloDevoluciones.setFont(new java.awt.Font("Microsoft JhengHei", 3, 18)); // NOI18N
+        lblTituloDevoluciones.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloDevoluciones.setText("    GESTIÓN DE DEVOLUCIONES");
+        lblTituloDevoluciones.setOpaque(true);
+        panelDevolucionesCaja.add(lblTituloDevoluciones, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
+
+        panelBuscarVentaDevolucion.setBackground(new java.awt.Color(255, 255, 255));
+        panelBuscarVentaDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(13, 48, 66), new java.awt.Color(13, 48, 66)), "Buscar venta", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 18), new java.awt.Color(13, 48, 66))); // NOI18N
+        panelBuscarVentaDevolucion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        txtBoletaDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
+        txtBoletaDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        txtBoletaDevolucion.setHorizontalAlignment(javax.swing.JTextField.CENTER);
+        txtBoletaDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Nro. de Boleta: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 14), new java.awt.Color(51, 51, 51))); // NOI18N
+        panelBuscarVentaDevolucion.add(txtBoletaDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 30, 340, 50));
+
+        btnBuscarVentaDevolucion.setBackground(new java.awt.Color(158, 192, 202));
+        btnBuscarVentaDevolucion.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnBuscarVentaDevolucion.setForeground(new java.awt.Color(51, 51, 51));
+        btnBuscarVentaDevolucion.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
+        btnBuscarVentaDevolucion.setText("Buscar");
+        btnBuscarVentaDevolucion.setBorderPainted(false);
+        btnBuscarVentaDevolucion.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        panelBuscarVentaDevolucion.add(btnBuscarVentaDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 90, 160, 40));
+
+        btnLimpiarDevolucion.setBackground(new java.awt.Color(153, 153, 153));
+        btnLimpiarDevolucion.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnLimpiarDevolucion.setForeground(new java.awt.Color(255, 255, 255));
+        btnLimpiarDevolucion.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/rehacer_1.png"))); // NOI18N
+        btnLimpiarDevolucion.setText("Rehacer");
+        btnLimpiarDevolucion.setBorderPainted(false);
+        btnLimpiarDevolucion.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        panelBuscarVentaDevolucion.add(btnLimpiarDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(200, 90, 160, 40));
+
+        lblClienteDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        lblClienteDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        lblClienteDevolucion.setText("Cliente: —");
+        panelBuscarVentaDevolucion.add(lblClienteDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 40, 340, 25));
+
+        lblFechaVentaDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        lblFechaVentaDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        lblFechaVentaDevolucion.setHorizontalAlignment(javax.swing.SwingConstants.TRAILING);
+        lblFechaVentaDevolucion.setText("Fecha: —");
+        panelBuscarVentaDevolucion.add(lblFechaVentaDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(770, 40, 160, 25));
+
+        lblEstadoVentaDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        lblEstadoVentaDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        lblEstadoVentaDevolucion.setText("Estado: —");
+        panelBuscarVentaDevolucion.add(lblEstadoVentaDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 120, 220, 25));
+
+        lblTotalVentaDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        lblTotalVentaDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        lblTotalVentaDevolucion.setHorizontalAlignment(javax.swing.SwingConstants.TRAILING);
+        lblTotalVentaDevolucion.setText("Total de venta: —");
+        panelBuscarVentaDevolucion.add(lblTotalVentaDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 120, 290, 25));
+
+        lblModalidadVentaDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        lblModalidadVentaDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        lblModalidadVentaDevolucion.setText("Modalidad: —");
+        panelBuscarVentaDevolucion.add(lblModalidadVentaDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 80, 510, 25));
+
+        panelDevolucionesCaja.add(panelBuscarVentaDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 60, 940, 160));
+
+        panelProductosDevolucion.setBackground(new java.awt.Color(255, 255, 255));
+        panelProductosDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(13, 48, 66), new java.awt.Color(13, 48, 66)), "Productos de la venta", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 18), new java.awt.Color(13, 48, 66))); // NOI18N
+        panelProductosDevolucion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        tablaProductosDevolucion.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        tablaProductosDevolucion.setForeground(new java.awt.Color(51, 51, 51));
+        tablaProductosDevolucion.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Código", "Producto", "Comprado", "Devuelto", "Disponible", "A devolver", "Importe"
+            }
+        ) {
+            Class[] types = new Class [] {
+                java.lang.Object.class, java.lang.Object.class, java.lang.Integer.class, java.lang.Integer.class, java.lang.Integer.class, java.lang.Integer.class, java.lang.Object.class
+            };
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, true, false
+            };
+
+            public Class getColumnClass(int columnIndex) {
+                return types [columnIndex];
+            }
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        tablaProductosDevolucion.setRowHeight(30);
+        scrollProductosDevolucion.setViewportView(tablaProductosDevolucion);
+
+        panelProductosDevolucion.add(scrollProductosDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 35, 910, 175));
+
+        panelDevolucionesCaja.add(panelProductosDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 230, 940, 225));
+
+        panelDetalleDevolucion.setBackground(new java.awt.Color(255, 255, 255));
+        panelDetalleDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(13, 48, 66), new java.awt.Color(13, 48, 66)), "Detalle de devolución", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 18), new java.awt.Color(13, 48, 66))); // NOI18N
+        panelDetalleDevolucion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        txtMotivoDevolucion.setColumns(20);
+        txtMotivoDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 0, 16)); // NOI18N
+        txtMotivoDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        txtMotivoDevolucion.setLineWrap(true);
+        txtMotivoDevolucion.setRows(5);
+        txtMotivoDevolucion.setWrapStyleWord(true);
+        txtMotivoDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Motivo (opcional): ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 14), new java.awt.Color(51, 51, 51))); // NOI18N
+        scrollMotivoDevolucion.setViewportView(txtMotivoDevolucion);
+
+        panelDetalleDevolucion.add(scrollMotivoDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 30, 410, 60));
+
+        txtCantidadDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
+        txtCantidadDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        txtCantidadDevolucion.setHorizontalAlignment(javax.swing.JTextField.CENTER);
+        txtCantidadDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Cantidad a devolver: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 14), new java.awt.Color(51, 51, 51))); // NOI18N
+        panelDetalleDevolucion.add(txtCantidadDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 30, 180, 60));
+
+        lblTituloImporteDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        lblTituloImporteDevolucion.setForeground(new java.awt.Color(51, 51, 51));
+        lblTituloImporteDevolucion.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTituloImporteDevolucion.setText("Total a devolver:");
+        panelDetalleDevolucion.add(lblTituloImporteDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 20, 290, 20));
+
+        lblImporteTotalDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 28)); // NOI18N
+        lblImporteTotalDevolucion.setForeground(new java.awt.Color(11, 61, 86));
+        lblImporteTotalDevolucion.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblImporteTotalDevolucion.setText("$ 0,00");
+        panelDetalleDevolucion.add(lblImporteTotalDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 40, 290, 50));
+
+        panelDevolucionesCaja.add(panelDetalleDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 460, 940, 110));
+
+        btnRealizarVale.setBackground(new java.awt.Color(92, 115, 209));
+        btnRealizarVale.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnRealizarVale.setForeground(new java.awt.Color(255, 255, 255));
+        btnRealizarVale.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/documento.png"))); // NOI18N
+        btnRealizarVale.setText("Realizar vale");
+        btnRealizarVale.setBorderPainted(false);
+        btnRealizarVale.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnRealizarVale.setEnabled(false);
+        panelDevolucionesCaja.add(btnRealizarVale, new org.netbeans.lib.awtextra.AbsoluteConstraints(340, 585, 200, 40));
+
+        btnDevolverDinero.setBackground(new java.awt.Color(33, 112, 69));
+        btnDevolverDinero.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnDevolverDinero.setForeground(new java.awt.Color(255, 255, 255));
+        btnDevolverDinero.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/tick.png"))); // NOI18N
+        btnDevolverDinero.setText("Devolver dinero");
+        btnDevolverDinero.setBorderPainted(false);
+        btnDevolverDinero.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnDevolverDinero.setEnabled(false);
+        panelDevolucionesCaja.add(btnDevolverDinero, new org.netbeans.lib.awtextra.AbsoluteConstraints(550, 585, 200, 40));
+
+        btnHistorialDevoluciones.setBackground(new java.awt.Color(204, 204, 204));
+        btnHistorialDevoluciones.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnHistorialDevoluciones.setForeground(new java.awt.Color(51, 51, 51));
+        btnHistorialDevoluciones.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
+        btnHistorialDevoluciones.setText("Ver historial");
+        btnHistorialDevoluciones.setBorderPainted(false);
+        btnHistorialDevoluciones.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        panelDevolucionesCaja.add(btnHistorialDevoluciones, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 585, 200, 40));
+
+        btnLimpiarDevolucion1.setBackground(new java.awt.Color(122, 32, 32));
+        btnLimpiarDevolucion1.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnLimpiarDevolucion1.setForeground(new java.awt.Color(255, 255, 255));
+        btnLimpiarDevolucion1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
+        btnLimpiarDevolucion1.setText("Volver");
+        btnLimpiarDevolucion1.setBorderPainted(false);
+        btnLimpiarDevolucion1.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnLimpiarDevolucion1.addActionListener(this::btnLimpiarDevolucion1ActionPerformed);
+        panelDevolucionesCaja.add(btnLimpiarDevolucion1, new org.netbeans.lib.awtextra.AbsoluteConstraints(23, 585, 200, 40));
+
+        panelContenidoInicioCaja.add(panelDevolucionesCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 640));
+
+        panelTransferenciasCaja.setBackground(new java.awt.Color(255, 255, 255));
+        panelTransferenciasCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        lblTituloTransferenciasCaja.setText("    GESTIÓN DE TRANSFERENCIAS");
+        lblTituloTransferenciasCaja.setBackground(new java.awt.Color(13, 48, 66));
+        lblTituloTransferenciasCaja.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloTransferenciasCaja.setFont(new java.awt.Font("Microsoft JhengHei", 3, 18)); // NOI18N
+        lblTituloTransferenciasCaja.setOpaque(true);
+        panelTransferenciasCaja.add(lblTituloTransferenciasCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
+
+        panelRegistrarTransferencia.setBackground(new java.awt.Color(255, 255, 255));
+        panelRegistrarTransferencia.setBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray));
+        panelRegistrarTransferencia.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        lblRegistrarTransferencia.setText("Registrar transferencia");
+        lblRegistrarTransferencia.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        lblRegistrarTransferencia.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        panelRegistrarTransferencia.add(lblRegistrarTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 8, 440, 28));
+
+        lblTipoTransferencia.setText("Tipo:");
+        lblTipoTransferencia.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelRegistrarTransferencia.add(lblTipoTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 40, 205, 20));
+
+        cbTipoTransferencia.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Ingreso", "Egreso" }));
+        cbTipoTransferencia.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        cbTipoTransferencia.setForeground(new java.awt.Color(11, 61, 86));
+        panelRegistrarTransferencia.add(cbTipoTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 62, 205, 36));
+
+        lblMontoTransferencia.setText("Monto ($):");
+        lblMontoTransferencia.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelRegistrarTransferencia.add(lblMontoTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(235, 40, 210, 20));
+
+        txtMontoTransferencia.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        txtMontoTransferencia.setForeground(new java.awt.Color(11, 61, 86));
+        panelRegistrarTransferencia.add(txtMontoTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(235, 62, 210, 36));
+
+        lblMotivoTransferencia.setText("Motivo:");
+        lblMotivoTransferencia.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelRegistrarTransferencia.add(lblMotivoTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 102, 430, 20));
+
+        txtMotivoTransferencia.setColumns(20);
+        txtMotivoTransferencia.setLineWrap(true);
+        txtMotivoTransferencia.setRows(5);
+        txtMotivoTransferencia.setWrapStyleWord(true);
+        txtMotivoTransferencia.setFont(new java.awt.Font("Microsoft JhengHei", 0, 15)); // NOI18N
+        txtMotivoTransferencia.setForeground(new java.awt.Color(11, 61, 86));
+        scrollMotivoTransferencia.setViewportView(txtMotivoTransferencia);
+
+        panelRegistrarTransferencia.add(scrollMotivoTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 124, 430, 56));
+
+        lblReferenciaTransferencia.setText("Referencia bancaria (opcional):");
+        lblReferenciaTransferencia.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelRegistrarTransferencia.add(lblReferenciaTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 184, 430, 20));
+
+        txtReferenciaTransferencia.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        txtReferenciaTransferencia.setForeground(new java.awt.Color(11, 61, 86));
+        panelRegistrarTransferencia.add(txtReferenciaTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 206, 430, 36));
+
+        btnRegistrarTransferencia.setBackground(new java.awt.Color(33, 112, 69));
+        btnRegistrarTransferencia.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnRegistrarTransferencia.setForeground(new java.awt.Color(255, 255, 255));
+        btnRegistrarTransferencia.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/tick.png"))); // NOI18N
+        btnRegistrarTransferencia.setText("Registrar transferencia");
+        btnRegistrarTransferencia.setBorderPainted(false);
+        btnRegistrarTransferencia.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        panelRegistrarTransferencia.add(btnRegistrarTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 256, 430, 40));
+
+        panelTransferenciasCaja.add(panelRegistrarTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 60, 460, 310));
+
+        panelFiltrosTransferencias.setBackground(new java.awt.Color(255, 255, 255));
+        panelFiltrosTransferencias.setBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray));
+        panelFiltrosTransferencias.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        lblFiltrosTransferencias.setText("Filtrar transferencias");
+        lblFiltrosTransferencias.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        lblFiltrosTransferencias.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        panelFiltrosTransferencias.add(lblFiltrosTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 8, 440, 28));
+
+        lblDesdeTransferencias.setText("Desde:");
+        lblDesdeTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelFiltrosTransferencias.add(lblDesdeTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 40, 135, 20));
+
+        txtDesdeTransferencias.setDateFormatString("dd/MM/yyyy");
+        panelFiltrosTransferencias.add(txtDesdeTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 62, 135, 36));
+
+        lblHastaTransferencias.setText("Hasta:");
+        lblHastaTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelFiltrosTransferencias.add(lblHastaTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(160, 40, 135, 20));
+
+        txtHastaTransferencias.setDateFormatString("dd/MM/yyyy");
+        panelFiltrosTransferencias.add(txtHastaTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(160, 62, 135, 36));
+
+        lblTipoFiltroTransferencias.setText("Tipo:");
+        lblTipoFiltroTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelFiltrosTransferencias.add(lblTipoFiltroTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(305, 40, 140, 20));
+
+        cbTipoFiltroTransferencias.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todos", "Ingreso", "Egreso" }));
+        cbTipoFiltroTransferencias.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        cbTipoFiltroTransferencias.setForeground(new java.awt.Color(11, 61, 86));
+        panelFiltrosTransferencias.add(cbTipoFiltroTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(305, 62, 140, 36));
+
+        btnBuscarTransferencias.setBackground(new java.awt.Color(158, 192, 202));
+        btnBuscarTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnBuscarTransferencias.setForeground(new java.awt.Color(51, 51, 51));
+        btnBuscarTransferencias.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
+        btnBuscarTransferencias.setText("Buscar");
+        btnBuscarTransferencias.setBorderPainted(false);
+        btnBuscarTransferencias.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        panelFiltrosTransferencias.add(btnBuscarTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 115, 210, 40));
+
+        btnLimpiarFiltrosTransferencias.setBackground(new java.awt.Color(153, 153, 153));
+        btnLimpiarFiltrosTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnLimpiarFiltrosTransferencias.setForeground(new java.awt.Color(255, 255, 255));
+        btnLimpiarFiltrosTransferencias.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/rehacer_1.png"))); // NOI18N
+        btnLimpiarFiltrosTransferencias.setText("Rehacer");
+        btnLimpiarFiltrosTransferencias.setBorderPainted(false);
+        btnLimpiarFiltrosTransferencias.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        panelFiltrosTransferencias.add(btnLimpiarFiltrosTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(235, 115, 210, 40));
+
+        panelTransferenciasCaja.add(panelFiltrosTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 60, 460, 175));
+
+        panelResumenTransferencias.setBackground(new java.awt.Color(255, 255, 255));
+        panelResumenTransferencias.setBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray));
+        panelResumenTransferencias.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        lblResumenTransferencias.setText("Resumen del período");
+        lblResumenTransferencias.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        lblResumenTransferencias.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        panelResumenTransferencias.add(lblResumenTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 8, 440, 28));
+
+        lblTotalIngresosTransferencias.setText("Total ingresos:");
+        lblTotalIngresosTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelResumenTransferencias.add(lblTotalIngresosTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 42, 220, 24));
+
+        lblValorIngresosTransferencias.setForeground(new java.awt.Color(38, 128, 68));
+        lblValorIngresosTransferencias.setText("$ 0,00");
+        lblValorIngresosTransferencias.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        lblValorIngresosTransferencias.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        panelResumenTransferencias.add(lblValorIngresosTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 42, 200, 24));
+
+        lblTotalEgresosTransferencias.setText("Total egresos:");
+        lblTotalEgresosTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelResumenTransferencias.add(lblTotalEgresosTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 68, 220, 24));
+
+        lblValorEgresosTransferencias.setForeground(new java.awt.Color(185, 54, 54));
+        lblValorEgresosTransferencias.setText("$ 0,00");
+        lblValorEgresosTransferencias.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        lblValorEgresosTransferencias.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        panelResumenTransferencias.add(lblValorEgresosTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 68, 200, 24));
+
+        lblBalanceNetoTransferencias.setText("Balance neto:");
+        lblBalanceNetoTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        panelResumenTransferencias.add(lblBalanceNetoTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 94, 220, 24));
+
+        lblValorBalanceTransferencias.setText("$ 0,00");
+        lblValorBalanceTransferencias.setFont(new java.awt.Font("Microsoft JhengHei", 1, 16)); // NOI18N
+        lblValorBalanceTransferencias.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        panelResumenTransferencias.add(lblValorBalanceTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 94, 200, 24));
+
+        panelTransferenciasCaja.add(panelResumenTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 245, 460, 125));
+
+        lblHistorialTransferencias.setText("Historial de transferencias");
+        lblHistorialTransferencias.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        panelTransferenciasCaja.add(lblHistorialTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 378, 450, 28));
+
+        tablaTransferencias.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Comprobante", "Fecha/Hora", "Tipo", "Monto", "Motivo", "Estado"
+            }
+        ) {
+            Class[] types = new Class [] {
+                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class
+            };
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false
+            };
+
+            public Class getColumnClass(int columnIndex) {
+                return types [columnIndex];
+            }
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        tablaTransferencias.setFillsViewportHeight(true);
+        tablaTransferencias.setRowHeight(25);
+        tablaTransferencias.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tablaTransferencias.setShowHorizontalLines(true);
+        scrollHistorialTransferencias.setViewportView(tablaTransferencias);
+
+        panelTransferenciasCaja.add(scrollHistorialTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 410, 940, 168));
+
+        btnEditarTransferencia.setBackground(new java.awt.Color(92, 115, 209));
+        btnEditarTransferencia.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        btnEditarTransferencia.setForeground(new java.awt.Color(255, 255, 255));
+        btnEditarTransferencia.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-modificar.png"))); // NOI18N
+        btnEditarTransferencia.setText("Editar");
+        btnEditarTransferencia.setBorderPainted(false);
+        btnEditarTransferencia.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnEditarTransferencia.setEnabled(false);
+        panelTransferenciasCaja.add(btnEditarTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(350, 590, 160, 40));
+
+        btnCerrarTransferencia.setBackground(new java.awt.Color(122, 32, 32));
+        btnCerrarTransferencia.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        btnCerrarTransferencia.setForeground(new java.awt.Color(255, 255, 255));
+        btnCerrarTransferencia.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
+        btnCerrarTransferencia.setText("Cerrar transferencia");
+        btnCerrarTransferencia.setBorderPainted(false);
+        btnCerrarTransferencia.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCerrarTransferencia.setEnabled(false);
+        btnCerrarTransferencia.addActionListener(this::btnCerrarTransferenciaActionPerformed);
+        panelTransferenciasCaja.add(btnCerrarTransferencia, new org.netbeans.lib.awtextra.AbsoluteConstraints(520, 590, 230, 40));
+
+        btnEmitirInformeTransferencias.setBackground(new java.awt.Color(20, 52, 83));
+        btnEmitirInformeTransferencias.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        btnEmitirInformeTransferencias.setForeground(new java.awt.Color(255, 255, 255));
+        btnEmitirInformeTransferencias.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/descargar.png"))); // NOI18N
+        btnEmitirInformeTransferencias.setText("Emitir informe");
+        btnEmitirInformeTransferencias.setBorderPainted(false);
+        btnEmitirInformeTransferencias.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnEmitirInformeTransferencias.setEnabled(false);
+        panelTransferenciasCaja.add(btnEmitirInformeTransferencias, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 590, 200, 40));
+
+        btnVolverAMovimientosT.setBackground(new java.awt.Color(122, 32, 32));
+        btnVolverAMovimientosT.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        btnVolverAMovimientosT.setForeground(new java.awt.Color(255, 255, 255));
+        btnVolverAMovimientosT.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
+        btnVolverAMovimientosT.setText("Volver");
+        btnVolverAMovimientosT.setBorderPainted(false);
+        btnVolverAMovimientosT.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnVolverAMovimientosT.addActionListener(this::btnVolverAMovimientosTActionPerformed);
+        panelTransferenciasCaja.add(btnVolverAMovimientosT, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 590, 160, 40));
+
+        panelContenidoInicioCaja.add(panelTransferenciasCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 640));
+
+        panelMovimientoCaja.setBackground(new java.awt.Color(255, 255, 255));
         panelMovimientoCaja.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        lblTituloMovimientoCaja.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
-        lblTituloMovimientoCaja.setText("Registrar Movimiento de Caja");
-        panelMovimientoCaja.add(lblTituloMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 30, 350, 35));
+        lblTituloMovimientoCaja.setBackground(new java.awt.Color(13, 48, 66));
+        lblTituloMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 3, 18)); // NOI18N
+        lblTituloMovimientoCaja.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloMovimientoCaja.setText("     GESTIONAR MOVIMIENTOS");
+        lblTituloMovimientoCaja.setToolTipText("");
+        lblTituloMovimientoCaja.setOpaque(true);
+        panelMovimientoCaja.add(lblTituloMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
 
-        lblTipoMovimientoCaja.setText("Tipo de movimiento:");
-        panelMovimientoCaja.add(lblTipoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 100, 160, 25));
+        btnIrDevolucionCaja.setBackground(new java.awt.Color(38, 80, 129));
+        btnIrDevolucionCaja.setFont(new java.awt.Font("Microsoft JhengHei Light", 1, 18)); // NOI18N
+        btnIrDevolucionCaja.setForeground(new java.awt.Color(255, 255, 255));
+        btnIrDevolucionCaja.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/devolucion-de-producto.png"))); // NOI18N
+        btnIrDevolucionCaja.setText("Realizar una devolución");
+        btnIrDevolucionCaja.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnIrDevolucionCaja.setFocusPainted(false);
+        panelMovimientoCaja.add(btnIrDevolucionCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 70, 440, 90));
 
+        btnIrTransferenciaCaja.setBackground(new java.awt.Color(33, 112, 105));
+        btnIrTransferenciaCaja.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
+        btnIrTransferenciaCaja.setForeground(new java.awt.Color(255, 255, 255));
+        btnIrTransferenciaCaja.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/transferencia-bancaria.png"))); // NOI18N
+        btnIrTransferenciaCaja.setText(" Registrar una transferencia");
+        btnIrTransferenciaCaja.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnIrTransferenciaCaja.setFocusPainted(false);
+        panelMovimientoCaja.add(btnIrTransferenciaCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(490, 70, 440, 90));
+
+        panelGestionIngresos.setBackground(new java.awt.Color(255, 255, 255));
+        panelGestionIngresos.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Registrar ingresos o egresos", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 18), new java.awt.Color(51, 51, 51))); // NOI18N
+        panelGestionIngresos.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        cbTipoMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
+        cbTipoMovimientoCaja.setForeground(new java.awt.Color(0, 0, 51));
         cbTipoMovimientoCaja.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Ingreso", "Egreso" }));
-        panelMovimientoCaja.add(cbTipoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 130, 200, 30));
+        panelGestionIngresos.add(cbTipoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(24, 68, 197, 50));
 
+        lblTipoMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        lblTipoMovimientoCaja.setForeground(new java.awt.Color(51, 51, 51));
+        lblTipoMovimientoCaja.setText("Tipo de movimiento:");
+        panelGestionIngresos.add(lblTipoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(24, 37, 197, 25));
+
+        lblMontoMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        lblMontoMovimientoCaja.setForeground(new java.awt.Color(51, 51, 51));
         lblMontoMovimientoCaja.setText("Monto:");
-        panelMovimientoCaja.add(lblMontoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(280, 100, 100, 25));
-        panelMovimientoCaja.add(txtMontoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(280, 130, 200, 30));
+        panelGestionIngresos.add(lblMontoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 37, 200, 25));
 
-        lblMotivoMovimientoCaja.setText("Motivo:");
-        panelMovimientoCaja.add(lblMotivoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 190, 100, 25));
+        txtMontoMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        txtMontoMovimientoCaja.setForeground(new java.awt.Color(0, 0, 51));
+        txtMontoMovimientoCaja.setHorizontalAlignment(javax.swing.JTextField.CENTER);
+        panelGestionIngresos.add(txtMontoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 68, 200, 50));
+
+        scrollMotivoMovimientoCaja.setBackground(new java.awt.Color(255, 255, 255));
 
         jTextArea1.setColumns(20);
+        jTextArea1.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
+        jTextArea1.setForeground(new java.awt.Color(0, 0, 51));
         jTextArea1.setRows(5);
         scrollMotivoMovimientoCaja.setViewportView(jTextArea1);
 
-        panelMovimientoCaja.add(scrollMotivoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 220, 440, 100));
+        panelGestionIngresos.add(scrollMotivoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(486, 68, 378, 50));
 
-        btnRegistrarMovimientoCaja.setText("Registrar movimiento");
-        panelMovimientoCaja.add(btnRegistrarMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(300, 350, 180, 35));
+        lblMotivoMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        lblMotivoMovimientoCaja.setForeground(new java.awt.Color(51, 51, 51));
+        lblMotivoMovimientoCaja.setText("Motivo:");
+        panelGestionIngresos.add(lblMotivoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(486, 37, 378, 25));
+
+        btnRegistrarMovimientoCaja.setBackground(new java.awt.Color(33, 112, 69));
+        btnRegistrarMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        btnRegistrarMovimientoCaja.setForeground(new java.awt.Color(255, 255, 255));
+        btnRegistrarMovimientoCaja.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
+        btnRegistrarMovimientoCaja.setText("Registrar ");
+        btnRegistrarMovimientoCaja.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnRegistrarMovimientoCaja.setFocusPainted(false);
+        panelGestionIngresos.add(btnRegistrarMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(714, 126, 150, 40));
+
+        panelMovimientoCaja.add(panelGestionIngresos, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 170, 890, 184));
+
+        panelHistorialMovimientosM.setBackground(new java.awt.Color(13, 48, 66));
+        panelHistorialMovimientosM.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        lblHistorialMov.setBackground(new java.awt.Color(13, 48, 66));
+        lblHistorialMov.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        lblHistorialMov.setForeground(new java.awt.Color(255, 255, 255));
+        lblHistorialMov.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblHistorialMov.setText("Historial de Movimientos");
+        lblHistorialMov.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(255, 255, 255)));
+        lblHistorialMov.setOpaque(true);
+        panelHistorialMovimientosM.add(lblHistorialMov, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 0, 866, 31));
+
+        tablaHistMovM.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Fecha", "Tipo", "Motivo", "Importe"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        jScrollPane8.setViewportView(tablaHistMovM);
+
+        panelHistorialMovimientosM.add(jScrollPane8, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 45, 866, 200));
+
+        panelMovimientoCaja.add(panelHistorialMovimientosM, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 360, 890, 260));
 
         panelContenidoInicioCaja.add(panelMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 640));
 
@@ -4134,8 +5038,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void cargarMetodosPago() {
         try {
-            // CAMBIAR AQUÍ: de nMetodoPago.listar() a nMetodoPago.GetList()
-            listaMetodosPagoGlobal = nMetodoPago.GetList();
+            listaMetodosPagoGlobal = nMetodoPago.GetListActivo();
 
             DefaultComboBoxModel<String> modeloMetodos = new DefaultComboBoxModel<>();
             modeloMetodos.addElement("Seleccione un método...");
@@ -4204,6 +5107,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
 
     private void btnABuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnABuscarActionPerformed
+        actual = null;
         try {
             String cuit = txtCuit.getText().trim();
             NCliente negocio = new NCliente();
@@ -4343,8 +5247,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         try {
 
             String cuit = tablaListaCC.getValueAt(fila, 2).toString();
-            DCliente dCliente = new DCliente();
-            Cliente c = dCliente.select(cuit);
+            Cliente c = new NCliente().select(cuit);
 
             if (c != null) {
 
@@ -4742,6 +5645,10 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnAPagosActionPerformed
 
     private void formatearTablaVenta() {
+        tablaVenta.setEnabled(true);
+        tablaVenta.setRowSelectionAllowed(true);
+        tablaVenta.setColumnSelectionAllowed(false);
+        tablaVenta.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tablaVenta.setRowSorter(null);
         tablaVenta.getColumnModel().getColumn(0).setPreferredWidth(150);
         tablaVenta.getColumnModel().getColumn(1).setPreferredWidth(405);
@@ -4985,10 +5892,10 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private void EliminarItemVActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_EliminarItemVActionPerformed
-        int fila = tablaVenta.getSelectedRow();
-        if (fila == -1) {
-            JOptionPane.showMessageDialog(this,
-                    "Seleccione un producto.");
+        int indice = filaCarritoSeleccionada();
+        if (indice == -1) {
+            JOptionPane.showMessageDialog(tablaVenta,
+                    "Seleccione una fila del carrito.");
             return;
         }
         int opcion = JOptionPane.showConfirmDialog(
@@ -4998,12 +5905,21 @@ public class PPanelAMP extends javax.swing.JFrame {
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
         if (opcion == JOptionPane.YES_OPTION) {
-            ListaVentas.remove(fila);
-            calcularDescuento();
-            calcularIVA();
-            determinarCondicionIva();
+            eliminarFilaCarrito(indice);
         }
     }//GEN-LAST:event_EliminarItemVActionPerformed
+
+    private int filaCarritoSeleccionada() {
+        int fila = tablaVenta.getSelectedRow();
+        return fila == -1 ? -1 : tablaVenta.convertRowIndexToModel(fila);
+    }
+
+    private void eliminarFilaCarrito(int indice) {
+        ListaVentas.remove(indice);
+        calcularDescuento();
+        calcularIVA();
+        determinarCondicionIva();
+    }
 
     //SECCION VENTAS
     private void DatosCobroVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_DatosCobroVentaActionPerformed
@@ -5025,30 +5941,39 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void RehacerVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RehacerVentaActionPerformed
         int opcion = JOptionPane.showConfirmDialog(
                 this,
-                "¿Desea rehacer la venta?\nSe eliminarán todos los productos agregados.",
+                ventaPendienteDeVerificacion
+                        ? "Verificá el intento anterior en el sistema antes de cargar una nueva venta.\n"
+                        + "¿Deseás descartar este carrito?"
+                        : "¿Desea rehacer la venta?\nSe eliminarán todos los productos agregados.",
                 "Confirmar",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
 
         if (opcion == JOptionPane.YES_OPTION) {
-            ListaVentas.clear();
-            totalVenta = 0;
-            cargarTablaVenta();
-            rehacerBuscarProductoV();
+            reiniciarFormularioVenta();
         }
     }//GEN-LAST:event_RehacerVentaActionPerformed
 
     private void ConfirmarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ConfirmarVentaActionPerformed
+        if (ventaPendienteDeVerificacion) {
+            JOptionPane.showMessageDialog(this,
+                    "Verificá el resultado del intento anterior y descartá este carrito con Rehacer venta.");
+            return;
+        }
         if (ListaVentas == null || ListaVentas.isEmpty()) {
             JOptionPane.showMessageDialog(this, "No hay productos cargados en la venta.");
             return;
         }
-        if (clienteVenta == null) {
+        if (!NCliente.coincideCuit(clienteVenta, txtCuitCliente.getText())) {
             JOptionPane.showMessageDialog(this, "Debe buscar y seleccionar un cliente antes de confirmar la venta.");
             return;
         }
         CondIVA condCliente = (CondIVA) cbCondIvaMp.getSelectedItem();
         MetodoPago mp = (MetodoPago) cbMpVentas.getSelectedItem();
+        if (condCliente == null || mp == null) {
+            JOptionPane.showMessageDialog(this, "Seleccioná la condición fiscal y el método de pago.");
+            return;
+        }
         String tipoComprobante = "Factura " + lblFact.getText();
         boolean esProforma = tipoComprobante.equals("Factura X");
 
@@ -5073,84 +5998,59 @@ public class PPanelAMP extends javax.swing.JFrame {
         venta.setIdVendedor(usuarioLogueado.getId());
 
         if (esProforma) {
-            pdfComprobante(venta, condCliente.getDescripcion(), true);
-            ListaVentas.clear();
-            cargarTablaVenta();
-            rehacerBuscarProductoV();
-            txtCuotas.setText("");
+            if (pdfComprobante(venta, condCliente.getDescripcion(), true)) {
+                reiniciarFormularioVenta();
+            }
             return;
         }
 
         try {
-            int idVenta = NVenta.insertarConId(venta);
-            if (idVenta > 0) {
-                limpiarMP();
-                confirmarDetalleVenta(idVenta);
-                Object[] opciones = {"Imprimir", "Cerrar"};
-                int opcion = JOptionPane.showOptionDialog(
-                        this,
-                        "Venta registrada correctamente.",
-                        "Venta",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.INFORMATION_MESSAGE,
-                        null,
-                        opciones,
-                        opciones[0]);
-                if (opcion == 0) {
-                    venta.setIdVenta(idVenta);
-                    pdfComprobante(venta, condCliente.getDescripcion(), false);
+            Map<DetalleVenta, BigDecimal> tasasAplicadas = tasasIvaVenta;
+            if ("Exento".equals(condCliente.getDescripcion())) {
+                tasasAplicadas = new HashMap<>();
+                for (DetalleVenta detalle : ListaVentas) {
+                    tasasAplicadas.put(detalle, BigDecimal.ZERO);
                 }
-                ListaVentas.clear();
-                cargarTablaVenta();
-                rehacerBuscarProductoV();
-                txtCuotas.setText("");
-            } else {
-                JOptionPane.showMessageDialog(this,
-                        "No se pudo registrar la venta.",
-                        "Error",
-                        JOptionPane.ERROR_MESSAGE);
             }
+            if (!NVenta.capturarImportesHistoricos(totalVenta, ListaVentas, tasasAplicadas)) {
+                logger.warning("No se pudo conciliar el importe histórico de los renglones con el total de venta.");
+            }
+            NVenta.registrar(venta, ListaVentas);
+        } catch (NVenta.ResultadoIncierto e) {
+            ventaPendienteDeVerificacion = true;
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Venta por verificar", JOptionPane.WARNING_MESSAGE);
+            logger.log(java.util.logging.Level.WARNING, "Resultado de venta incierto.", e);
+            return;
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this,
-                    "Ocurrió un error:\n" + e.getMessage(),
+                    "No se registró la venta. El carrito se conservó.\n" + e.getMessage(),
                     "Error",
                     JOptionPane.ERROR_MESSAGE);
-            e.printStackTrace();
+            logger.log(java.util.logging.Level.WARNING, "No se registró la venta.", e);
+            return;
         }
 
+        Object[] opciones = {"Imprimir", "Cerrar"};
+        try {
+            int opcion = JOptionPane.showOptionDialog(this, "Venta registrada correctamente.", "Venta",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opciones, opciones[0]);
+            if (opcion == 0) {
+                pdfComprobante(venta, condCliente.getDescripcion(), false);
+            }
+        } finally {
+            reiniciarFormularioVenta();
+        }
     }//GEN-LAST:event_ConfirmarVentaActionPerformed
 
-    public void confirmarDetalleVenta(int idVenta) {
+    private boolean pdfComprobante(Venta venta, String condicionIva, boolean esProforma) {
         try {
-
-            NProducto np = new NProducto();
-
-            for (DetalleVenta dv : ListaVentas) {
-
-                dv.setIdVenta(idVenta);
-
-                nDetalleVenta.insertar(dv);
-
-                np.descontarStock(
-                        dv.getIdProducto(),
-                        dv.getCantidad());
-            }
-
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, e.getMessage());
-        }
-    }
-
-    private void pdfComprobante(Venta venta, String condicionIva, boolean esProforma) {
-
-        try {
-
+            MNegocio negocio = new NNegocio().obtenerParaComprobante();
             JFileChooser chooser = new JFileChooser();
             chooser.setDialogTitle("Comprobante");
-            chooser.setSelectedFile(new File("Venta_" + venta.getIdVenta() + ".pdf"));
+            chooser.setSelectedFile(new File(esProforma ? "Proforma.pdf" : "Venta_" + venta.getIdVenta() + ".pdf"));
 
             if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-                return;
+                return false;
             }
 
             File archivo = chooser.getSelectedFile();
@@ -5159,212 +6059,211 @@ public class PPanelAMP extends javax.swing.JFrame {
                 archivo = new File(archivo.getAbsolutePath() + ".pdf");
             }
 
-            Document documento = new Document(PageSize.A4, 36, 36, 36, 36);
-            PdfWriter.getInstance(documento, new FileOutputStream(archivo));
-            documento.open();
-
-            BaseColor colorPrimario = new BaseColor(30, 41, 59);    // Azul oscuro (slate)
-            BaseColor colorAcento = new BaseColor(37, 99, 235);   // Azul vivo
-            BaseColor colorGrisClaro = new BaseColor(241, 245, 249); // Gris muy claro (fondo filas)
-            BaseColor colorGrisTexto = new BaseColor(100, 116, 139); // Gris para texto secundario
-            BaseColor colorBlanco = BaseColor.WHITE;
-
-            com.itextpdf.text.Font tituloFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22, colorPrimario);
-            com.itextpdf.text.Font subtituloFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, colorGrisTexto);
-            com.itextpdf.text.Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 10, colorPrimario);
-            com.itextpdf.text.Font normalGrisFont = FontFactory.getFont(FontFactory.HELVETICA, 10, colorGrisTexto);
-            com.itextpdf.text.Font headerTablaFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, colorBlanco);
-            com.itextpdf.text.Font celdaTablaFont = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, colorPrimario);
-            com.itextpdf.text.Font totalLabelFont = FontFactory.getFont(FontFactory.HELVETICA, 11, colorGrisTexto);
-            com.itextpdf.text.Font totalValueFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, colorAcento);
-
-            PdfPTable encabezado = new PdfPTable(2);
-            encabezado.setWidthPercentage(100);
-            encabezado.setWidths(new float[]{1.2f, 1f});
-
-            Image logo = Image.getInstance(getClass().getResource("/img/logo-empresa.jpg"));
-            logo.scaleToFit(160, 70);
-
-            PdfPCell celdaLogo = new PdfPCell(logo, false);
-            celdaLogo.setBorder(Rectangle.NO_BORDER);
-            celdaLogo.setVerticalAlignment(Element.ALIGN_MIDDLE);
-            encabezado.addCell(celdaLogo);
-
-            PdfPCell celdaDatos = new PdfPCell();
-            celdaDatos.setBorder(Rectangle.NO_BORDER);
-            celdaDatos.setVerticalAlignment(Element.ALIGN_MIDDLE);
-            celdaDatos.setHorizontalAlignment(Element.ALIGN_RIGHT);
-
-            n = NNegocio.getNegocioActual();
-            Paragraph direccion = new Paragraph(n.getProvinciaNegocio() + " - " + n.getDomicilioNegocio(), subtituloFont);
-            direccion.setAlignment(Element.ALIGN_RIGHT);
-            Paragraph telefono = new Paragraph("Tel: " + n.getTelefonoNegocio(), subtituloFont);
-            telefono.setAlignment(Element.ALIGN_RIGHT);
-
-            celdaDatos.addElement(direccion);
-            celdaDatos.addElement(telefono);
-            encabezado.addCell(celdaDatos);
-            documento.add(new Paragraph(" ", normalFont));
-
-            if (esProforma) {
-                com.itextpdf.text.Font proformaFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, BaseColor.RED);
-                Paragraph proforma = new Paragraph("PROFORMA - VÁLIDO HASTA 7 DÍAS DEPUES DE LA EMISIÓN", proformaFont);
-                proforma.setAlignment(Element.ALIGN_CENTER);
-                proforma.setSpacingAfter(12);
-                documento.add(proforma);
-            }
-
-            documento.add(encabezado);
-
-            LineSeparator linea = new LineSeparator();
-            linea.setLineColor(colorPrimario);
-            linea.setLineWidth(1.5f);
-            documento.add(new Chunk(linea));
-
-            documento.add(new Paragraph(" ", normalFont));
-
-            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm");
-            NumberFormat nf = NumberFormat.getNumberInstance(new Locale("es", "AR"));
-            nf.setMinimumFractionDigits(2);
-            nf.setMaximumFractionDigits(2);
-
-            PdfPTable datos = new PdfPTable(2);
-            datos.setWidthPercentage(100);
-            datos.setWidths(new float[]{1f, 1f});
-            datos.setSpacingAfter(15);
-
-            agregarDato(datos, "Fecha", sdf.format(venta.getFecha()), subtituloFont, normalFont);
-            agregarDato(datos, "Cliente", clienteVenta.getRazonSocial(), subtituloFont, normalFont);
-            agregarDato(datos, "Vendedor", usuarioLogueado.getUsuario(), subtituloFont, normalFont);
-            agregarDato(datos, "CUIT", clienteVenta.getCuit(), subtituloFont, normalFont);
-            agregarDato(datos, "Factura a emitir", String.valueOf(venta.getTipoComprobante()), subtituloFont, normalFont);
-            agregarDato(datos, "Dirección", clienteVenta.getDomicilio(), subtituloFont, normalFont);
-            datos.completeRow();
-            documento.add(datos);
-
-            PdfPTable tabla = new PdfPTable(5);
-            tabla.setWidthPercentage(100);
-            tabla.setWidths(new float[]{1.2f, 3f, 1f, 1.2f, 1.3f});
-            tabla.setSpacingBefore(5);
-
-            String[] encabezados = {"Código", "Descripción", "Cant.", "Precio", "Importe"};
-            for (String texto : encabezados) {
-                PdfPCell celda = new PdfPCell(new Phrase(texto, headerTablaFont));
-                celda.setBackgroundColor(colorPrimario);
-                celda.setPadding(8);
-                celda.setBorder(Rectangle.NO_BORDER);
-                celda.setHorizontalAlignment(Element.ALIGN_CENTER);
-                tabla.addCell(celda);
-            }
-
-            NProducto np = new NProducto();
-            double iva105 = 0;
-            double iva21 = 0;
-            double iva27 = 0;
-            boolean filaClara = true;
-
-            for (DetalleVenta dv : ListaVentas) {
-
-                Producto p = np.select(dv.getIdProducto());
-                BaseColor fondoFila = filaClara ? colorGrisClaro : colorBlanco;
-
-                agregarCeldaFila(tabla, String.valueOf(p.getCodigo()), celdaTablaFont, fondoFila, Element.ALIGN_CENTER);
-                agregarCeldaFila(tabla, p.getDescripcion(), celdaTablaFont, fondoFila, Element.ALIGN_LEFT);
-                agregarCeldaFila(tabla, String.valueOf(dv.getCantidad()), celdaTablaFont, fondoFila, Element.ALIGN_CENTER);
-                agregarCeldaFila(tabla, "$" + nf.format(dv.getPrecioUnitario()), celdaTablaFont, fondoFila, Element.ALIGN_RIGHT);
-                agregarCeldaFila(tabla, "$" + nf.format(dv.getImporte()), celdaTablaFont, fondoFila, Element.ALIGN_RIGHT);
-
-                filaClara = !filaClara;
-
-                double base = dv.getImporte();
-                float porcentaje = p.getIdIVA().getPorcentaje();
-                double importeIVA = base * porcentaje / 100;
-
-                if (porcentaje == 10.5f) {
-                    iva105 += importeIVA;
-                } else if (porcentaje == 21f) {
-                    iva21 += importeIVA;
-                } else if (porcentaje == 27f) {
-                    iva27 += importeIVA;
-                }
-            }
-
-            documento.add(tabla);
-            documento.add(new Paragraph(" ", normalFont));
-
-            PdfPTable resumen = new PdfPTable(2);
-            resumen.setWidthPercentage(55);
-            resumen.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            resumen.setWidths(new float[]{1.4f, 1f});
-            resumen.setSpacingBefore(5);
-
-            boolean esExento = "Exento".equals(condicionIva);
-            boolean esResponsableInscripto = "Responsable Inscripto".equals(condicionIva);
-
-            agregarResumenFila(resumen, "Método de Pago:", String.valueOf(cbMpVentas.getSelectedItem()), totalLabelFont, normalFont);
-            agregarResumenFila(resumen, "Cuotas:", String.valueOf(venta.getCuotas()), totalLabelFont, normalFont);
-            agregarResumenFila(resumen, "Interés:", "$" + nf.format(venta.getInteres()), totalLabelFont, normalFont);
-            agregarResumenFila(resumen, "Descuento:", "$" + nf.format(descuentoTotal), totalLabelFont, normalFont);
-
-            if (esResponsableInscripto) {
-                agregarResumenFila(resumen, "IVA 10.5%:", "$" + nf.format(iva105), totalLabelFont, normalGrisFont);
-                agregarResumenFila(resumen, "IVA 21%:", "$" + nf.format(iva21), totalLabelFont, normalGrisFont);
-                agregarResumenFila(resumen, "IVA 27%:", "$" + nf.format(iva27), totalLabelFont, normalGrisFont);
-            } else if (!esExento) {
-                agregarResumenFila(resumen, "IVA:", "Incluido", totalLabelFont, normalGrisFont);
-            } else if (esExento) {
-                agregarResumenFila(resumen, "IVA:", "No incluye (Excento)", totalLabelFont, normalGrisFont);
-            }
-
-            documento.add(resumen);
-
-            // Línea antes del total final
-            LineSeparator lineaTotal = new LineSeparator();
-            lineaTotal.setLineColor(colorGrisTexto);
-            lineaTotal.setLineWidth(0.5f);
-            Paragraph parLinea = new Paragraph(" ");
-            parLinea.setSpacingBefore(8);
-            documento.add(parLinea);
-
-            PdfPTable totalBox = new PdfPTable(2);
-            totalBox.setWidthPercentage(55);
-            totalBox.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            totalBox.setWidths(new float[]{1f, 1.3f});
-
-            PdfPCell celdaLabelTotal = new PdfPCell(new Phrase("TOTAL", totalLabelFont));
-            celdaLabelTotal.setBorder(Rectangle.TOP);
-            celdaLabelTotal.setBorderColor(colorAcento);
-            celdaLabelTotal.setPadding(8);
-            celdaLabelTotal.setVerticalAlignment(Element.ALIGN_MIDDLE);
-
-            PdfPCell celdaValorTotal = new PdfPCell(new Phrase("$" + nf.format(venta.getTotal()), totalValueFont));
-            celdaValorTotal.setNoWrap(true);
-            celdaValorTotal.setBorder(Rectangle.TOP);
-            celdaValorTotal.setBorderColor(colorAcento);
-            celdaValorTotal.setHorizontalAlignment(Element.ALIGN_RIGHT);
-            celdaValorTotal.setPadding(8);
-
-            totalBox.addCell(celdaLabelTotal);
-            totalBox.addCell(celdaValorTotal);
-
-            documento.add(totalBox);
-
-            Paragraph pie = new Paragraph("Gracias por su compra", subtituloFont);
-            pie.setAlignment(Element.ALIGN_CENTER);
-            pie.setSpacingBefore(30);
-            documento.add(pie);
-
-            documento.close();
-
+            Utilidades.ComprobanteVentaPdf.guardar(archivo.toPath(),
+                    documento -> escribirComprobante(documento, venta, condicionIva, esProforma, negocio));
             JOptionPane.showMessageDialog(this, "Comprobante PDF generado correctamente.");
-
+            return true;
         } catch (Exception e) {
-
             JOptionPane.showMessageDialog(this,
-                    "Error al generar PDF:\n" + e.getMessage());
-
-            e.printStackTrace();
+                    (esProforma ? "No se pudo generar el PDF de la proforma. Se conservó el carrito."
+                            : "La venta quedó registrada. No se pudo generar su PDF.") + "\n" + e.getMessage());
+            logger.log(java.util.logging.Level.WARNING, "No se pudo publicar el comprobante.", e);
+            return false;
         }
+    }
+
+    private void escribirComprobante(Document documento, Venta venta, String condicionIva, boolean esProforma,
+            MNegocio negocio) throws Exception {
+        BaseColor colorPrimario = new BaseColor(30, 41, 59);    // Azul oscuro (slate)
+        BaseColor colorAcento = new BaseColor(37, 99, 235);   // Azul vivo
+        BaseColor colorGrisClaro = new BaseColor(241, 245, 249); // Gris muy claro (fondo filas)
+        BaseColor colorGrisTexto = new BaseColor(100, 116, 139); // Gris para texto secundario
+        BaseColor colorBlanco = BaseColor.WHITE;
+
+        com.itextpdf.text.Font tituloFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22, colorPrimario);
+        com.itextpdf.text.Font subtituloFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, colorGrisTexto);
+        com.itextpdf.text.Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 10, colorPrimario);
+        com.itextpdf.text.Font normalGrisFont = FontFactory.getFont(FontFactory.HELVETICA, 10, colorGrisTexto);
+        com.itextpdf.text.Font headerTablaFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, colorBlanco);
+        com.itextpdf.text.Font celdaTablaFont = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, colorPrimario);
+        com.itextpdf.text.Font totalLabelFont = FontFactory.getFont(FontFactory.HELVETICA, 11, colorGrisTexto);
+        com.itextpdf.text.Font totalValueFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18, colorAcento);
+
+        PdfPTable encabezado = new PdfPTable(2);
+        encabezado.setWidthPercentage(100);
+        encabezado.setWidths(new float[]{1.2f, 1f});
+
+        Image logo = Image.getInstance(getClass().getResource("/img/logo-empresa.jpg"));
+        logo.scaleToFit(160, 70);
+
+        PdfPCell celdaLogo = new PdfPCell(logo, false);
+        celdaLogo.setBorder(Rectangle.NO_BORDER);
+        celdaLogo.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        encabezado.addCell(celdaLogo);
+
+        PdfPCell celdaDatos = new PdfPCell();
+        celdaDatos.setBorder(Rectangle.NO_BORDER);
+        celdaDatos.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        celdaDatos.setHorizontalAlignment(Element.ALIGN_RIGHT);
+
+        Paragraph direccion = new Paragraph(negocio.getProvinciaNegocio() + " - " + negocio.getDomicilioNegocio(), subtituloFont);
+        direccion.setAlignment(Element.ALIGN_RIGHT);
+        Paragraph telefono = new Paragraph("Tel: " + negocio.getTelefonoNegocio(), subtituloFont);
+        telefono.setAlignment(Element.ALIGN_RIGHT);
+
+        celdaDatos.addElement(direccion);
+        celdaDatos.addElement(telefono);
+        encabezado.addCell(celdaDatos);
+        documento.add(new Paragraph(" ", normalFont));
+
+        if (esProforma) {
+            com.itextpdf.text.Font proformaFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, BaseColor.RED);
+            Paragraph proforma = new Paragraph("PROFORMA - VÁLIDO HASTA 7 DÍAS DEPUES DE LA EMISIÓN", proformaFont);
+            proforma.setAlignment(Element.ALIGN_CENTER);
+            proforma.setSpacingAfter(12);
+            documento.add(proforma);
+        }
+
+        documento.add(encabezado);
+
+        LineSeparator linea = new LineSeparator();
+        linea.setLineColor(colorPrimario);
+        linea.setLineWidth(1.5f);
+        documento.add(new Chunk(linea));
+
+        documento.add(new Paragraph(" ", normalFont));
+
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm");
+        NumberFormat nf = NumberFormat.getNumberInstance(new Locale("es", "AR"));
+        nf.setMinimumFractionDigits(2);
+        nf.setMaximumFractionDigits(2);
+
+        PdfPTable datos = new PdfPTable(2);
+        datos.setWidthPercentage(100);
+        datos.setWidths(new float[]{1f, 1f});
+        datos.setSpacingAfter(15);
+
+        agregarDato(datos, "Fecha", sdf.format(venta.getFecha()), subtituloFont, normalFont);
+        agregarDato(datos, "Cliente", clienteVenta.getRazonSocial(), subtituloFont, normalFont);
+        agregarDato(datos, "Vendedor", usuarioLogueado.getUsuario(), subtituloFont, normalFont);
+        agregarDato(datos, "CUIT", clienteVenta.getCuit(), subtituloFont, normalFont);
+        agregarDato(datos, "Factura a emitir", String.valueOf(venta.getTipoComprobante()), subtituloFont, normalFont);
+        agregarDato(datos, "Dirección", clienteVenta.getDomicilio(), subtituloFont, normalFont);
+        datos.completeRow();
+        documento.add(datos);
+
+        PdfPTable tabla = new PdfPTable(5);
+        tabla.setWidthPercentage(100);
+        tabla.setWidths(new float[]{1.2f, 3f, 1f, 1.2f, 1.3f});
+        tabla.setSpacingBefore(5);
+
+        String[] encabezados = {"Código", "Descripción", "Cant.", "Precio", "Importe"};
+        for (String texto : encabezados) {
+            PdfPCell celda = new PdfPCell(new Phrase(texto, headerTablaFont));
+            celda.setBackgroundColor(colorPrimario);
+            celda.setPadding(8);
+            celda.setBorder(Rectangle.NO_BORDER);
+            celda.setHorizontalAlignment(Element.ALIGN_CENTER);
+            tabla.addCell(celda);
+        }
+
+        NProducto np = new NProducto();
+        double iva105 = 0;
+        double iva21 = 0;
+        double iva27 = 0;
+        boolean filaClara = true;
+
+        for (DetalleVenta dv : ListaVentas) {
+
+            Producto p = np.select(dv.getIdProducto());
+            BaseColor fondoFila = filaClara ? colorGrisClaro : colorBlanco;
+
+            agregarCeldaFila(tabla, String.valueOf(p.getCodigo()), celdaTablaFont, fondoFila, Element.ALIGN_CENTER);
+            agregarCeldaFila(tabla, p.getDescripcion(), celdaTablaFont, fondoFila, Element.ALIGN_LEFT);
+            agregarCeldaFila(tabla, String.valueOf(dv.getCantidad()), celdaTablaFont, fondoFila, Element.ALIGN_CENTER);
+            agregarCeldaFila(tabla, "$" + nf.format(dv.getPrecioUnitario()), celdaTablaFont, fondoFila, Element.ALIGN_RIGHT);
+            agregarCeldaFila(tabla, "$" + nf.format(dv.getImporte()), celdaTablaFont, fondoFila, Element.ALIGN_RIGHT);
+
+            filaClara = !filaClara;
+
+            double base = dv.getImporte();
+            float porcentaje = p.getIdIVA().getPorcentaje();
+            double importeIVA = base * porcentaje / 100;
+
+            if (porcentaje == 10.5f) {
+                iva105 += importeIVA;
+            } else if (porcentaje == 21f) {
+                iva21 += importeIVA;
+            } else if (porcentaje == 27f) {
+                iva27 += importeIVA;
+            }
+        }
+
+        documento.add(tabla);
+        documento.add(new Paragraph(" ", normalFont));
+
+        PdfPTable resumen = new PdfPTable(2);
+        resumen.setWidthPercentage(55);
+        resumen.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        resumen.setWidths(new float[]{1.4f, 1f});
+        resumen.setSpacingBefore(5);
+
+        boolean esExento = "Exento".equals(condicionIva);
+        boolean esResponsableInscripto = "Responsable Inscripto".equals(condicionIva);
+
+        agregarResumenFila(resumen, "Método de Pago:", String.valueOf(cbMpVentas.getSelectedItem()), totalLabelFont, normalFont);
+        agregarResumenFila(resumen, "Cuotas:", String.valueOf(venta.getCuotas()), totalLabelFont, normalFont);
+        agregarResumenFila(resumen, "Interés:", "$" + nf.format(venta.getInteres()), totalLabelFont, normalFont);
+        agregarResumenFila(resumen, "Descuento:", "$" + nf.format(descuentoTotal), totalLabelFont, normalFont);
+
+        if (esResponsableInscripto) {
+            agregarResumenFila(resumen, "IVA 10.5%:", "$" + nf.format(iva105), totalLabelFont, normalGrisFont);
+            agregarResumenFila(resumen, "IVA 21%:", "$" + nf.format(iva21), totalLabelFont, normalGrisFont);
+            agregarResumenFila(resumen, "IVA 27%:", "$" + nf.format(iva27), totalLabelFont, normalGrisFont);
+        } else if (!esExento) {
+            agregarResumenFila(resumen, "IVA:", "Incluido", totalLabelFont, normalGrisFont);
+        } else if (esExento) {
+            agregarResumenFila(resumen, "IVA:", "No incluye (Excento)", totalLabelFont, normalGrisFont);
+        }
+
+        documento.add(resumen);
+
+        // Línea antes del total final
+        LineSeparator lineaTotal = new LineSeparator();
+        lineaTotal.setLineColor(colorGrisTexto);
+        lineaTotal.setLineWidth(0.5f);
+        Paragraph parLinea = new Paragraph(" ");
+        parLinea.setSpacingBefore(8);
+        documento.add(parLinea);
+
+        PdfPTable totalBox = new PdfPTable(2);
+        totalBox.setWidthPercentage(55);
+        totalBox.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        totalBox.setWidths(new float[]{1f, 1.3f});
+
+        PdfPCell celdaLabelTotal = new PdfPCell(new Phrase("TOTAL", totalLabelFont));
+        celdaLabelTotal.setBorder(Rectangle.TOP);
+        celdaLabelTotal.setBorderColor(colorAcento);
+        celdaLabelTotal.setPadding(8);
+        celdaLabelTotal.setVerticalAlignment(Element.ALIGN_MIDDLE);
+
+        PdfPCell celdaValorTotal = new PdfPCell(new Phrase("$" + nf.format(venta.getTotal()), totalValueFont));
+        celdaValorTotal.setNoWrap(true);
+        celdaValorTotal.setBorder(Rectangle.TOP);
+        celdaValorTotal.setBorderColor(colorAcento);
+        celdaValorTotal.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        celdaValorTotal.setPadding(8);
+
+        totalBox.addCell(celdaLabelTotal);
+        totalBox.addCell(celdaValorTotal);
+
+        documento.add(totalBox);
+
+        Paragraph pie = new Paragraph("Gracias por su compra", subtituloFont);
+        pie.setAlignment(Element.ALIGN_CENTER);
+        pie.setSpacingBefore(30);
+        documento.add(pie);
+
     }
 
 //==========================
@@ -5429,6 +6328,28 @@ public class PPanelAMP extends javax.swing.JFrame {
         factB.setEnabled(true);
     }
 
+    private void reiniciarFormularioVenta() {
+        ListaVentas.clear();
+        ventaPendienteDeVerificacion = false;
+        clienteVenta = null;
+        limpiarMP();
+        cbMpVentas.setSelectedIndex(-1);
+        cbCondIvaMp.setSelectedIndex(-1);
+        esCuota = false;
+        txtCuotas.setEnabled(false);
+        totalVenta = 0;
+        subtotalVenta = 0;
+        descuentoTotal = 0;
+        ivaCalculado = 0;
+        interesCalculado = 0;
+        String cero = formatoPesos(0);
+        DescuentoV.setText(cero);
+        IvaV.setText(cero);
+        TotalV.setText(cero);
+        cargarTablaVenta();
+        rehacerBuscarProductoV();
+    }
+
     private void noSeleccionFactura() {
         labelFact.setText("X");
         lblFact.setText("X");
@@ -5479,6 +6400,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_BuscarCliMPActionPerformed
 
     private void BuscarClienteV() {
+        clienteVenta = null;
+        txtNombreCliente.setText("");
+        txtDomCliente.setText("");
         try {
             String cuit = txtCuitCliente.getText().trim();
             NCliente negocio = new NCliente();
@@ -5544,49 +6468,21 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_cbMpVentasActionPerformed
 
     private void AgregarCliMPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_AgregarCliMPActionPerformed
-        String cuit = txtCuitCliente.getText().trim();
-        if (!cuit.matches("\\d{11}")) {
-            javax.swing.JOptionPane.showMessageDialog(this, "El CUIT debe tener 11 dígitos numéricos");
-        } else {
-            try {
-                if (!txtNombreCliente.getText().trim().isEmpty()
-                        && !txtCuitCliente.getText().trim().isEmpty()
-                        && !txtDomCliente.getText().trim().isEmpty()) {
-                    String razonSocial = txtNombreCliente.getText();
-                    String telefono = "";
-                    Date fchaIngreso = new Date();
-                    String domicilio = txtDomCliente.getText();
-                    String mail = "";
-                    String tipoCliente = "Cliente";
-                    String estado = "Activo";
-                    String tipoPersona = "";
-                    CondIVA cond = (CondIVA) cbCondIvaMp.getSelectedItem();
-                    int idCondIva = cond.getIdCondIva();
-
-                    Cliente cliente = new Cliente(
-                            razonSocial,
-                            telefono,
-                            cuit,
-                            fchaIngreso,
-                            domicilio,
-                            mail,
-                            tipoCliente,
-                            estado,
-                            tipoPersona,
-                            idCondIva
-                    );
-
-                    NCliente nuevaCuenta = new NCliente();
-                    nuevaCuenta.create(cliente);
-                    javax.swing.JOptionPane.showMessageDialog(this, "Registrado con éxito!");
-                    BuscarClienteV();
-
-                }
-            } catch (Exception e) {
-                javax.swing.JOptionPane.showMessageDialog(this, "Todos los campos son obligatorios.");
-            }
+        Cliente cliente;
+        try {
+            cliente = new NCliente().crearDesdeVenta(txtCuitCliente.getText(), txtNombreCliente.getText(),
+                    txtDomCliente.getText(), (CondIVA) cbCondIvaMp.getSelectedItem());
+        } catch (IllegalArgumentException | Datos.DCliente.CuitDuplicado ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Alta de cliente", JOptionPane.WARNING_MESSAGE);
+            return;
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo registrar el cliente. Intente nuevamente.",
+                    "Alta de cliente", JOptionPane.ERROR_MESSAGE);
+            return;
         }
-
+        txtCuitCliente.setText(cliente.getCuit());
+        JOptionPane.showMessageDialog(this, "Cliente registrado correctamente.");
+        BuscarClienteV();
     }//GEN-LAST:event_AgregarCliMPActionPerformed
 
     private void cancelarMP1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cancelarMP1ActionPerformed
@@ -5649,8 +6545,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
             String cuit = tablaListaCC.getValueAt(fila, 2).toString();
 
-            DCliente dCliente = new DCliente();
-            Cliente cliente = dCliente.select(cuit);
+            Cliente cliente = new NCliente().select(cuit);
 
             if (cliente != null) {
                 this.actual = cliente;
@@ -6014,7 +6909,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 // queda el PDF sin número de pago
             }
         }
-        File archivo = guardarResumenPago(pdf, pccCliente.cliente.getRazonSocial(), fechaPago);
+        File archivo = guardarResumenPago(pdf, pccCliente.cliente.getRazonSocial(), fechaPago, idPago);
         if (archivo != null) {
             try {
                 if (java.awt.Desktop.isDesktopSupported()) {
@@ -6024,16 +6919,19 @@ public class PPanelAMP extends javax.swing.JFrame {
             }
             JOptionPane.showMessageDialog(this, "Pago registrado correctamente.\nResumen guardado en:\n"
                     + archivo.getAbsolutePath(), "Pago registrado", JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this, "El pago #" + idPago
+                    + " se registr\u00f3. El resumen no se guard\u00f3.",
+                    "Resumen del pago", JOptionPane.WARNING_MESSAGE);
         }
         limpiarPagos();
     }
 
     /**
-     * Guarda el resumen en Documentos\AMPADMIN\Pagos. Si no se puede, pide otra
-     * ubicación hasta que se guarde (el resumen es obligatorio).
+     * Publica el resumen de un cobro ya confirmado.
      */
-    private File guardarResumenPago(byte[] pdf, String razonSocial, Date fecha) {
-        String nombre = "Pago_" + (razonSocial == null ? "cliente" : razonSocial.replaceAll("[^A-Za-z0-9áéíóúÁÉÍÓÚñÑ]+", "_"))
+    private File guardarResumenPago(byte[] pdf, String razonSocial, Date fecha, int idPago) {
+        String nombre = "Pago_" + idPago + "_" + (razonSocial == null ? "cliente" : razonSocial.replaceAll("[^A-Za-z0-9áéíóúÁÉÍÓÚñÑ]+", "_"))
                 + "_" + new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss").format(fecha) + ".pdf";
         File documentos = new File(System.getProperty("user.home"), "Documents");
         File carpeta = new File(documentos.isDirectory() ? documentos : new File(System.getProperty("user.home")),
@@ -6044,7 +6942,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 if (destino.getParentFile() != null) {
                     destino.getParentFile().mkdirs();
                 }
-                java.nio.file.Files.write(destino.toPath(), pdf);
+                Utilidades.ComprobanteVentaPdf.publicar(destino.toPath(), pdf);
                 return destino;
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "El pago se registró, pero no se pudo guardar el resumen en:\n"
@@ -6055,11 +6953,12 @@ public class PPanelAMP extends javax.swing.JFrame {
             fc.setDialogTitle("Guardar resumen del pago");
             fc.setSelectedFile(new File(nombre));
             fc.setFileFilter(new FileNameExtensionFilter("PDF", "pdf"));
-            if (fc.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-                destino = fc.getSelectedFile();
-                if (!destino.getName().toLowerCase().endsWith(".pdf")) {
-                    destino = new File(destino.getParentFile(), destino.getName() + ".pdf");
-                }
+            if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+                return null;
+            }
+            destino = fc.getSelectedFile();
+            if (!destino.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+                destino = new File(destino.getParentFile(), destino.getName() + ".pdf");
             }
         }
     }
@@ -6478,11 +7377,17 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_AgregarVActionPerformed
 
     private void cargarTablaVenta() {
+        tasasIvaVenta.clear();
 
         Locale localeAR = new Locale("es", "AR");
         NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(localeAR);
 
-        DefaultTableModel modelo = new DefaultTableModel();
+        DefaultTableModel modelo = new DefaultTableModel() {
+            @Override
+            public boolean isCellEditable(int fila, int columna) {
+                return false;
+            }
+        };
 
         modelo.addColumn("Código");
         modelo.addColumn("Descripción");
@@ -7288,6 +8193,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 precioFinal = precioOriginal - descuentoUnitario;
                 descuentoTotal += descuentoUnitario * dv.getCantidad();
             }
+            dv.setPrecioUnitario(precioOriginal);
             dv.setDescuento(descuentoUnitario);
             dv.setImporte(precioFinal * dv.getCantidad());
         }
@@ -7298,10 +8204,14 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void calcularIVA() {
         NProducto np = new NProducto();
         float ivaTotal = 0;
+        tasasIvaVenta.clear();
         for (DetalleVenta dv : ListaVentas) {
             Producto p = np.select(dv.getIdProducto());
             float porcentaje = p.getIdIVA().getPorcentaje();
             ivaTotal += dv.getImporte() * porcentaje / 100f;
+            if (Float.isFinite(porcentaje)) {
+                tasasIvaVenta.put(dv, new BigDecimal(Float.toString(porcentaje)));
+            }
         }
         ivaCalculado = ivaTotal;
     }
@@ -7322,6 +8232,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         NumberFormat formato = NumberFormat.getCurrencyInstance(localeAR);
 
         if (condCliente == null) {
+            totalVenta = subtotalVenta;
+            IvaV.setText(formato.format(0));
+            TotalV.setText(formato.format(totalVenta));
             return;
         }
 
@@ -8284,7 +9197,12 @@ public class PPanelAMP extends javax.swing.JFrame {
             return false;
         }
 
-        int porcentaje = Integer.parseInt(texto);
+        int porcentaje;
+        try {
+            porcentaje = Integer.parseInt(texto);
+        } catch (NumberFormatException ex) {
+            porcentaje = 0;
+        }
 
         // 2. Validar rango permitido (entre 1% y 100%)
         if (porcentaje <= 0 || porcentaje > 100) {
@@ -8326,12 +9244,16 @@ public class PPanelAMP extends javax.swing.JFrame {
         oferta.setFechaInicio(FechaInicioOferta.getDate());
         oferta.setFechaFin(FechaFinOferta.getDate());
 
-        // Control de vigencia según la fecha actual
-        java.util.Date hoy = new java.util.Date();
-        boolean esVigente = !oferta.getFechaInicio().after(hoy) && !oferta.getFechaFin().before(hoy);
-        oferta.setEstado(esVigente);
+        oferta.setEstado(NOferta.vigenteEnFecha(oferta, java.time.LocalDate.now()));
 
-        if (nOferta.guardarOferta(oferta)) {
+        boolean guardada;
+        try {
+            guardada = nOferta.guardarOferta(oferta);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Oferta", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (guardada) {
             JOptionPane.showMessageDialog(this, "Oferta guardada correctamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
             tblOferta.setModel(nOferta.cargarTablaOfertas());
 
@@ -8748,8 +9670,55 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnImprimirInformeCaja.addActionListener(evt -> imprimirInformeVentasDia());
     }
 
-    private DefaultTableModel modeloInformeVentasDia() {
-        return new DefaultTableModel(new String[]{"M\u00e9todo de pago", "Operaciones", "Total"}, 0) {
+    /**
+     * Filas de totales del detalle de Cierre: se muestran resaltadas.
+     */
+    private static final java.util.Set<String> FILAS_TOTALES_CIERRE
+            = java.util.Set.of("Total cobros", "Ingresos manuales", "Egresos de Caja");
+
+    private void configurarCierreCaja() {
+        tablaMetodosPagoInformeCaja.setModel(modeloCierreCaja());
+        estiloTablaCierre();
+        btnImprimirInformeCaja.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnImprimirInformeCaja.setFocusPainted(false);
+        btnImprimirInformeCaja.setEnabled(false);
+        atenuarDeshabilitados(btnImprimirInformeCaja);
+        btnImprimirInformeCaja.addActionListener(evt -> imprimirCierreCaja());
+    }
+
+    /**
+     * Tabla del detalle: concepto a la izquierda, números centrados y los
+     * totales en negrita.
+     */
+    private void estiloTablaCierre() {
+        javax.swing.table.DefaultTableCellRenderer renderer = new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(javax.swing.JTable tabla, Object valor, boolean sel,
+                    boolean foco, int fila, int columna) {
+                super.getTableCellRendererComponent(tabla, valor, sel, foco, fila, columna);
+                boolean total = FILAS_TOTALES_CIERRE.contains(String.valueOf(tabla.getValueAt(fila, 0)));
+                setHorizontalAlignment(columna == 0 ? javax.swing.SwingConstants.LEFT : javax.swing.SwingConstants.CENTER);
+                setBorder(javax.swing.BorderFactory.createEmptyBorder(0, columna == 0 ? 12 : 0, 0, 0));
+                setFont(tabla.getFont().deriveFont(total ? Font.BOLD : Font.PLAIN));
+                if (!sel) {
+                    setBackground(total ? new Color(226, 247, 249) : Color.WHITE);
+                    setForeground(new Color(51, 51, 51));
+                }
+                return this;
+            }
+        };
+        tablaMetodosPagoInformeCaja.setDefaultRenderer(Object.class, renderer);
+        tablaMetodosPagoInformeCaja.setRowHeight(28);
+        tablaMetodosPagoInformeCaja.setFillsViewportHeight(true);
+        tablaMetodosPagoInformeCaja.setBackground(Color.WHITE);
+        tablaMetodosPagoInformeCaja.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tablaMetodosPagoInformeCaja.getTableHeader().setReorderingAllowed(false);
+        tablaMetodosPagoInformeCaja.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        scrollMetodosPagoInformeCaja.getViewport().setBackground(Color.WHITE);
+    }
+
+    private DefaultTableModel modeloCierreCaja() {
+        return new DefaultTableModel(new String[]{"Concepto / método", "Operaciones", "Importe"}, 0) {
             @Override
             public boolean isCellEditable(int fila, int columna) {
                 return false;
@@ -8757,361 +9726,664 @@ public class PPanelAMP extends javax.swing.JFrame {
         };
     }
 
-    private void mostrarInformeVentasDia() {
-        panelCobrosCaja.setVisible(false);
-        panelMovimientoCaja.setVisible(false);
-        panelHistorialCaja.setVisible(false);
-        panelInformeVentasCaja.setVisible(true);
-        panelContenidoInicioCaja.revalidate();
-        panelContenidoInicioCaja.repaint();
-        if (informeVentasDiaOcupado) {
+    private void agregarFilaCierre(DefaultTableModel modelo, NumberFormat moneda,
+            String concepto, NCierreCaja.Importe importe) {
+        modelo.addRow(new Object[]{concepto, importe.operaciones(), moneda.format(importe.total())});
+    }
+
+    /**
+     * Vuelve el resumen a cero mientras se consulta (o si la consulta falla).
+     */
+    private void limpiarResumenCierre(String neto) {
+        lblFechaCierreCaja.setText("-");
+        lblCobrosCierreCaja.setText("-");
+        lblIngresosCierreCaja.setText("-");
+        lblEgresosCierreCaja.setText("-");
+        lblTotalVentasTituloCaja.setText("Neto de Caja");
+        lblTotalVentasInformeCaja.setText(neto);
+        lblTotalVentasInformeCaja.setToolTipText(null);
+    }
+
+    private void mostrarCierreCaja() {
+        mostrarVistaCaja("cierre");
+        if (cierreCajaOcupado) {
             return;
         }
-        final java.time.LocalDate fecha = java.time.LocalDate.now();
-        informeVentasDiaOcupado = true;
-        informeVentasDiaActual = null;
+        cierreCajaOcupado = true;
+        cierreCajaActual = null;
         btnImprimirInformeCaja.setEnabled(false);
-        lblTotalVentasInformeCaja.setText("Consultando...");
-        tablaMetodosPagoInformeCaja.setModel(modeloInformeVentasDia());
-        new SwingWorker<InformeVentasDia, Void>() {
+        limpiarResumenCierre("Consultando...");
+        lblEstadoCierreCaja.setForeground(new Color(51, 51, 51));
+        lblEstadoCierreCaja.setText("Consultando los cobros y movimientos del día...");
+        tablaMetodosPagoInformeCaja.setModel(modeloCierreCaja());
+        new SwingWorker<Cierre, Void>() {
             @Override
-            protected InformeVentasDia doInBackground() throws Exception {
-                return new NInformeVentasDia().consultar(fecha);
+            protected Cierre doInBackground() throws Exception {
+                return new NCierreCaja().consultarHoy();
             }
 
             @Override
             protected void done() {
                 try {
-                    InformeVentasDia informe = get();
-                    DefaultTableModel modelo = modeloInformeVentasDia();
+                    Cierre cierre = get();
+                    DefaultTableModel modelo = modeloCierreCaja();
                     NumberFormat moneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
-                    for (InformeVentasDia.ResumenMetodo metodo : informe.getMetodos()) {
-                        modelo.addRow(new Object[]{metodo.getDescripcion(), metodo.getOperaciones(),
-                            moneda.format(metodo.getTotal())});
+                    for (NCierreCaja.Metodo metodo : cierre.metodos()) {
+                        agregarFilaCierre(modelo, moneda, metodo.nombre(), metodo.importe());
+                    }
+                    agregarFilaCierre(modelo, moneda, "Total cobros", cierre.cobros());
+                    agregarFilaCierre(modelo, moneda, "Ingresos manuales", cierre.ingresosManuales());
+                    agregarFilaCierre(modelo, moneda, "Egresos de Caja", cierre.egresosManuales());
+                    if (cierre.omitidos() > 0) {
+                        modelo.addRow(new Object[]{"Registros sin importe o tipo válido", cierre.omitidos(), null});
                     }
                     tablaMetodosPagoInformeCaja.setModel(modelo);
-                    lblTotalVentasInformeCaja.setText(moneda.format(informe.getTotal()));
-                    lblTituloInformeVentasCaja.setToolTipText("Fecha del informe: "
-                            + fecha.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-                    informeVentasDiaActual = informe;
-                    btnImprimirInformeCaja.setEnabled(true);
+                    tablaMetodosPagoInformeCaja.getColumnModel().getColumn(0).setPreferredWidth(420);
+                    tablaMetodosPagoInformeCaja.getColumnModel().getColumn(1).setPreferredWidth(160);
+                    tablaMetodosPagoInformeCaja.getColumnModel().getColumn(2).setPreferredWidth(300);
+
+                    lblFechaCierreCaja.setText(cierre.fecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+                    lblCobrosCierreCaja.setText(moneda.format(cierre.cobros().total()));
+                    lblIngresosCierreCaja.setText(moneda.format(cierre.ingresosManuales().total()));
+                    lblEgresosCierreCaja.setText(moneda.format(cierre.egresosManuales().total()));
+                    lblTotalVentasInformeCaja.setText(moneda.format(cierre.neto()));
+                    lblTotalVentasInformeCaja.setToolTipText("Cobros + ingresos manuales - egresos de Caja");
+                    int operaciones = cierre.cobros().operaciones() + cierre.ingresosManuales().operaciones()
+                            + cierre.egresosManuales().operaciones();
+                    if (cierre.omitidos() > 0) {
+                        lblTotalVentasTituloCaja.setText("Neto parcial de Caja");
+                        lblEstadoCierreCaja.setForeground(new Color(185, 54, 54));
+                        lblEstadoCierreCaja.setText("Hay " + cierre.omitidos()
+                                + " registro(s) sin importe o tipo válido: el neto es parcial.");
+                    } else if (operaciones == 0) {
+                        lblEstadoCierreCaja.setText("Todavía no hay cobros ni movimientos registrados hoy.");
+                    } else {
+                        lblEstadoCierreCaja.setText(operaciones + (operaciones == 1 ? " operación registrada" : " operaciones registradas")
+                                + " hoy. Actualizado a las " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm")) + ".");
+                    }
+                    cierreCajaActual = cierre;
+                    btnImprimirInformeCaja.setEnabled(!cierreCajaImprimiendo);
                 } catch (Exception ex) {
-                    lblTotalVentasInformeCaja.setText("No disponible");
-                    logger.log(java.util.logging.Level.SEVERE, "Error al consultar el informe del dia", ex);
-                    JOptionPane.showMessageDialog(PPanelAMP.this,
-                            "No se pudo cargar el informe del dia. Vuelva a abrir Informes para reintentar.",
-                            "Informe de ventas", JOptionPane.ERROR_MESSAGE);
+                    limpiarResumenCierre("No disponible");
+                    lblEstadoCierreCaja.setForeground(new Color(185, 54, 54));
+                    lblEstadoCierreCaja.setText("No se pudo cargar el cierre. Volvé a tocar Cierre para reintentar.");
+                    logger.log(java.util.logging.Level.SEVERE, "Error al consultar el cierre de Caja", ex);
+                    if (panelInformeVentasCaja.isShowing()) {
+                        JOptionPane.showMessageDialog(PPanelAMP.this,
+                                "No se pudo cargar el cierre. Vuelva a abrir Cierre para reintentar.",
+                                "Cierre de Caja", JOptionPane.ERROR_MESSAGE);
+                    }
                 } finally {
-                    informeVentasDiaOcupado = false;
+                    cierreCajaOcupado = false;
                 }
             }
         }.execute();
     }
 
-    private void imprimirInformeVentasDia() {
-        if (informeVentasDiaActual == null || informeVentasDiaOcupado) {
-            JOptionPane.showMessageDialog(this, "Primero cargue el informe del dia.",
-                    "Informe de ventas", JOptionPane.INFORMATION_MESSAGE);
+    private void imprimirCierreCaja() {
+        if (cierreCajaActual == null || cierreCajaOcupado || cierreCajaImprimiendo) {
             return;
         }
-        // Copia exacta del resultado mostrado: imprimir nunca vuelve a consultar la BD.
-        final InformeVentasDia informe = informeVentasDiaActual;
-        DefaultTableModel modelo = modeloInformeVentasDia();
-        for (int fila = 0; fila < tablaMetodosPagoInformeCaja.getRowCount(); fila++) {
-            modelo.addRow(new Object[]{tablaMetodosPagoInformeCaja.getValueAt(fila, 0),
-                tablaMetodosPagoInformeCaja.getValueAt(fila, 1), tablaMetodosPagoInformeCaja.getValueAt(fila, 2)});
-        }
-        final javax.swing.JTable tabla = new javax.swing.JTable(modelo);
-        tabla.setSize(700, Math.max(tabla.getRowHeight(), tabla.getRowHeight() * modelo.getRowCount()));
-        tabla.getColumnModel().getColumn(0).setPreferredWidth(350);
-        tabla.getColumnModel().getColumn(1).setPreferredWidth(100);
-        tabla.getColumnModel().getColumn(2).setPreferredWidth(250);
-        tabla.doLayout();
-        final String fecha = informe.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        final String total = lblTotalVentasInformeCaja.getText();
-        try {
-            java.awt.print.PrinterJob trabajo = java.awt.print.PrinterJob.getPrinterJob();
-            trabajo.setJobName("Informe de Ventas del Dia - " + fecha);
-            final java.awt.print.Printable tablaImprimible = tabla.getPrintable(
-                    javax.swing.JTable.PrintMode.FIT_WIDTH, null, new java.text.MessageFormat("Pagina {0}"));
-            trabajo.setPrintable((graphics, formato, pagina) -> {
-                // Reservar espacio para titulo, fecha y total en todas las paginas.
-                java.awt.print.PageFormat formatoTabla = (java.awt.print.PageFormat) formato.clone();
-                java.awt.print.Paper papel = formatoTabla.getPaper();
-                if (formato.getImageableHeight() <= 100) {
-                    throw new java.awt.print.PrinterException("El papel no tiene espacio suficiente para el informe.");
-                }
-                papel.setImageableArea(formato.getImageableX(), formato.getImageableY() + 70,
-                        formato.getImageableWidth(), formato.getImageableHeight() - 70);
-                formatoTabla.setPaper(papel);
-                java.awt.Graphics2D contenido = (java.awt.Graphics2D) graphics.create();
-                int resultado;
-                try {
-                    resultado = tablaImprimible.print(contenido, formatoTabla, pagina);
-                } finally {
-                    contenido.dispose();
-                }
-                // Incluso sin ventas se emite una pagina con fecha, total cero y columnas.
-                if (resultado == java.awt.print.Printable.NO_SUCH_PAGE
-                        && !(pagina == 0 && informe.getMetodos().isEmpty())) {
-                    return resultado;
-                }
-                java.awt.Graphics2D encabezado = (java.awt.Graphics2D) graphics.create();
-                try {
-                    encabezado.translate(formato.getImageableX(), formato.getImageableY());
-                    encabezado.setColor(Color.BLACK);
-                    encabezado.setFont(new Font("SansSerif", Font.BOLD, 14));
-                    encabezado.drawString("Informe de Ventas del D\u00eda", 0, 18);
-                    encabezado.setFont(new Font("SansSerif", Font.PLAIN, 11));
-                    encabezado.drawString("Fecha: " + fecha, 0, 36);
-                    encabezado.drawString("Total de ventas: " + total, 0, 53);
-                    if (resultado == java.awt.print.Printable.NO_SUCH_PAGE) {
-                        encabezado.drawString("Metodo de pago                 Operaciones                 Total", 0, 88);
-                    }
-                } finally {
-                    encabezado.dispose();
-                }
-                return java.awt.print.Printable.PAGE_EXISTS;
-            });
-            if (!trabajo.printDialog()) {
-                JOptionPane.showMessageDialog(this, "Impresion cancelada.",
-                        "Informe de ventas", JOptionPane.INFORMATION_MESSAGE);
-                return;
-            }
-            trabajo.print();
-            JOptionPane.showMessageDialog(this, "Informe enviado correctamente a la impresora.",
-                    "Informe de ventas", JOptionPane.INFORMATION_MESSAGE);
-        } catch (java.awt.print.PrinterAbortException ex) {
-            JOptionPane.showMessageDialog(this, "Impresion cancelada.",
-                    "Informe de ventas", JOptionPane.INFORMATION_MESSAGE);
-        } catch (java.awt.print.PrinterException | SecurityException ex) {
-            logger.log(java.util.logging.Level.SEVERE, "Error al imprimir el informe del dia", ex);
-            JOptionPane.showMessageDialog(this, "No se pudo imprimir el informe. Verifique la impresora e intente nuevamente.",
-                    "Informe de ventas", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
-    private void configurarHistorialCaja() {
-        cbTipoHistorialCaja.setModel(new DefaultComboBoxModel<>(new String[]{"Todos", "Venta", "Ingreso", "Egreso"}));
-        cbMetodoHistorialCaja.setModel(new DefaultComboBoxModel<>(new String[]{"Todos"}));
-        cbEstadoHistorialCaja.setModel(new DefaultComboBoxModel<>(new String[]{"Todos"}));
-        txtFechaDesdeHistorialCaja.setToolTipText("dd/MM/yyyy");
-        txtFechaHastaHistorialCaja.setToolTipText("dd/MM/yyyy");
-        tablaHistorialCaja.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        btnCajaHistorial.addActionListener(evt -> mostrarHistorialCaja());
-        btnBuscarHistorialCaja.addActionListener(evt -> buscarHistorialCaja());
-        btnLimpiarHistorialCaja.addActionListener(evt -> limpiarHistorialCaja());
-        btnVerDetalleHistorialCaja.addActionListener(evt -> verDetalleHistorialCaja());
-        actualizarTablaHistorialCaja(new ArrayList<>());
-    }
-
-    private void mostrarHistorialCaja() {
-        panelCobrosCaja.setVisible(false);
-        panelMovimientoCaja.setVisible(false);
-        panelInformeVentasCaja.setVisible(false);
-        panelHistorialCaja.setVisible(true);
-        panelContenidoInicioCaja.revalidate();
-        panelContenidoInicioCaja.repaint();
-        if (historialCajaOcupado) {
+        Cierre cierre = cierreCajaActual;
+        String responsable = usuarioLogueado.getUsuario();
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Guardar cierre de Caja");
+        selector.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Documento PDF", "pdf"));
+        selector.setSelectedFile(new java.io.File("Cierre_Caja_" + cierre.fecha() + ".pdf"));
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        ocuparHistorialCaja(true);
-        new SwingWorker<Void, Void>() {
-            private List<MetodoPago> metodos;
-            private List<String> estados;
-
+        java.io.File elegido = selector.getSelectedFile();
+        if (!elegido.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            elegido = new java.io.File(elegido.getParentFile(), elegido.getName() + ".pdf");
+        }
+        final java.io.File destino = elegido;
+        final LocalDateTime emision = LocalDateTime.now();
+        cierreCajaImprimiendo = true;
+        btnImprimirInformeCaja.setEnabled(false);
+        new SwingWorker<Boolean, Void>() {
             @Override
-            protected Void doInBackground() throws Exception {
-                metodos = nHistorialCaja.listarMetodos();
-                estados = nHistorialCaja.listarEstados();
-                return null;
+            protected Boolean doInBackground() throws Exception {
+                Utilidades.CierreCajaPdf.guardar(destino.toPath(), cierre, responsable, emision);
+                try {
+                    if (java.awt.Desktop.isDesktopSupported()
+                            && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.OPEN)) {
+                        java.awt.Desktop.getDesktop().open(destino);
+                        return true;
+                    }
+                } catch (java.io.IOException | RuntimeException ex) {
+                    logger.log(java.util.logging.Level.WARNING, "No se pudo abrir el PDF del cierre.", ex);
+                }
+                return false;
             }
 
             @Override
             protected void done() {
+                cierreCajaImprimiendo = false;
+                btnImprimirInformeCaja.setEnabled(cierreCajaActual != null && !cierreCajaOcupado);
                 try {
-                    get();
-                    Integer idAnterior = metodoSeleccionadoHistorialCaja();
-                    Object estadoAnterior = cbEstadoHistorialCaja.getSelectedItem();
-                    metodosHistorialCaja = metodos;
-                    cbMetodoHistorialCaja.removeAllItems();
-                    cbMetodoHistorialCaja.addItem("Todos");
-                    for (MetodoPago metodo : metodos) {
-                        cbMetodoHistorialCaja.addItem(valorHistorialCaja(metodo.getDescripcion())
-                                + " (" + metodo.getIdMetodoPago() + ")");
-                        if (Integer.valueOf(metodo.getIdMetodoPago()).equals(idAnterior)) {
-                            cbMetodoHistorialCaja.setSelectedIndex(cbMetodoHistorialCaja.getItemCount() - 1);
-                        }
+                    if (!get()) {
+                        JOptionPane.showMessageDialog(PPanelAMP.this,
+                                "El PDF se guard\u00f3 en " + destino.getAbsolutePath()
+                                + ", pero no se pudo abrir autom\u00e1ticamente.",
+                                "Cierre de Caja", JOptionPane.INFORMATION_MESSAGE);
                     }
-                    cbEstadoHistorialCaja.removeAllItems();
-                    cbEstadoHistorialCaja.addItem("Todos");
-                    for (String estado : estados) {
-                        cbEstadoHistorialCaja.addItem(estado);
-                        if (estado.equals(estadoAnterior)) {
-                            cbEstadoHistorialCaja.setSelectedItem(estado);
-                        }
-                    }
-                } catch (Exception ex) {
-                    informarErrorHistorialCaja(ex);
-                } finally {
-                    ocuparHistorialCaja(false);
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    logger.log(java.util.logging.Level.WARNING, "No se pudo guardar el PDF del cierre.", ex.getCause());
+                    JOptionPane.showMessageDialog(PPanelAMP.this,
+                            "No se pudo guardar el PDF. Verific\u00e1 el destino y eleg\u00ed un nombre que no exista.",
+                            "Cierre de Caja", JOptionPane.ERROR_MESSAGE);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
                 }
             }
         }.execute();
     }
 
-    private Integer metodoSeleccionadoHistorialCaja() {
-        int indice = cbMetodoHistorialCaja.getSelectedIndex();
-        return indice > 0 ? metodosHistorialCaja.get(indice - 1).getIdMetodoPago() : null;
+    // ======================================================= historial de caja (4 tablas)
+    private record ResultadoHistorial(List<RegistroHistorialCaja> cobros, List<RegistroHistorialCaja> movimientos,
+            List<Datos.DDevolucion.EntradaHistorial> devoluciones, List<Modelos.Transferencia> transferencias) {
+
     }
 
-    private void ocuparHistorialCaja(boolean ocupado) {
-        historialCajaOcupado = ocupado;
-        btnBuscarHistorialCaja.setEnabled(!ocupado);
-        btnLimpiarHistorialCaja.setEnabled(!ocupado);
-        cbTipoHistorialCaja.setEnabled(!ocupado);
-        cbMetodoHistorialCaja.setEnabled(!ocupado);
-        cbEstadoHistorialCaja.setEnabled(!ocupado);
-        txtFechaDesdeHistorialCaja.setEnabled(!ocupado);
-        txtFechaHastaHistorialCaja.setEnabled(!ocupado);
-    }
+    private SwingWorker<ResultadoHistorial, Void> consultaHistorial;
+    private boolean cambiandoFechasHistorial;
+    private boolean devolucionesHistorialAutorizadas;
 
-    private void buscarHistorialCaja() {
-        if (historialCajaOcupado) {
-            return;
+    private void configurarHistorialCaja() {
+        CampoFechaCaja.conservarTexto(txtFechaDesdeHistorialCaja);
+        CampoFechaCaja.conservarTexto(txtFechaHastaHistorialCaja);
+        for (javax.swing.JTable tabla : new javax.swing.JTable[]{tablaCobrosHistorial, tablaMovimientosHistorial,
+            tablaDevolucionesHistorial, tablaTransferenciasHistorial}) {
+            estiloTablaHistorial(tabla);
         }
+        anchosColumnas(tablaCobrosHistorial, 60, 190, 95, 100);
+        anchosColumnas(tablaMovimientosHistorial, 115, 65, 165, 100);
+        anchosColumnas(tablaDevolucionesHistorial, 105, 100, 110, 95, 95);
+        devolucionesHistorialAutorizadas = usuarioLogueado != null && usuarioLogueado.getId() > 0
+                && usuarioLogueado.getIdRol() != null && "Activo".equalsIgnoreCase(usuarioLogueado.getEstado())
+                && ("Cajero".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol())
+                || "Gerente".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol()));
+        if (!devolucionesHistorialAutorizadas
+                && panelDevolucionesHistorial.getBorder() instanceof javax.swing.border.TitledBorder borde) {
+            borde.setTitle("Devoluciones (solo Cajero o Gerente)");
+        }
+        btnCajaHistorial.addActionListener(evt -> mostrarHistorialCaja());
+        // Al cambiar Desde o Hasta se vuelven a cargar las cuatro tablas
+        java.beans.PropertyChangeListener alCambiarFecha = evt -> {
+            if (!cambiandoFechasHistorial) {
+                buscarHistorialCaja(true);
+            }
+        };
+        txtFechaDesdeHistorialCaja.addPropertyChangeListener("date", alCambiarFecha);
+        txtFechaHastaHistorialCaja.addPropertyChangeListener("date", alCambiarFecha);
+        mostrarHistorial(new ResultadoHistorial(List.of(), List.of(), List.of(), List.of()));
+    }
+
+    /**
+     * Tablas de historial: texto centrado, el valor completo al pasar el mouse
+     * y filas cómodas.
+     */
+    private static void estiloTablaHistorial(javax.swing.JTable tabla) {
+        javax.swing.table.DefaultTableCellRenderer centrado = new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(javax.swing.JTable t, Object valor, boolean sel,
+                    boolean foco, int fila, int columna) {
+                super.getTableCellRendererComponent(t, valor, sel, foco, fila, columna);
+                setToolTipText(valor == null ? null : valor.toString());
+                return this;
+            }
+        };
+        centrado.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabla.setDefaultRenderer(Object.class, centrado);
+        tabla.getTableHeader().setReorderingAllowed(false);
+        tabla.setRowHeight(24);
+    }
+
+    // ------------------------------------------------ historial de Movimientos (solo ingresos/egresos manuales)
+    private SwingWorker<List<RegistroHistorialCaja>, Void> consultaMovimientos;
+
+    /**
+     * Ingresos y egresos cargados a mano en Movimientos, del más reciente al
+     * más viejo. No incluye cobros, devoluciones (egresos de una devolución en
+     * dinero) ni transferencias.
+     */
+    private void cargarHistorialMovimientos() {
+        if (consultaMovimientos != null) {
+            consultaMovimientos.cancel(true);
+        }
+        consultaMovimientos = new SwingWorker<>() {
+            @Override
+            protected List<RegistroHistorialCaja> doInBackground() throws SQLException {
+                return nHistorialCaja.buscar(java.time.LocalDate.of(2000, 1, 1), java.time.LocalDate.now(),
+                        "Todos", null, "Todos").stream()
+                        .filter(r -> r.getOrigen() == RegistroHistorialCaja.Origen.MOVIMIENTO
+                        && r.getComprobanteDevolucion() == null
+                        && ("Ingreso".equals(r.getTipo()) || "Egreso".equals(r.getTipo())))
+                        .sorted(java.util.Comparator.comparing(RegistroHistorialCaja::getFecha,
+                                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))
+                                .thenComparing(java.util.Comparator.comparingInt(RegistroHistorialCaja::getIdOrigen).reversed()))
+                        .toList();
+            }
+
+            @Override
+            protected void done() {
+                if (consultaMovimientos != this) {
+                    return;
+                }
+                consultaMovimientos = null;
+                try {
+                    mostrarHistorialMovimientos(get());
+                } catch (java.util.concurrent.CancellationException ex) {
+                    // se lanzó otra consulta
+                } catch (Exception ex) {
+                    logger.log(java.util.logging.Level.WARNING, "Error al consultar los movimientos de caja.", ex);
+                    JOptionPane.showMessageDialog(PPanelAMP.this, "No se pudo consultar el historial de movimientos.",
+                            "Movimientos de caja", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        };
+        consultaMovimientos.execute();
+    }
+
+    private void mostrarHistorialMovimientos(List<RegistroHistorialCaja> movimientos) {
+        DefaultTableModel modelo = (DefaultTableModel) tablaHistMovM.getModel();
+        modelo.setRowCount(0);
+        for (RegistroHistorialCaja m : movimientos) {
+            modelo.addRow(new Object[]{fechaHoraHistorial(m.getFecha(), false), m.getTipo(),
+                valorHistorialCaja(m.getMotivo()), monedaHistorial(m.getMonto())});
+        }
+    }
+
+    private static void anchosColumnas(javax.swing.JTable tabla, int... anchos) {
+        for (int i = 0; i < anchos.length && i < tabla.getColumnCount(); i++) {
+            tabla.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+        }
+    }
+
+    /**
+     * Abre Historial con las cuatro tablas del día de hoy.
+     */
+    private void mostrarHistorialCaja() {
+        mostrarVistaCaja("historial");
+        java.util.Date hoy = java.sql.Date.valueOf(java.time.LocalDate.now());
+        cambiandoFechasHistorial = true;
+        try {
+            txtFechaDesdeHistorialCaja.setDate(hoy);
+            txtFechaHastaHistorialCaja.setDate(hoy);
+        } finally {
+            cambiandoFechasHistorial = false;
+        }
+        buscarHistorialCaja(false);
+    }
+
+    private void buscarHistorialCaja(boolean avisar) {
         final java.time.LocalDate desde;
         final java.time.LocalDate hasta;
         try {
-            desde = nHistorialCaja.interpretarFecha(txtFechaDesdeHistorialCaja.getText());
-            hasta = nHistorialCaja.interpretarFecha(txtFechaHastaHistorialCaja.getText());
+            desde = nHistorialCaja.interpretarFecha(CampoFechaCaja.texto(txtFechaDesdeHistorialCaja));
+            hasta = nHistorialCaja.interpretarFecha(CampoFechaCaja.texto(txtFechaHastaHistorialCaja));
             if (desde.isAfter(hasta)) {
                 throw new IllegalArgumentException("Desde no puede ser posterior a Hasta.");
             }
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Revise las fechas", JOptionPane.WARNING_MESSAGE);
+            if (avisar) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Historial de Caja", JOptionPane.WARNING_MESSAGE);
+            }
             return;
         }
-        final String tipo = (String) cbTipoHistorialCaja.getSelectedItem();
-        final Integer idMetodo = metodoSeleccionadoHistorialCaja();
-        final String estado = (String) cbEstadoHistorialCaja.getSelectedItem();
-        ocuparHistorialCaja(true);
-        new SwingWorker<List<RegistroHistorialCaja>, Void>() {
+        if (consultaHistorial != null) {
+            consultaHistorial.cancel(true);
+        }
+        final boolean conDevoluciones = devolucionesHistorialAutorizadas;
+        consultaHistorial = new SwingWorker<>() {
             @Override
-            protected List<RegistroHistorialCaja> doInBackground() throws Exception {
-                return nHistorialCaja.buscar(desde, hasta, tipo, idMetodo, estado);
+            protected ResultadoHistorial doInBackground() throws SQLException {
+                List<RegistroHistorialCaja> registros = nHistorialCaja.buscar(desde, hasta, "Todos", null, "Todos");
+                List<RegistroHistorialCaja> cobros = registros.stream()
+                        .filter(r -> r.getOrigen() != RegistroHistorialCaja.Origen.MOVIMIENTO).toList();
+                List<RegistroHistorialCaja> movimientos = registros.stream()
+                        .filter(r -> r.getOrigen() == RegistroHistorialCaja.Origen.MOVIMIENTO
+                        && r.getComprobanteDevolucion() == null).toList();
+                List<Datos.DDevolucion.EntradaHistorial> devoluciones = conDevoluciones
+                        ? new Negocio.NDevolucion().listarHistorial(desde, hasta) : List.of();
+                List<Modelos.Transferencia> transferencias
+                        = new Negocio.NTransferencia().listarPorFechas(desde, hasta, "Todos");
+                return new ResultadoHistorial(cobros, movimientos, devoluciones, transferencias);
             }
 
             @Override
             protected void done() {
+                if (consultaHistorial != this) {
+                    return;
+                }
+                consultaHistorial = null;
                 try {
-                    actualizarTablaHistorialCaja(get());
+                    mostrarHistorial(get());
+                } catch (java.util.concurrent.CancellationException ex) {
+                    // se lanzó otra consulta
                 } catch (Exception ex) {
-                    informarErrorHistorialCaja(ex);
-                } finally {
-                    ocuparHistorialCaja(false);
+                    logger.log(java.util.logging.Level.WARNING, "Error al consultar el historial de caja.", ex);
+                    JOptionPane.showMessageDialog(PPanelAMP.this, "No se pudo consultar el historial de Caja.",
+                            "Historial de Caja", JOptionPane.ERROR_MESSAGE);
                 }
             }
-        }.execute();
+        };
+        consultaHistorial.execute();
     }
 
-    private void limpiarHistorialCaja() {
-        txtFechaDesdeHistorialCaja.setText("");
-        txtFechaHastaHistorialCaja.setText("");
-        cbTipoHistorialCaja.setSelectedIndex(0);
-        cbMetodoHistorialCaja.setSelectedIndex(0);
-        cbEstadoHistorialCaja.setSelectedIndex(0);
-        actualizarTablaHistorialCaja(new ArrayList<>());
+    private void mostrarHistorial(ResultadoHistorial r) {
+        llenarTablaHistorial(tablaCobrosHistorial, lblTotalCobrosHistorial,
+                r.cobros().stream().map(c -> new Object[]{valorHistorialCaja(c.getNumeroBoleta()),
+            valorHistorialCaja(c.getCliente()), valorHistorialCaja(c.getMetodo()), monedaHistorial(c.getMonto())}).toList(),
+                r.cobros().stream().map(RegistroHistorialCaja::getMonto).toList());
+        llenarTablaHistorial(tablaMovimientosHistorial, lblTotalMovimientosHistorial,
+                r.movimientos().stream().map(m -> new Object[]{fechaHoraHistorial(m.getFecha(), false), m.getTipo(),
+            valorHistorialCaja(m.getMotivo()), monedaHistorial(m.getMonto())}).toList(),
+                null);
+        llenarTablaHistorial(tablaDevolucionesHistorial, lblTotalDevolucionesHistorial,
+                r.devoluciones().stream().map(d -> new Object[]{fechaHoraHistorial(d.devolucion().getFechaRegistro(), false),
+            valorHistorialCaja(d.devolucion().getNumeroComprobante()), valorHistorialCaja(d.cliente()),
+            valorHistorialCaja(d.devolucion().getModalidadCompensacion()), monedaHistorial(d.importeDevuelto())}).toList(),
+                r.devoluciones().stream().map(Datos.DDevolucion.EntradaHistorial::importeDevuelto).toList());
+        llenarTablaHistorial(tablaTransferenciasHistorial, lblTotalTransferenciasHistorial,
+                r.transferencias().stream().map(t -> new Object[]{fechaHoraHistorial(t.getFechaRegistro(), false),
+            t.getTipo(), monedaHistorial(t.getMonto())}).toList(),
+                null);
+        // Movimientos y transferencias: ingresos menos egresos
+        lblTotalMovimientosHistorial.setText(totalConSigno(r.movimientos().stream()
+                .map(m -> new Object[]{m.getTipo(), m.getMonto()}).toList(), r.movimientos().size()));
+        lblTotalTransferenciasHistorial.setText(totalConSigno(r.transferencias().stream()
+                .map(t -> new Object[]{t.getTipo(), t.getMonto()}).toList(), r.transferencias().size()));
+    }
+
+    private void llenarTablaHistorial(javax.swing.JTable tabla, JLabel total, List<Object[]> filas, List<BigDecimal> importes) {
+        DefaultTableModel modelo = (DefaultTableModel) tabla.getModel();
+        modelo.setRowCount(0);
+        filas.forEach(modelo::addRow);
+        if (importes != null) {
+            BigDecimal suma = importes.stream().filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            total.setText(filas.size() + (filas.size() == 1 ? " operación" : " operaciones")
+                    + "  ·  Total: " + monedaHistorial(suma));
+        }
+    }
+
+    /**
+     * "N operaciones · Ingresos − Egresos" para movimientos y transferencias.
+     */
+    private String totalConSigno(List<Object[]> tipoYMonto, int cantidad) {
+        BigDecimal neto = BigDecimal.ZERO;
+        for (Object[] f : tipoYMonto) {
+            BigDecimal monto = f[1] == null ? BigDecimal.ZERO : (BigDecimal) f[1];
+            neto = "Egreso".equalsIgnoreCase(String.valueOf(f[0])) ? neto.subtract(monto) : neto.add(monto);
+        }
+        return cantidad + (cantidad == 1 ? " operación" : " operaciones") + "  ·  Neto: " + monedaHistorial(neto);
     }
 
     private String valorHistorialCaja(Object valor) {
-        return valor == null ? "\u2014" : valor.toString();
+        return valor == null || valor.toString().isBlank() ? "—" : valor.toString();
     }
 
-    private String fechaHistorialCaja(RegistroHistorialCaja registro) {
-        return registro.getFecha() == null ? "\u2014" : new SimpleDateFormat(
-                registro.getOrigen() == RegistroHistorialCaja.Origen.VENTA
-                ? "dd/MM/yyyy" : "dd/MM/yyyy HH:mm:ss").format(registro.getFecha());
+    private String fechaHoraHistorial(java.util.Date fecha, boolean soloFecha) {
+        return fecha == null ? "—"
+                : new java.text.SimpleDateFormat(soloFecha ? "dd/MM/yyyy" : "dd/MM/yyyy HH:mm").format(fecha);
     }
 
-    private void actualizarTablaHistorialCaja(List<RegistroHistorialCaja> registros) {
-        DefaultTableModel modelo = new DefaultTableModel(new String[]{"Fecha/Hora", "N\u00b0 Boleta",
-            "Cliente", "Tipo", "M\u00e9todo", "Monto", "Vendedor", "Estado"}, 0) {
-            @Override
-            public boolean isCellEditable(int fila, int columna) {
-                return false;
+    private String monedaHistorial(BigDecimal importe) {
+        return importe == null ? valorHistorialCaja(null)
+                : NumberFormat.getCurrencyInstance(Locale.of("es", "AR")).format(importe);
+    }
+
+    private final Negocio.NCobroDirecto cobroDirecto = new Negocio.NCobroDirecto();
+    private final java.util.Map<Integer, TarjetaCobroDirecto> tarjetasCobroDirecto = new java.util.HashMap<>();
+    private final java.util.Set<Integer> cobrosDirectosPorVerificar = new java.util.HashSet<>();
+
+    private void cargarVentasCobroDirecto() {
+        try {
+            for (int id : List.copyOf(cobrosDirectosPorVerificar)) {
+                try {
+                    boolean registrado = cobroDirecto.reconciliar(id);
+                    cobrosDirectosPorVerificar.remove(id);
+                    if (registrado) {
+                        JOptionPane.showMessageDialog(this, "Se verificó el cobro de la venta " + id + ".");
+                    }
+                } catch (SQLException e) {
+                    logger.log(java.util.logging.Level.WARNING, "Cobro directo todavía por verificar.", e);
+                }
             }
-        };
-        NumberFormat moneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
-        for (RegistroHistorialCaja registro : registros) {
-            modelo.addRow(new Object[]{fechaHistorialCaja(registro),
-                valorHistorialCaja(registro.getNumeroBoleta()), valorHistorialCaja(registro.getCliente()),
-                registro.getTipo(), valorHistorialCaja(registro.getMetodo()), moneda.format(registro.getMonto()),
-                valorHistorialCaja(registro.getResponsable()), valorHistorialCaja(registro.getEstado())});
+            var pendientes = cobroDirecto.listar();
+            var vigentes = new java.util.HashSet<Integer>();
+            for (var venta : pendientes) {
+                vigentes.add(venta.id());
+            }
+            for (int id : List.copyOf(tarjetasCobroDirecto.keySet())) {
+                if (!vigentes.contains(id)) {
+                    panelListaCobros.remove(tarjetasCobroDirecto.remove(id).panel);
+                }
+            }
+            int posicion = 0;
+            for (var venta : pendientes) {
+                TarjetaCobroDirecto tarjeta = tarjetasCobroDirecto.get(venta.id());
+                if (tarjeta == null || !tarjeta.venta.equals(venta)) {
+                    if (tarjeta != null) {
+                        panelListaCobros.remove(tarjeta.panel);
+                    }
+                    tarjeta = crearTarjetaCobroDirecto(venta);
+                    tarjetasCobroDirecto.put(venta.id(), tarjeta);
+                    panelListaCobros.add(tarjeta.panel);
+                }
+                tarjeta.cobrar.setEnabled(!cobrosDirectosPorVerificar.contains(venta.id()));
+                panelListaCobros.setComponentZOrder(tarjeta.panel, posicion++);
+            }
+            actualizarListaCobroDirecto();
+        } catch (SQLException e) {
+            logger.log(java.util.logging.Level.WARNING, "No se pudieron consultar los cobros directos.", e);
+            JOptionPane.showMessageDialog(this, "No se pudieron consultar los cobros directos.");
         }
-        // La lista conserva origen + ID; su orden corresponde al modelo, no a la vista ordenada.
-        registrosHistorialCaja = new ArrayList<>(registros);
-        tablaHistorialCaja.setModel(modelo);
-        lblCantidadOperacionesHistorialCaja.setText("Operaciones: " + registros.size());
-        lblTotalVentasHistorialCaja.setText("Total ventas del per\u00edodo: "
-                + moneda.format(nHistorialCaja.totalVentas(registros)));
-        lblTotalVentasHistorialCaja.setToolTipText(lblTotalVentasHistorialCaja.getText());
     }
 
-    private void verDetalleHistorialCaja() {
-        int fila = tablaHistorialCaja.getSelectedRow();
-        if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Seleccione un registro para ver su detalle.",
-                    "Historial de caja", JOptionPane.INFORMATION_MESSAGE);
+    private void actualizarListaCobroDirecto() {
+        boolean vacia = panelListaCobros.getComponentCount() == 0;
+        lblSinCobros.setVisible(vacia);
+        scrollCobros.setVisible(!vacia);
+        ajustarListaAlViewport(scrollCobros, panelListaCobros);
+        panelListaCobros.revalidate();
+        panelListaCobros.repaint();
+        panelCobrosCaja.repaint();
+    }
+
+    static void ajustarListaAlViewport(javax.swing.JScrollPane scroll, JPanel lista) {
+        int ancho = scroll.getViewport().getExtentSize().width;
+        if (ancho <= 0) {
             return;
         }
-        RegistroHistorialCaja registro = registrosHistorialCaja.get(tablaHistorialCaja.convertRowIndexToModel(fila));
-        String detalle = "ID: " + registro.getIdOrigen() + "\nFecha: " + fechaHistorialCaja(registro)
-                + "\nTipo: " + registro.getTipo() + "\nMonto: "
-                + NumberFormat.getCurrencyInstance(new Locale("es", "AR")).format(registro.getMonto());
-        if (registro.getOrigen() == RegistroHistorialCaja.Origen.VENTA) {
-            detalle += "\nNumero de boleta: " + valorHistorialCaja(registro.getNumeroBoleta())
-                    + "\nCliente: " + valorHistorialCaja(registro.getCliente())
-                    + "\nMetodo: " + valorHistorialCaja(registro.getMetodo())
-                    + "\nVendedor: " + valorHistorialCaja(registro.getResponsable())
-                    + "\nEstado: " + valorHistorialCaja(registro.getEstado());
-        } else {
-            detalle += "\nUsuario responsable: " + valorHistorialCaja(registro.getResponsable())
-                    + "\nMotivo: " + valorHistorialCaja(registro.getMotivo());
+        int alto = lista.getLayout().preferredLayoutSize(lista).height;
+        Dimension preferido = new Dimension(ancho, alto);
+        if (!preferido.equals(lista.getPreferredSize())) {
+            lista.setPreferredSize(preferido);
+            lista.revalidate();
         }
-        javax.swing.JTextArea texto = new javax.swing.JTextArea(detalle, 14, 48);
-        texto.setEditable(false);
-        texto.setLineWrap(true);
-        texto.setWrapStyleWord(true);
-        texto.setCaretPosition(0);
-        JOptionPane.showMessageDialog(this, new javax.swing.JScrollPane(texto),
-                "Detalle - " + registro.getOrigen(), JOptionPane.INFORMATION_MESSAGE);
     }
 
-    private void informarErrorHistorialCaja(Exception ex) {
-        logger.log(java.util.logging.Level.SEVERE, "Error al consultar el historial de caja", ex);
-        JOptionPane.showMessageDialog(this,
-                "No se pudo consultar el historial de caja. Verifique la conexion e intente nuevamente.\n"
-                + "Se conservan los resultados de la ultima busqueda exitosa.",
-                "Historial de caja", JOptionPane.ERROR_MESSAGE);
+    /**
+     * Alto de cada tarjeta de cobro: el que tiene la plantilla en el diseñador.
+     */
+    private static final int ALTO_TARJETA_COBRO = 88;
+
+    /**
+     * La lista de cobros apila las tarjetas una debajo de otra. La tarjeta del
+     * diseñador (panelTarjetaCobro) es solo la plantilla: cada venta pendiente
+     * se dibuja igual a ella.
+     */
+    private void configurarListaCobros() {
+        panelListaCobros.remove(panelTarjetaCobro);
+        panelListaCobros.remove(lblSinCobros);
+        panelListaCobros.setLayout(new javax.swing.BoxLayout(panelListaCobros, javax.swing.BoxLayout.Y_AXIS));
+        // El aviso de "no hay ventas" va en la pantalla, no adentro de la lista (que se oculta si está vacía)
+        panelCobrosCaja.add(lblSinCobros, new org.netbeans.lib.awtextra.AbsoluteConstraints(280, 330, 420, 40));
+        lblSinCobros.setVisible(false);
     }
 
-    private void btnCajaCobrosActionPerformed(java.awt.event.ActionEvent evt) {
-        panelCobrosCaja.setVisible(true);
-        panelMovimientoCaja.setVisible(false);
-        panelHistorialCaja.setVisible(false);
-        panelInformeVentasCaja.setVisible(false);
-        panelContenidoInicioCaja.revalidate();
-        panelContenidoInicioCaja.repaint();
+    private TarjetaCobroDirecto crearTarjetaCobroDirecto(Datos.DCobroDirecto.Pendiente venta) {
+        TarjetaCobroDirecto tarjeta = new TarjetaCobroDirecto(venta);
+        JPanel panel = tarjeta.panel;
+        int ancho = panelTarjetaCobro.getPreferredSize().width;
+        panel.setBorder(panelTarjetaCobro.getBorder());
+        panel.setBackground(panelTarjetaCobro.getBackground());
+        panel.setPreferredSize(new Dimension(ancho, ALTO_TARJETA_COBRO));
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, ALTO_TARJETA_COBRO));
+        panel.setMinimumSize(new Dimension(0, ALTO_TARJETA_COBRO));
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.setLayout(new LayoutTarjetaCobro(ancho));
+
+        // Mismas posiciones, colores, fuentes y alineación que la plantilla del diseñador
+        copiarControlCobro(panel, lblBoletaTitulo, new JLabel(lblBoletaTitulo.getText()));
+        copiarControlCobro(panel, lblClienteTitulo, new JLabel(lblClienteTitulo.getText()));
+        copiarControlCobro(panel, lblMontoTitulo, new JLabel(lblMontoTitulo.getText()));
+        copiarControlCobro(panel, lblVendedorTitulo, new JLabel(lblVendedorTitulo.getText()));
+        JLabel boleta = new JLabel(String.valueOf(venta.numero()));
+        boleta.setToolTipText("Fecha: " + venta.fecha());
+        copiarControlCobro(panel, lblBoletaCobro, boleta);
+        JLabel cliente = new JLabel(venta.cliente());
+        cliente.setToolTipText(venta.cliente());
+        copiarControlCobro(panel, lblClienteCobro, cliente);
+        copiarControlCobro(panel, lblMontoCobro, new JLabel(formatoImporteCobroDirecto(venta.total())));
+        JLabel vendedor = new JLabel(venta.vendedor());
+        vendedor.setToolTipText(venta.vendedor());
+        copiarControlCobro(panel, lblVendedorCobro, vendedor);
+        tarjeta.cobrar.setText(btnCobrarVenta.getText());
+        copiarControlCobro(panel, btnCobrarVenta, tarjeta.cobrar);
+        tarjeta.cobrar.addActionListener(e -> confirmarCobroDirecto(tarjeta));
+        return tarjeta;
     }
 
-    private void btnCajaMovimientosActionPerformed(java.awt.event.ActionEvent evt) {
-        panelCobrosCaja.setVisible(false);
-        panelHistorialCaja.setVisible(false);
-        panelInformeVentasCaja.setVisible(false);
-        panelMovimientoCaja.setVisible(true);
-        panelContenidoInicioCaja.revalidate();
-        panelContenidoInicioCaja.repaint();
+    /**
+     * Las columnas de la tarjeta se estiran a lo ancho de la lista, manteniendo
+     * su proporción.
+     */
+    static final class LayoutTarjetaCobro extends org.netbeans.lib.awtextra.AbsoluteLayout {
+
+        private final int anchoDiseno;
+
+        LayoutTarjetaCobro(int anchoDiseno) {
+            this.anchoDiseno = anchoDiseno;
+        }
+
+        @Override
+        public void layoutContainer(java.awt.Container panel) {
+            super.layoutContainer(panel);
+            double escala = Math.max(0.5, (double) panel.getWidth() / anchoDiseno);
+            for (Component control : panel.getComponents()) {
+                java.awt.Rectangle r = control.getBounds();
+                int x = (int) Math.round(r.x * escala);
+                int derecha = (int) Math.round((r.x + r.width) * escala);
+                control.setBounds(x, r.y, derecha - x, r.height);
+            }
+        }
+    }
+
+    /**
+     * Copia el aspecto de un control de la plantilla (fuente, colores,
+     * alineación, ícono, borde) y lo ubica en la misma posición que tiene en el
+     * diseñador.
+     */
+    private void copiarControlCobro(JPanel panel, javax.swing.JComponent plantilla, javax.swing.JComponent control) {
+        control.setFont(plantilla.getFont());
+        control.setForeground(plantilla.getForeground());
+        control.setBackground(plantilla.getBackground());
+        control.setOpaque(plantilla.isOpaque());
+        control.setFocusable(plantilla.isFocusable());
+        control.setCursor(plantilla.getCursor());
+        control.setBorder(plantilla.getBorder());
+        if (plantilla instanceof JLabel origen && control instanceof JLabel etiqueta) {
+            etiqueta.setHorizontalAlignment(origen.getHorizontalAlignment());
+            etiqueta.setVerticalAlignment(origen.getVerticalAlignment());
+            etiqueta.setIcon(origen.getIcon());
+        }
+        if (plantilla instanceof javax.swing.AbstractButton origen && control instanceof javax.swing.AbstractButton boton) {
+            boton.setIcon(origen.getIcon());
+            boton.setBorderPainted(origen.isBorderPainted());
+            boton.setContentAreaFilled(origen.isContentAreaFilled());
+            boton.setFocusPainted(origen.isFocusPainted());
+            boton.setHorizontalAlignment(origen.getHorizontalAlignment());
+            boton.setMargin(origen.getMargin());
+        }
+        java.awt.Rectangle r = posicionEnPlantilla(plantilla);
+        panel.add(control, new org.netbeans.lib.awtextra.AbsoluteConstraints(r.x, r.y, r.width, r.height));
+    }
+
+    /**
+     * Posición de diseño (x, y, ancho, alto) del control dentro de la
+     * plantilla.
+     */
+    private java.awt.Rectangle posicionEnPlantilla(java.awt.Component control) {
+        if (panelTarjetaCobro.getLayout() instanceof org.netbeans.lib.awtextra.AbsoluteLayout layout) {
+            try {
+                java.lang.reflect.Field campo = org.netbeans.lib.awtextra.AbsoluteLayout.class.getDeclaredField("constraints");
+                campo.setAccessible(true);
+                Object c = ((java.util.Map<?, ?>) campo.get(layout)).get(control);
+                if (c instanceof org.netbeans.lib.awtextra.AbsoluteConstraints ac) {
+                    Dimension pref = control.getPreferredSize();
+                    return new java.awt.Rectangle(ac.x, ac.y, ac.width < 0 ? pref.width : ac.width,
+                            ac.height < 0 ? pref.height : ac.height);
+                }
+            } catch (ReflectiveOperationException | RuntimeException ignorada) {
+                // si no se puede leer, se usa la posición calculada
+            }
+        }
+        return control.getBounds();
+    }
+
+    private void confirmarCobroDirecto(TarjetaCobroDirecto tarjeta) {
+        var venta = tarjeta.venta;
+        if (cobrosDirectosPorVerificar.contains(venta.id())) {
+            return;
+        }
+        try {
+            Negocio.NCobroDirecto.validarImporte(venta);
+            // Se cobra con el método de pago que se eligió al registrar la venta.
+            MetodoPago medio = cobroDirecto.metodoDeVenta(venta.id());
+            String mensaje = "Confirmá el cobro de la boleta " + venta.numero() + " por "
+                    + formatoImporteCobroDirecto(venta.total()) + " (" + medio.getDescripcion() + ").";
+            if (JOptionPane.showConfirmDialog(this, mensaje, "Cobro directo", JOptionPane.YES_NO_OPTION)
+                    != JOptionPane.YES_OPTION) {
+                return;
+            }
+            // En efectivo se registra el importe exacto (sin monto abonado ni cambio).
+            BigDecimal entregado = Negocio.NCobroDirecto.esEfectivo(medio.getDescripcion()) ? venta.total() : null;
+            cobroDirecto.cobrar(venta.id(), medio.getIdMetodoPago(),
+                    usuarioLogueado == null ? 0 : usuarioLogueado.getId(), venta.total(), entregado);
+            panelListaCobros.remove(tarjeta.panel);
+            tarjetasCobroDirecto.remove(venta.id());
+            actualizarListaCobroDirecto();
+            JOptionPane.showMessageDialog(this, "Cobro registrado correctamente.");
+        } catch (Negocio.NCobroDirecto.ResultadoIncierto e) {
+            cobrosDirectosPorVerificar.add(venta.id());
+            tarjeta.cobrar.setEnabled(false);
+            logger.log(java.util.logging.Level.WARNING, "Resultado del cobro directo incierto.", e);
+            JOptionPane.showMessageDialog(this, e.getMessage() + "\nVolvé a Cobros para consultar el resultado.");
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+        } catch (SQLException e) {
+            logger.log(java.util.logging.Level.WARNING, "Error al registrar el cobro directo.", e);
+            JOptionPane.showMessageDialog(this, "No se registró el cobro. Volvé a consultar la venta.");
+        }
+    }
+
+    static final class TarjetaCobroDirecto {
+
+        final Datos.DCobroDirecto.Pendiente venta;
+        final JPanel panel = new JPanel();
+        final JButton cobrar = new JButton();
+
+        TarjetaCobroDirecto(Datos.DCobroDirecto.Pendiente venta) {
+            this.venta = venta;
+        }
+    }
+
+    private static String formatoImporteCobroDirecto(BigDecimal importe) {
+        return NumberFormat.getCurrencyInstance(Locale.of("es", "AR")).format(importe);
     }
 
     private void btnRegistrarMovimientoCajaActionPerformed(java.awt.event.ActionEvent evt) {
@@ -9145,6 +10417,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             txtMontoMovimientoCaja.setText("");
             jTextArea1.setText("");
             cbTipoMovimientoCaja.setSelectedItem("Ingreso");
+            cargarHistorialMovimientos();
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Revise el movimiento", JOptionPane.WARNING_MESSAGE);
@@ -9152,6 +10425,203 @@ public class PPanelAMP extends javax.swing.JFrame {
             logger.log(java.util.logging.Level.SEVERE, "Error al registrar el movimiento de caja", ex);
             JOptionPane.showMessageDialog(this, "No se pudo guardar el movimiento de caja. Verifique la conexion e intente nuevamente.",
                     "Movimiento de caja", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void configurarVistasCaja() {
+        // El responsive general ya se aplicó al contenido de cada vista.
+        // Solo el contenedor que las alterna cambia de layout.
+        instalarVistasCaja(panelContenidoInicioCaja, panelBienvenidaCaja, panelCobrosCaja,
+                panelMovimientoCaja, panelHistorialCaja, panelInformeVentasCaja);
+        ((java.awt.CardLayout) panelContenidoInicioCaja.getLayout())
+                .addLayoutComponent(panelTransferenciasCaja, "transferencias");
+        ((java.awt.CardLayout) panelContenidoInicioCaja.getLayout())
+                .addLayoutComponent(panelDevolucionesCaja, "devoluciones");
+        configurarBienvenidaCaja();
+
+    }
+
+    static void instalarVistasCaja(JPanel contenedor, JPanel bienvenida, JPanel cobros,
+            JPanel movimientos, JPanel historial, JPanel informe) {
+        java.awt.CardLayout vistas = new java.awt.CardLayout();
+        contenedor.setLayout(vistas);
+        vistas.addLayoutComponent(bienvenida, "bienvenida");
+        vistas.addLayoutComponent(cobros, "cobros");
+        vistas.addLayoutComponent(movimientos, "movimientos");
+        vistas.addLayoutComponent(historial, "historial");
+        vistas.addLayoutComponent(informe, "cierre");
+        vistas.show(contenedor, "bienvenida");
+    }
+
+    private void mostrarVistaCaja(String vista) {
+        ((java.awt.CardLayout) panelContenidoInicioCaja.getLayout()).show(panelContenidoInicioCaja, vista);
+        panelContenidoInicioCaja.repaint();
+    }
+
+    private void configurarTransferenciasCaja() {
+        ControladorTransferencias controlador = new ControladorTransferencias(this, usuarioLogueado,
+                new ControladorTransferencias.Controles(cbTipoTransferencia, txtMontoTransferencia,
+                        txtMotivoTransferencia, txtReferenciaTransferencia, btnRegistrarTransferencia,
+                        txtDesdeTransferencias, txtHastaTransferencias, cbTipoFiltroTransferencias,
+                        btnBuscarTransferencias, btnLimpiarFiltrosTransferencias, tablaTransferencias,
+                        lblValorIngresosTransferencias, lblValorEgresosTransferencias, lblValorBalanceTransferencias,
+                        btnEditarTransferencia, btnCerrarTransferencia, btnEmitirInformeTransferencias),
+                new Negocio.NTransferencia());
+        btnIrTransferenciaCaja.addActionListener(evt -> {
+            mostrarVistaCaja("transferencias");
+            controlador.recargar();
+        });
+    }
+
+    private void configurarDevolucionesCaja() {
+        new ControladorDevoluciones(this, usuarioLogueado, new ControladorDevoluciones.Controles(
+                txtBoletaDevolucion, btnBuscarVentaDevolucion, btnLimpiarDevolucion,
+                lblClienteDevolucion, lblFechaVentaDevolucion, lblEstadoVentaDevolucion,
+                lblTotalVentaDevolucion, lblModalidadVentaDevolucion, tablaProductosDevolucion,
+                txtMotivoDevolucion, lblImporteTotalDevolucion, btnRealizarVale, btnDevolverDinero,
+                btnHistorialDevoluciones, txtCantidadDevolucion), new Negocio.NDevolucion());
+        atenuarDeshabilitados(btnBuscarVentaDevolucion, btnLimpiarDevolucion, btnRealizarVale,
+                btnDevolverDinero, btnHistorialDevoluciones, btnRegistrarTransferencia, btnBuscarTransferencias,
+                btnLimpiarFiltrosTransferencias, btnEditarTransferencia, btnCerrarTransferencia,
+                btnEmitirInformeTransferencias);
+        btnIrDevolucionCaja.addActionListener(evt -> mostrarVistaCaja("devoluciones"));
+    }
+
+    /**
+     * Inicio de Caja: el texto (CAJA + descripción) a la izquierda y la imagen
+     * a la derecha, centrados en la pantalla y escalados con el tamaño de la
+     * ventana.
+     */
+    private void configurarBienvenidaCaja() {
+        final java.awt.Font fuenteTitulo = lblTituloCajaInicio.getFont();
+        final java.awt.Font fuenteSubtitulo = lblSubTituloCajaInicio.getFont();
+        if (imgCajaInicio.getIcon() instanceof ImageIcon original) {
+            imgCajaInicio.setIcon(new ImagenBienvenidaCaja(imgCajaInicio, original));
+        }
+        imgCajaInicio.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        imgCajaInicio.setVerticalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTituloCajaInicio.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblSubTituloCajaInicio.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblSubTituloCajaInicio.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+
+        panelBienvenidaCaja.setLayout(new java.awt.LayoutManager() {
+            @Override
+            public void layoutContainer(java.awt.Container panel) {
+                int ancho = panel.getWidth();
+                int alto = panel.getHeight();
+                if (ancho <= 0 || alto <= 0) {
+                    return;
+                }
+                double escala = Math.max(0.6, Math.min(ancho / 980.0, alto / 640.0));
+                cambiarTamanoFuente(lblTituloCajaInicio, fuenteTitulo, escala);
+                cambiarTamanoFuente(lblSubTituloCajaInicio, fuenteSubtitulo, escala);
+
+                int anchoImagen = (int) Math.round(520 * escala);
+                int altoImagen = (int) Math.round(360 * escala);
+                int anchoTexto = (int) Math.round(400 * escala);
+                int separacion = (int) Math.round(40 * escala);
+                int x = Math.max(0, (ancho - (anchoTexto + separacion + anchoImagen)) / 2);
+
+                int altoTitulo = lblTituloCajaInicio.getPreferredSize().height;
+                int altoSubtitulo = lblSubTituloCajaInicio.getPreferredSize().height;
+                int espacio = (int) Math.round(12 * escala);
+                int y = (alto - (altoTitulo + espacio + altoSubtitulo)) / 2;
+                lblTituloCajaInicio.setBounds(x, y, anchoTexto, altoTitulo);
+                lblSubTituloCajaInicio.setBounds(x, y + altoTitulo + espacio, anchoTexto, altoSubtitulo);
+                imgCajaInicio.setBounds(x + anchoTexto + separacion, (alto - altoImagen) / 2, anchoImagen, altoImagen);
+            }
+
+            @Override
+            public Dimension preferredLayoutSize(java.awt.Container panel) {
+                return new Dimension(980, 640);
+            }
+
+            @Override
+            public Dimension minimumLayoutSize(java.awt.Container panel) {
+                return new Dimension(0, 0);
+            }
+
+            @Override
+            public void addLayoutComponent(String nombre, Component componente) {
+            }
+
+            @Override
+            public void removeLayoutComponent(Component componente) {
+            }
+        });
+    }
+
+    /**
+     * Escala la fuente de diseño de un label (solo si cambió, para no repetir
+     * el layout).
+     */
+    private static void cambiarTamanoFuente(JLabel etiqueta, java.awt.Font original, double escala) {
+        float tamano = (float) Math.round(original.getSize2D() * escala);
+        if (etiqueta.getFont().getSize2D() != tamano) {
+            etiqueta.setFont(original.deriveFont(tamano));
+        }
+    }
+
+    /**
+     * Los botones de color se ven grises mientras están deshabilitados, para
+     * que no parezca que se pueden apretar. Al habilitarse recuperan su color.
+     */
+    private static void atenuarDeshabilitados(JButton... botones) {
+        for (JButton boton : botones) {
+            final Color fondo = boton.getBackground();
+            final Color texto = boton.getForeground();
+            Runnable aplicar = () -> {
+                boton.setBackground(boton.isEnabled() ? fondo : new Color(210, 210, 210));
+                boton.setForeground(boton.isEnabled() ? texto : new Color(120, 120, 120));
+            };
+            boton.addPropertyChangeListener("enabled", e -> aplicar.run());
+            aplicar.run();
+        }
+    }
+
+    static final class ImagenBienvenidaCaja implements javax.swing.Icon {
+
+        private final JLabel etiqueta;
+        private final ImageIcon original;
+
+        ImagenBienvenidaCaja(JLabel etiqueta, ImageIcon original) {
+            this.etiqueta = etiqueta;
+            this.original = original;
+        }
+
+        private Dimension tamanoAjustado() {
+            var margen = etiqueta.getInsets();
+            int ancho = etiqueta.getWidth() - margen.left - margen.right;
+            int alto = etiqueta.getHeight() - margen.top - margen.bottom;
+            if (ancho <= 0 || alto <= 0 || original.getIconWidth() <= 0 || original.getIconHeight() <= 0) {
+                return new Dimension();
+            }
+            double escala = Math.min((double) ancho / original.getIconWidth(), (double) alto / original.getIconHeight());
+            return new Dimension((int) Math.round(original.getIconWidth() * escala),
+                    (int) Math.round(original.getIconHeight() * escala));
+        }
+
+        @Override
+        public int getIconWidth() {
+            return tamanoAjustado().width;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return tamanoAjustado().height;
+        }
+
+        @Override
+        public void paintIcon(Component componente, java.awt.Graphics grafico, int x, int y) {
+            Dimension tamano = tamanoAjustado();
+            java.awt.Graphics2D dibujo = (java.awt.Graphics2D) grafico.create();
+            try {
+                dibujo.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                        java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                dibujo.drawImage(original.getImage(), x, y, tamano.width, tamano.height, componente);
+            } finally {
+                dibujo.dispose();
+            }
         }
     }
 
@@ -9166,6 +10636,8 @@ public class PPanelAMP extends javax.swing.JFrame {
         proveedoresPanel.setVisible(false);
         panelInicioCaja.setVisible(true);
         cajaPanel.setVisible(true);
+        mostrarVistaCaja("bienvenida");
+        marcarSubNavCaja(null);
 
         cajaPanel.revalidate();
         cajaPanel.repaint();
@@ -9710,7 +11182,58 @@ public class PPanelAMP extends javax.swing.JFrame {
         PermisosUI.aplicar(accesos, btnCaja4, Modulos.CAJA);
     }
 
+    private void btnCajaCobrosActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarVistaCaja("cobros");
+        cargarVentasCobroDirecto();
+        marcarSubNavCaja(btnCajaCobros);
+    }
 
+    private void btnCajaHistorialActionPerformed(java.awt.event.ActionEvent evt) {
+        marcarSubNavCaja(btnCajaHistorial);
+    }
+
+    private void btnCajaMovimientosActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarVistaCaja("movimientos");
+        cargarHistorialMovimientos();
+        marcarSubNavCaja(btnCajaMovimientos);
+    }
+
+    private void btnCajaCierreActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarCierreCaja();
+        marcarSubNavCaja(btnCajaCierre);
+    }
+
+    private void btnLimpiarDevolucion1ActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarVistaCaja("movimientos");
+        cargarHistorialMovimientos();
+    }
+
+    private void btnCerrarTransferenciaActionPerformed(java.awt.event.ActionEvent evt) {
+        // El ControladorTransferencias procesa el cierre de la transferencia.
+    }
+
+    private void btnVolverAMovimientosTActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarVistaCaja("movimientos");
+        cargarHistorialMovimientos();
+    }
+
+    private javax.swing.table.DefaultTableModel modeloInformeVentasDia() {
+        return modeloCierreCaja();
+    }
+
+    private void imprimirInformeVentasDia() {
+        imprimirCierreCaja();
+    }
+
+    private void marcarSubNavCaja(javax.swing.JButton botonActivo) {
+        for (javax.swing.JButton boton : new javax.swing.JButton[]{
+            btnCajaCobros, btnCajaMovimientos, btnCajaHistorial, btnCajaCierre
+        }) {
+            boton.setBackground(boton == botonActivo
+                    ? new java.awt.Color(38, 90, 142)
+                    : new java.awt.Color(20, 52, 83));
+        }
+    }
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton AGAceptar;
     private javax.swing.JPanel AccionGestion;
@@ -9816,26 +11339,30 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnActualizarP;
     private javax.swing.JButton btnAdministracion4;
     private javax.swing.JButton btnBajoStockP;
-    private javax.swing.JButton btnBuscarHistorialCaja;
     private javax.swing.JButton btnBuscarPCC;
     private javax.swing.JButton btnBuscarProveedor;
+    private javax.swing.JButton btnBuscarTransferencias;
+    private javax.swing.JButton btnBuscarVentaDevolucion;
     private javax.swing.JButton btnCaja4;
+    private javax.swing.JButton btnCajaCierre;
     private javax.swing.JButton btnCajaCobros;
-    private javax.swing.JButton btnCajaDevolucion;
     private javax.swing.JButton btnCajaHistorial;
     private javax.swing.JButton btnCajaMovimientos;
-    private javax.swing.JButton btnCajaTransferencias;
     private javax.swing.JButton btnCancelarModificacionProveedor;
     private javax.swing.JButton btnCancelarPCC;
     private javax.swing.JButton btnCancelarRegistroProveedor;
     private javax.swing.JButton btnCerrarDCC;
+    private javax.swing.JButton btnCerrarTransferencia;
     private javax.swing.JButton btnCobrarVenta;
     private javax.swing.JButton btnConfiguracion;
     private javax.swing.JButton btnConfirmarPagoPCC;
     private javax.swing.JButton btnConfirmarRegistroProveedor;
+    private javax.swing.JButton btnDevolverDinero;
+    private javax.swing.JButton btnEditarTransferencia;
     private javax.swing.JButton btnEliminadosP;
     private javax.swing.JButton btnEliminarPersonal;
     private javax.swing.JButton btnEliminarProveedor;
+    private javax.swing.JButton btnEmitirInformeTransferencias;
     private javax.swing.JButton btnExportarProveedores;
     private javax.swing.JButton btnFiltrar;
     private javax.swing.JButton btnFiltrarProducto;
@@ -9843,14 +11370,19 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnGuardarEmpresa;
     private javax.swing.JButton btnGuardarModificacionProveedor;
     private javax.swing.JButton btnGuardarUsuario;
+    private javax.swing.JButton btnHistorialDevoluciones;
     private javax.swing.JButton btnImprimirInformeCaja;
     private javax.swing.JButton btnImprimirVentaDCC;
     private javax.swing.JButton btnInformes;
+    private javax.swing.JButton btnIrDevolucionCaja;
+    private javax.swing.JButton btnIrTransferenciaCaja;
     private javax.swing.JButton btnLimpiar;
     private javax.swing.JButton btnLimpiarCamposP;
+    private javax.swing.JButton btnLimpiarDevolucion;
+    private javax.swing.JButton btnLimpiarDevolucion1;
     private javax.swing.JButton btnLimpiarFiltroProducto;
     private javax.swing.JButton btnLimpiarFiltrosProveedor;
-    private javax.swing.JButton btnLimpiarHistorialCaja;
+    private javax.swing.JButton btnLimpiarFiltrosTransferencias;
     private javax.swing.JButton btnListasP;
     private javax.swing.JButton btnMiNegocio;
     private javax.swing.JButton btnModificarProveedor;
@@ -9858,16 +11390,18 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnPersonal;
     private javax.swing.JButton btnProductos4;
     private javax.swing.JButton btnProveedores4;
+    private javax.swing.JButton btnRealizarVale;
     private javax.swing.JButton btnRegistrarMovimientoCaja;
     private javax.swing.JButton btnRegistrarProveedor;
+    private javax.swing.JButton btnRegistrarTransferencia;
     private javax.swing.JButton btnRoles;
     private javax.swing.JButton btnRolesDescartar;
     private javax.swing.JButton btnRolesGuardar;
     private javax.swing.JButton btnRolesVolver;
     private javax.swing.JButton btnSinStockP;
     private javax.swing.JButton btnVentas4;
-    private javax.swing.JButton btnVerDetalleHistorialCaja;
     private javax.swing.JButton btnVolverAInicio;
+    private javax.swing.JButton btnVolverAMovimientosT;
     private javax.swing.JButton btnVolverASeleccionC;
     private javax.swing.JButton btnVolverASeleccionC1;
     private javax.swing.JPanel btnsGestion;
@@ -9878,10 +11412,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JComboBox<CondIVA> cbCondIva;
     private javax.swing.JComboBox<CondIVA> cbCondIvaMp;
     private javax.swing.JCheckBox cbDescuento;
-    private javax.swing.JComboBox<String> cbEstadoHistorialCaja;
     private javax.swing.JComboBox<IVA> cbIVAP;
-    private javax.swing.JComboBox<String> cbMetodoHistorialCaja;
-    private javax.swing.JComboBox<String> cbMetodoPagoCobro;
     private javax.swing.JComboBox<String> cbMetodosPagos;
     private javax.swing.JComboBox<MetodoPago> cbMpVentas;
     private javax.swing.JComboBox<Producto> cbProductoOferta;
@@ -9892,9 +11423,10 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JComboBox<RubroProducto> cbRubroV;
     private javax.swing.JComboBox<String> cbStockP;
     private javax.swing.JComboBox<String> cbTipo;
-    private javax.swing.JComboBox<String> cbTipoHistorialCaja;
+    private javax.swing.JComboBox<String> cbTipoFiltroTransferencias;
     private javax.swing.JComboBox<String> cbTipoMovimientoCaja;
     private javax.swing.JComboBox<TipoProducto> cbTipoP;
+    private javax.swing.JComboBox<String> cbTipoTransferencia;
     private javax.swing.JComboBox<TipoProducto> cbTipoV;
     private javax.swing.JCheckBox chkAccAdmClientes;
     private javax.swing.JCheckBox chkAccAdmListas;
@@ -9948,6 +11480,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel globGestion;
     private javax.swing.JLabel iconmp324;
     private javax.swing.JLabel imgAmp1;
+    private javax.swing.JLabel imgCajaInicio;
     private javax.swing.JPanel informesPanel;
     private javax.swing.JButton jButton7;
     private javax.swing.JLabel jLabel1;
@@ -9958,7 +11491,12 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel14;
     private javax.swing.JLabel jLabel15;
     private javax.swing.JLabel jLabel16;
+    private javax.swing.JLabel jLabel17;
+    private javax.swing.JLabel jLabel18;
+    private javax.swing.JLabel jLabel19;
     private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel20;
+    private javax.swing.JLabel jLabel21;
     private javax.swing.JLabel jLabel26;
     private javax.swing.JLabel jLabel27;
     private javax.swing.JLabel jLabel28;
@@ -10018,68 +11556,104 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JScrollPane jScrollPane5;
     private javax.swing.JScrollPane jScrollPane6;
     private javax.swing.JScrollPane jScrollPane7;
+    private javax.swing.JScrollPane jScrollPane8;
     private javax.swing.JTextArea jTextArea1;
     private javax.swing.JTextField jTextField11;
     private javax.swing.JLabel labelFact;
     private javax.swing.JLabel lblAccNota;
+    private javax.swing.JLabel lblBalanceNetoTransferencias;
     private javax.swing.JLabel lblBoletaCobro;
     private javax.swing.JLabel lblBoletaTitulo;
     private javax.swing.JLabel lblBuscarProd;
     private javax.swing.JLabel lblCCD;
     private javax.swing.JLabel lblCCD1;
-    private javax.swing.JLabel lblCambioTitulo;
-    private javax.swing.JLabel lblCantidadOperacionesHistorialCaja;
     private javax.swing.JLabel lblClienteCobro;
     private javax.swing.JLabel lblClienteDCC;
+    private javax.swing.JLabel lblClienteDevolucion;
     private javax.swing.JLabel lblClienteTitulo;
+    private javax.swing.JLabel lblCobrosCierreCaja;
+    private javax.swing.JLabel lblCobrosCierreTitulo;
     private javax.swing.JLabel lblComprasTotalesPCC;
     private javax.swing.JTextField lblCondIVAPCC;
     private javax.swing.JLabel lblDescuentoTotalPCC;
     private javax.swing.JLabel lblDescuentoValorPCC;
     private javax.swing.JLabel lblDesdeHistorialCaja;
+    private javax.swing.JLabel lblDesdeTransferencias;
     private javax.swing.JTextField lblDomicilioPCC;
-    private javax.swing.JLabel lblEstadoHistorialCaja;
+    private javax.swing.JLabel lblEgresosCierreCaja;
+    private javax.swing.JLabel lblEgresosCierreTitulo;
+    private javax.swing.JLabel lblEstadoCierreCaja;
+    private javax.swing.JLabel lblEstadoVentaDevolucion;
     private javax.swing.JLabel lblFact;
+    private javax.swing.JLabel lblFechaCierreCaja;
+    private javax.swing.JLabel lblFechaCierreTitulo;
     private javax.swing.JLabel lblFechaDCC;
+    private javax.swing.JLabel lblFechaVentaDevolucion;
+    private javax.swing.JLabel lblFiltrosTransferencias;
     private javax.swing.JLabel lblHastaHistorialCaja;
+    private javax.swing.JLabel lblHastaTransferencias;
     private javax.swing.JLabel lblHeaderAgregar;
     private javax.swing.JLabel lblHeaderAgregar1;
     private javax.swing.JLabel lblHeaderModificar;
     private javax.swing.JLabel lblHeaderModificar1;
+    private javax.swing.JLabel lblHistorialMov;
+    private javax.swing.JLabel lblHistorialTransferencias;
+    private javax.swing.JLabel lblImporteTotalDevolucion;
+    private javax.swing.JLabel lblInfoCierreCaja;
+    private javax.swing.JLabel lblIngresosCierreCaja;
+    private javax.swing.JLabel lblIngresosCierreTitulo;
     private javax.swing.JLabel lblInteresesPCC;
     private javax.swing.JLabel lblListaCC;
     private javax.swing.JLabel lblMPDCC;
-    private javax.swing.JLabel lblMetodoHistorialCaja;
-    private javax.swing.JLabel lblMontoAbonadoTitulo;
+    private javax.swing.JLabel lblModalidadVentaDevolucion;
     private javax.swing.JLabel lblMontoCobro;
     private javax.swing.JLabel lblMontoMovimientoCaja;
     private javax.swing.JLabel lblMontoTitulo;
+    private javax.swing.JLabel lblMontoTransferencia;
     private javax.swing.JLabel lblMotivoMovimientoCaja;
+    private javax.swing.JLabel lblMotivoTransferencia;
     private javax.swing.JLabel lblNP2;
     private javax.swing.JLabel lblNuevoProveedorR;
     private javax.swing.JLabel lblNumVentaDCC;
     private javax.swing.JLabel lblPCC;
+    private javax.swing.JLabel lblReferenciaTransferencia;
+    private javax.swing.JLabel lblRegistrarTransferencia;
+    private javax.swing.JLabel lblResumenTransferencias;
     private javax.swing.JLabel lblSCCD;
     private javax.swing.JLabel lblSeleccioneOPCGCC;
     private javax.swing.JLabel lblSinCobros;
     private javax.swing.JLabel lblStockTotalP;
+    private javax.swing.JLabel lblSubTituloCajaInicio;
     private javax.swing.JLabel lblSubTotalValorPCC;
-    private javax.swing.JLabel lblTipoHistorialCaja;
+    private javax.swing.JLabel lblTipoFiltroTransferencias;
     private javax.swing.JLabel lblTipoMovimientoCaja;
+    private javax.swing.JLabel lblTipoTransferencia;
+    private javax.swing.JLabel lblTituloCajaInicio;
     private javax.swing.JLabel lblTituloCobros;
+    private javax.swing.JLabel lblTituloDevoluciones;
     private javax.swing.JLabel lblTituloHistorialCaja;
+    private javax.swing.JLabel lblTituloImporteDevolucion;
     private javax.swing.JLabel lblTituloInformeVentasCaja;
-    private javax.swing.JLabel lblTituloMetodosInformeCaja;
     private javax.swing.JLabel lblTituloModificarProveedor;
     private javax.swing.JLabel lblTituloMovimientoCaja;
+    private javax.swing.JLabel lblTituloTransferenciasCaja;
     private javax.swing.JLabel lblTotal;
+    private javax.swing.JLabel lblTotalCobrosHistorial;
     private javax.swing.JLabel lblTotalDCC;
+    private javax.swing.JLabel lblTotalDevolucionesHistorial;
+    private javax.swing.JLabel lblTotalEgresosTransferencias;
+    private javax.swing.JLabel lblTotalIngresosTransferencias;
+    private javax.swing.JLabel lblTotalMovimientosHistorial;
     private javax.swing.JLabel lblTotalProductosP;
     private javax.swing.JLabel lblTotalProveedoresP;
-    private javax.swing.JLabel lblTotalVentasHistorialCaja;
+    private javax.swing.JLabel lblTotalTransferenciasHistorial;
+    private javax.swing.JLabel lblTotalVentaDevolucion;
     private javax.swing.JLabel lblTotalVentasInformeCaja;
     private javax.swing.JLabel lblTotalVentasTituloCaja;
+    private javax.swing.JLabel lblValorBalanceTransferencias;
     private javax.swing.JLabel lblValorCuotaPCC;
+    private javax.swing.JLabel lblValorEgresosTransferencias;
+    private javax.swing.JLabel lblValorIngresosTransferencias;
     private javax.swing.JLabel lblVendedorCobro;
     private javax.swing.JLabel lblVendedorDCC;
     private javax.swing.JLabel lblVendedorTitulo;
@@ -10089,14 +11663,23 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel listaPanel;
     private javax.swing.JPanel metodoPago;
     private javax.swing.JPanel navbarADMInicio;
+    private javax.swing.JPanel panelBienvenidaCaja;
+    private javax.swing.JPanel panelBuscarVentaDevolucion;
     private javax.swing.JPanel panelCli;
     private javax.swing.JPanel panelCobrosCaja;
+    private javax.swing.JPanel panelCobrosHistorial;
     private javax.swing.JPanel panelContenidoInicioCaja;
     private javax.swing.JPanel panelDatosProveedorModificar;
     private javax.swing.JPanel panelDatosProveedorRegistro;
+    private javax.swing.JPanel panelDetalleDevolucion;
+    private javax.swing.JPanel panelDevolucionesCaja;
+    private javax.swing.JPanel panelDevolucionesHistorial;
     private javax.swing.JPanel panelFact;
     private javax.swing.JPanel panelFiltrosHistorialCaja;
+    private javax.swing.JPanel panelFiltrosTransferencias;
+    private javax.swing.JPanel panelGestionIngresos;
     private javax.swing.JPanel panelHistorialCaja;
+    private javax.swing.JPanel panelHistorialMovimientosM;
     private javax.swing.JPanel panelInformeVentasCaja;
     private javax.swing.JPanel panelInicioCaja;
     private javax.swing.JPanel panelListaCobros;
@@ -10104,9 +11687,15 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel panelMetodosPagoInformeCaja;
     private javax.swing.JPanel panelModificarProveedor;
     private javax.swing.JPanel panelMovimientoCaja;
+    private javax.swing.JPanel panelMovimientosHistorial;
+    private javax.swing.JPanel panelProductosDevolucion;
     private javax.swing.JPanel panelRegistrarProveedor;
+    private javax.swing.JPanel panelRegistrarTransferencia;
     private javax.swing.JPanel panelResumenInformeCaja;
+    private javax.swing.JPanel panelResumenTransferencias;
     private javax.swing.JPanel panelTarjetaCobro;
+    private javax.swing.JPanel panelTransferenciasCaja;
+    private javax.swing.JPanel panelTransferenciasHistorial;
     private javax.swing.JPanel pnlAccAdministracion;
     private javax.swing.JPanel pnlAccBotones;
     private javax.swing.JPanel pnlAccCaja;
@@ -10133,18 +11722,31 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel resumenPanel;
     private javax.swing.JScrollPane scrollAccModulos;
     private javax.swing.JScrollPane scrollCobros;
-    private javax.swing.JScrollPane scrollHistorialCaja;
+    private javax.swing.JScrollPane scrollCobrosHistorial;
+    private javax.swing.JScrollPane scrollDevolucionesHistorial;
+    private javax.swing.JScrollPane scrollHistorialTransferencias;
     private javax.swing.JScrollPane scrollMetodosPagoInformeCaja;
+    private javax.swing.JScrollPane scrollMotivoDevolucion;
     private javax.swing.JScrollPane scrollMotivoMovimientoCaja;
+    private javax.swing.JScrollPane scrollMotivoTransferencia;
+    private javax.swing.JScrollPane scrollMovimientosHistorial;
+    private javax.swing.JScrollPane scrollProductosDevolucion;
     private javax.swing.JScrollPane scrollRoles;
     private javax.swing.JScrollPane scrollTablaProveedores;
-    private javax.swing.JTable tablaHistorialCaja;
+    private javax.swing.JScrollPane scrollTransferenciasHistorial;
+    private javax.swing.JTable tablaCobrosHistorial;
+    private javax.swing.JTable tablaDevolucionesHistorial;
+    private javax.swing.JTable tablaHistMovM;
     private javax.swing.JTable tablaListaCC;
     private javax.swing.JTable tablaMetodosPagoInformeCaja;
     private javax.swing.JTable tablaMiPersonal;
+    private javax.swing.JTable tablaMovimientosHistorial;
+    private javax.swing.JTable tablaProductosDevolucion;
     private javax.swing.JTable tablaProductosP;
     private javax.swing.JTable tablaProductosV;
     private javax.swing.JTable tablaProveedores;
+    private javax.swing.JTable tablaTransferencias;
+    private javax.swing.JTable tablaTransferenciasHistorial;
     private javax.swing.JTable tablaVenta;
     private javax.swing.JScrollPane tableOferta;
     private javax.swing.JScrollPane tablePromo;
@@ -10154,10 +11756,11 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtAccBuscar;
     private javax.swing.JTextField txtAccMail;
     private javax.swing.JTextField txtAccRolActual;
+    private javax.swing.JTextField txtBoletaDevolucion;
     private javax.swing.JTextField txtBuscarRazonSocial;
     private javax.swing.JTextField txtBuscarRubro;
-    private javax.swing.JTextField txtCambioCobro;
     private javax.swing.JTextField txtCantV;
+    private javax.swing.JTextField txtCantidadDevolucion;
     private javax.swing.JPasswordField txtClaveUsuario;
     private javax.swing.JLabel txtCliDCC;
     private javax.swing.JTextField txtCodP;
@@ -10176,6 +11779,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtDescV;
     private javax.swing.JTextField txtDescripcionPP;
     private javax.swing.JTextField txtDescuento;
+    private com.toedter.calendar.JDateChooser txtDesdeTransferencias;
     private javax.swing.JLabel txtDetalleDCC;
     private javax.swing.JLabel txtDetalleDCC1;
     private javax.swing.JLabel txtDetalleDCC2;
@@ -10189,16 +11793,19 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtEmailModificarProveedor;
     private javax.swing.JTextField txtEmailProveedor;
     private javax.swing.JLabel txtFechaDCC;
-    private javax.swing.JFormattedTextField txtFechaDesdeHistorialCaja;
-    private javax.swing.JFormattedTextField txtFechaHastaHistorialCaja;
+    private com.toedter.calendar.JDateChooser txtFechaDesdeHistorialCaja;
+    private com.toedter.calendar.JDateChooser txtFechaHastaHistorialCaja;
     private javax.swing.JTextField txtFiltroCuit;
     private javax.swing.JTextField txtFiltroRS;
+    private com.toedter.calendar.JDateChooser txtHastaTransferencias;
     private javax.swing.JTextField txtIVA;
     private javax.swing.JLabel txtMPDCC;
     private javax.swing.JTextField txtMail;
     private javax.swing.JTextField txtMailUsuario;
-    private javax.swing.JTextField txtMontoAbonadoCobro;
     private javax.swing.JTextField txtMontoMovimientoCaja;
+    private javax.swing.JTextField txtMontoTransferencia;
+    private javax.swing.JTextArea txtMotivoDevolucion;
+    private javax.swing.JTextArea txtMotivoTransferencia;
     private javax.swing.JLabel txtNomCC;
     private javax.swing.JTextField txtNomEmpresa;
     private javax.swing.JTextField txtNomUsuario;
@@ -10213,6 +11820,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtProvEmpresa;
     private javax.swing.JTextField txtRS;
     private javax.swing.JTextField txtRazonSocialPCC;
+    private javax.swing.JTextField txtReferenciaTransferencia;
     private javax.swing.JTextField txtRolesDescripcion;
     private javax.swing.JTextField txtRubroModificarProveedor;
     private javax.swing.JTextField txtRubroProveedor;

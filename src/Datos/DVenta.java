@@ -13,47 +13,34 @@ public class DVenta {
 
     private SqlConection conexion = new SqlConection();
 
-    public boolean Insertar(Venta venta) {
-        try {
-            Connection cn = conexion.getConexion();
-            venta.setNumVenta(obtenerProximoNumVenta(cn));
-            String sql = "INSERT INTO Venta "
-                    + "(numVenta, fecha, total, cuotas, interes, tipoComprobante, "
-                    + "idMetodoPago, idIVA, idCliente, idVendedor) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-            PreparedStatement ps = cn.prepareStatement(sql);
-
-            ps.setInt(1, venta.getNumVenta());
-            ps.setDate(2, new java.sql.Date(venta.getFecha().getTime()));
-            ps.setFloat(3, venta.getTotal());
-            ps.setInt(4, venta.getCuotas());
-            ps.setFloat(5, venta.getInteres());
-            ps.setString(6, venta.getTipoComprobante());
-            ps.setInt(7, venta.getIdMetodoPago());
-            ps.setInt(8, venta.getIdIVA());
-            ps.setInt(9, venta.getIdCliente());
-            ps.setInt(10, venta.getIdVendedor());
-
-            return ps.executeUpdate() > 0;
-
-        } catch (Exception e) {
-            System.out.println("Error al registrar venta: " + e.getMessage());
-            return false;
+    public Venta.Modalidad obtenerModalidad(Connection conn, int idCliente) throws SQLException {
+        String sql = "SELECT tipoCliente FROM dbo.Cliente WITH (HOLDLOCK) WHERE idCliente = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idCliente);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String tipo = rs.getString(1);
+                    if (tipo != null && "Cuenta Corriente".equalsIgnoreCase(tipo.trim())) {
+                        return Venta.Modalidad.CuentaCorriente;
+                    }
+                    if (tipo != null && "Cliente".equalsIgnoreCase(tipo.trim())) {
+                        return Venta.Modalidad.Directa;
+                    }
+                }
+            }
         }
+        throw new SQLException("El cliente no existe o su tipo no permite determinar la modalidad de venta.");
     }
 
-    public int insertarConId(Venta venta) throws Exception {
-        Connection conn = conexion.getConexion();
-        venta.setNumVenta(obtenerProximoNumVenta(conn));
-        String sql = "INSERT INTO Venta "
+    public int insertarConId(Connection conn, Venta venta, int numero, Venta.Modalidad modalidad) throws SQLException {
+        String sql = "INSERT INTO dbo.Venta "
                 + "(numVenta, fecha, total, cuotas, interes, tipoComprobante, "
-                + "idMetodoPago, idIVA, idCliente, idVendedor) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "idMetodoPago, idIVA, idCliente, idVendedor, estado, modalidad) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pendiente', ?)";
 
         try (PreparedStatement ps = conn.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
 
-            ps.setInt(1, venta.getNumVenta());
+            ps.setInt(1, numero);
             ps.setDate(2, new java.sql.Date(venta.getFecha().getTime()));
             ps.setFloat(3, venta.getTotal());
             ps.setInt(4, venta.getCuotas());
@@ -63,17 +50,23 @@ public class DVenta {
             ps.setInt(8, venta.getIdIVA());
             ps.setInt(9, venta.getIdCliente());
             ps.setInt(10, venta.getIdVendedor());
+            ps.setString(11, modalidad.name());
 
-            ps.executeUpdate();
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("La cabecera de venta no afectó exactamente una fila.");
+            }
 
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
-                    return rs.getInt(1);
+                    int id = rs.getInt(1);
+                    if (id > 0 && !rs.next()) {
+                        return id;
+                    }
                 }
             }
         }
 
-        throw new Exception("No se pudo obtener el ID de la venta generada.");
+        throw new SQLException("No se obtuvo una clave válida para la venta.");
     }
 
     public List<Venta> listarVentasCliente(int idCliente) throws Exception {
@@ -103,6 +96,8 @@ public class DVenta {
                     v.setIdIVA(rs.getInt("idIVA"));
                     v.setIdCliente(rs.getInt("idCliente"));
                     v.setIdVendedor(rs.getInt("idVendedor"));
+                    String modalidad = rs.getString("modalidad");
+                    v.setModalidad(modalidad == null ? null : Venta.Modalidad.valueOf(modalidad));
 
                     lista.add(v);
                 }
@@ -157,9 +152,10 @@ public class DVenta {
         return saldoPendiente;
     }
 
-    public int obtenerProximoNumVenta(Connection conn) throws Exception {
+    public int obtenerProximoNumVenta(Connection conn) throws SQLException {
 
-        String sql = "SELECT ISNULL(MAX(numVenta), 0) + 1 AS proximo FROM Venta";
+        // Con autocommit desactivado, el bloqueo de actualización/rango dura hasta finalizar la transacción.
+        String sql = "SELECT ISNULL(MAX(numVenta), 0) + 1 AS proximo FROM dbo.Venta WITH (UPDLOCK, HOLDLOCK)";
 
         try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
@@ -167,6 +163,6 @@ public class DVenta {
             }
         }
 
-        return 1;
+        throw new SQLException("No se pudo determinar el próximo número de venta.");
     }
 }

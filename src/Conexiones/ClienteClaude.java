@@ -18,13 +18,16 @@ public class ClienteClaude implements ServicioIA {
 
     private final String apiKey;
     private final String modelo;
+    private final Duration timeout;
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
+            .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
-    public ClienteClaude(String apiKey, String modelo) {
+    ClienteClaude(String apiKey, String modelo, Duration timeout) {
         this.apiKey = apiKey;
         this.modelo = modelo;
+        this.timeout = timeout;
     }
 
     @Override
@@ -36,41 +39,44 @@ public class ClienteClaude implements ServicioIA {
                 "messages", List.of(Map.of("role", "user", "content", mensaje))));
 
         HttpRequest pedido = HttpRequest.newBuilder(URL)
-                .timeout(Duration.ofSeconds(120))
+                .timeout(timeout)
                 .header("x-api-key", apiKey)
                 .header("anthropic-version", "2023-06-01")
                 .header("content-type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(cuerpo, StandardCharsets.UTF_8))
                 .build();
 
-        HttpResponse<String> respuesta = http.send(pedido,
-                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-
-        Object json = Json.leer(respuesta.body());
-        if (respuesta.statusCode() != 200) {
-            throw new IOException("La API de Claude respondió " + respuesta.statusCode() + ": "
-                    + mensajeDeError(json));
-        }
-        // Respuesta: {"content":[{"type":"text","text":"..."}], "stop_reason": "...", ...}
-        Map<?, ?> raiz = (Map<?, ?>) json;
-        StringBuilder texto = new StringBuilder();
-        for (Object bloque : (List<?>) raiz.get("content")) {
-            Map<?, ?> b = (Map<?, ?>) bloque;
-            if ("text".equals(b.get("type"))) {
-                texto.append(b.get("text"));
-            }
-        }
-        if ("max_tokens".equals(raiz.get("stop_reason"))) {
-            throw new IOException("La respuesta de la IA quedó cortada (max_tokens). Subí max_tokens.");
-        }
-        return texto.toString();
+        HttpResponse<String> respuesta = TransporteIA.enviar(http, pedido, "Claude");
+        return interpretar(respuesta.statusCode(), respuesta.body());
     }
 
-    private static String mensajeDeError(Object json) {
-        if (json instanceof Map<?, ?> m && m.get("error") instanceof Map<?, ?> e) {
-            return String.valueOf(e.get("message"));
+    static String interpretar(int estado, String cuerpo) throws ServicioIA.Fallo {
+        if (estado != 200) {
+            throw TransporteIA.estadoHttp("Claude", estado);
         }
-        return String.valueOf(json);
+        Map<?, ?> raiz = TransporteIA.objetoJson(cuerpo, "Claude");
+        if ("max_tokens".equals(raiz.get("stop_reason"))) {
+            throw new ServicioIA.Fallo("Claude devolvió una respuesta truncada por el límite de generación.");
+        }
+        if (!(raiz.get("content") instanceof List<?> bloques)) {
+            throw TransporteIA.respuestaInvalida("Claude");
+        }
+        StringBuilder texto = new StringBuilder();
+        for (Object bloque : bloques) {
+            if (!(bloque instanceof Map<?, ?> b)) {
+                throw TransporteIA.respuestaInvalida("Claude");
+            }
+            if ("text".equals(b.get("type"))) {
+                if (!(b.get("text") instanceof String contenido)) {
+                    throw TransporteIA.respuestaInvalida("Claude");
+                }
+                texto.append(contenido);
+            }
+        }
+        if (texto.toString().isBlank()) {
+            throw TransporteIA.respuestaInvalida("Claude");
+        }
+        return texto.toString();
     }
 
     @Override

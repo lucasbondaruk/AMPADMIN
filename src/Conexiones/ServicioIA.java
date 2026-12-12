@@ -9,6 +9,13 @@ import java.io.IOException;
  */
 public interface ServicioIA {
 
+    /** Error con un mensaje controlado que se puede mostrar en el informe. */
+    final class Fallo extends IOException {
+        Fallo(String mensaje) {
+            super(mensaje);
+        }
+    }
+
     /**
      * Envía un mensaje y devuelve el texto de la respuesta.
      *
@@ -26,6 +33,6 @@ public interface ServicioIA {
         return completar(instrucciones, mensaje);
     }
 
-    /** Nombre legible para mostrar en pantalla y en el PDF, p. ej. "Claude (claude-sonnet-5-5)". */
+    /** Nombre legible para mostrar en pantalla y en el PDF. */
     String descripcion();
 }

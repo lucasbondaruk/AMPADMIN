@@ -71,6 +71,7 @@ public class NOferta {
     }
 
     public boolean guardarOferta(Oferta oferta) {
+        validarOferta(oferta);
         String sql = "INSERT INTO Oferta (IdProducto, DescuentoPorcentaje, PrecioPromocional, FechaInicio, FechaFin, Estado) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, oferta.getIdProducto());
@@ -83,6 +84,31 @@ public class NOferta {
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
+        }
+    }
+
+    public static boolean vigenteEnFecha(Oferta oferta, java.time.LocalDate fecha) {
+        var zona = java.time.ZoneId.systemDefault();
+        var inicio = java.time.Instant.ofEpochMilli(oferta.getFechaInicio().getTime()).atZone(zona).toLocalDate();
+        var fin = java.time.Instant.ofEpochMilli(oferta.getFechaFin().getTime()).atZone(zona).toLocalDate();
+        return !fecha.isBefore(inicio) && !fecha.isAfter(fin);
+    }
+
+    static void validarOferta(Oferta oferta) {
+        if (oferta == null || oferta.getIdProducto() <= 0
+                || oferta.getFechaInicio() == null || oferta.getFechaFin() == null) {
+            throw new IllegalArgumentException("Seleccione un producto y las fechas de la oferta.");
+        }
+        if (oferta.getFechaInicio().after(oferta.getFechaFin())) {
+            throw new IllegalArgumentException("La fecha de inicio no puede ser posterior a la de fin.");
+        }
+        double porcentaje = oferta.getDescuentoPorcentaje();
+        if (!Double.isFinite(porcentaje) || porcentaje < 1 || porcentaje > 100
+                || porcentaje != Math.rint(porcentaje)) {
+            throw new IllegalArgumentException("El descuento debe ser un entero entre 1 y 100.");
+        }
+        if (!Double.isFinite(oferta.getPrecioPromocional()) || oferta.getPrecioPromocional() < 0) {
+            throw new IllegalArgumentException("El precio promocional no es v\u00e1lido.");
         }
     }
 
