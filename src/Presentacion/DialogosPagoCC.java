@@ -50,13 +50,31 @@ final class DialogosPagoCC {
 
     /** Lista de cuentas corrientes encontradas. Devuelve la elegida o null si se canceló. */
     static ClienteCC elegirCliente(Component padre, List<ClienteCC> clientes) {
-        JDialog d = crearDialogo(padre, "Cuentas corrientes encontradas");
-        final ClienteCC[] elegido = {null};
+        return elegirCliente(padre, clientes, "Cuentas corrientes encontradas",
+                "Se encontraron " + clientes.size() + " coincidencias. Eleg\u00ed la cuenta que va a pagar:");
+    }
 
-        DefaultListModel<ClienteCC> modelo = new DefaultListModel<>();
-        clientes.forEach(modelo::addElement);
-        JList<ClienteCC> lista = new JList<>(modelo);
-        lista.setCellRenderer(new RenderCliente());
+    /** Lista de clientes encontrados con título y aclaración propios. Devuelve el elegido o null. */
+    static ClienteCC elegirCliente(Component padre, List<ClienteCC> clientes, String titulo, String aclaracion) {
+        return elegir(padre, clientes, titulo, aclaracion, c -> c.cliente.getRazonSocial(), c -> {
+            String dom = c.cliente.getDomicilio();
+            return "CUIT/CUIL " + texto(c.cliente.getCuit()) + (dom == null || dom.isBlank() ? "" : "   \u00b7   " + dom);
+        });
+    }
+
+    /**
+     * Ventana para elegir una opción de una lista (clientes, productos...). Cada fila muestra
+     * un texto principal en negrita y un detalle en gris. Devuelve la elegida o null si se canceló.
+     */
+    static <T> T elegir(Component padre, List<T> opciones, String titulo, String aclaracion,
+            java.util.function.Function<T, String> principal, java.util.function.Function<T, String> detalle) {
+        JDialog d = crearDialogo(padre, titulo);
+        final java.util.List<T> elegido = new java.util.ArrayList<>();
+
+        DefaultListModel<T> modelo = new DefaultListModel<>();
+        opciones.forEach(modelo::addElement);
+        JList<T> lista = new JList<>(modelo);
+        lista.setCellRenderer(new RenderOpcion<>(principal, detalle));
         lista.setSelectedIndex(0);
         lista.setFixedCellHeight(62);
         lista.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -64,10 +82,9 @@ final class DialogosPagoCC {
         JScrollPane scroll = new JScrollPane(lista);
         scroll.setBorder(BorderFactory.createLineBorder(LINEA));
         scroll.getVerticalScrollBar().setUnitIncrement(16);
-        scroll.setPreferredSize(new Dimension(520, Math.min(5, clientes.size()) * 62 + 4));
+        scroll.setPreferredSize(new Dimension(560, Math.min(5, opciones.size()) * 62 + 4));
 
-        JLabel subtitulo = new JLabel("Se encontraron " + clientes.size()
-                + " coincidencias. Elegí la cuenta que va a pagar:");
+        JLabel subtitulo = new JLabel(aclaracion);
         subtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         subtitulo.setForeground(GRIS_TEXTO);
         subtitulo.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
@@ -79,8 +96,9 @@ final class DialogosPagoCC {
         cuerpo.add(scroll, BorderLayout.CENTER);
 
         Runnable aceptar = () -> {
-            elegido[0] = lista.getSelectedValue();
-            if (elegido[0] != null) {
+            T valor = lista.getSelectedValue();
+            if (valor != null) {
+                elegido.add(valor);
                 d.dispose();
             }
         };
@@ -103,33 +121,32 @@ final class DialogosPagoCC {
         armar(d, cuerpo, cancelar, seleccionar);
         d.getRootPane().setDefaultButton(seleccionar);
         mostrar(d, padre);
-        return elegido[0];
+        return elegido.isEmpty() ? null : elegido.get(0);
     }
 
-    private static final class RenderCliente extends JPanel implements ListCellRenderer<ClienteCC> {
+    private static final class RenderOpcion<T> extends JPanel implements ListCellRenderer<T> {
 
         private final JLabel nombre = new JLabel();
         private final JLabel detalle = new JLabel();
+        private final java.util.function.Function<T, String> textoPrincipal;
+        private final java.util.function.Function<T, String> textoDetalle;
 
-        RenderCliente() {
+        RenderOpcion(java.util.function.Function<T, String> principal, java.util.function.Function<T, String> detalle) {
+            this.textoPrincipal = principal;
+            this.textoDetalle = detalle;
             setLayout(new BorderLayout(0, 2));
-            setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(0, 0, 1, 0, LINEA),
-                    BorderFactory.createEmptyBorder(8, 14, 8, 14)));
             nombre.setFont(new Font("Segoe UI", Font.BOLD, 16));
-            detalle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-            detalle.setForeground(GRIS_TEXTO);
+            this.detalle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+            this.detalle.setForeground(GRIS_TEXTO);
             add(nombre, BorderLayout.CENTER);
-            add(detalle, BorderLayout.SOUTH);
+            add(this.detalle, BorderLayout.SOUTH);
         }
 
         @Override
-        public Component getListCellRendererComponent(JList<? extends ClienteCC> list, ClienteCC c,
+        public Component getListCellRendererComponent(JList<? extends T> list, T valor,
                 int index, boolean seleccionado, boolean foco) {
-            nombre.setText(c.cliente.getRazonSocial());
-            String dom = c.cliente.getDomicilio();
-            detalle.setText("CUIT/CUIL " + texto(c.cliente.getCuit())
-                    + (dom == null || dom.isBlank() ? "" : "   ·   " + dom));
+            nombre.setText(textoPrincipal.apply(valor));
+            detalle.setText(textoDetalle.apply(valor));
             setBackground(seleccionado ? AZUL_SELECCION : Color.WHITE);
             nombre.setForeground(seleccionado ? AZUL : new Color(40, 40, 40));
             setBorder(BorderFactory.createCompoundBorder(
@@ -139,9 +156,6 @@ final class DialogosPagoCC {
         }
     }
 
-    // ------------------------------------------------------------------ confirmar pago
-
-    /** Resumen del pago antes de registrarlo. Devuelve true si se confirmó. */
     static boolean confirmarPago(Component padre, String cliente, int ventas, String metodo,
             String cuotas, String descuentos, boolean descuentoAplicado, String subtotal,
             String intereses, String total) {

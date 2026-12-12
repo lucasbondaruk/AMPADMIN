@@ -70,6 +70,37 @@ public class NCliente {
         return dcc.select(normalizarCuit(cuit));
     }
 
+    /**
+     * Busca clientes activos para una venta. Con un CUIT/CUIL completo (11 dígitos) busca ese
+     * cliente; si no aparece, o si el CUIT está incompleto, busca por nombre/razón social
+     * (todas las palabras, en cualquier orden) y por los dígitos del CUIT que se hayan escrito.
+     */
+    public List<Cliente> buscar(String cuit, String nombre) throws Exception {
+        String digitos = cuit == null ? "" : cuit.replaceAll("[^0-9]", "");
+        List<String> palabras = new java.util.ArrayList<>();
+        if (nombre != null) {
+            for (String palabra : nombre.trim().split("\\s+")) {
+                if (!palabra.isBlank()) {
+                    palabras.add(palabra);
+                }
+            }
+        }
+        if (digitos.isEmpty() && palabras.isEmpty()) {
+            throw new IllegalArgumentException("Ingres\u00e1 el CUIT/CUIL o el nombre / raz\u00f3n social del cliente.");
+        }
+        if (digitos.length() == 11) {
+            Cliente exacto = dcc.select(digitos);
+            if (exacto != null) {
+                return List.of(exacto);
+            }
+            if (palabras.isEmpty()) {
+                return List.of();
+            }
+            digitos = "";
+        }
+        return dcc.buscar(palabras, digitos);
+    }
+
     public static boolean coincideCuit(Cliente cliente, String cuit) {
         try {
             return cliente != null && normalizarCuit(cliente.getCuit()).equals(normalizarCuit(cuit));

@@ -52,6 +52,14 @@ public final class LayoutProporcional implements LayoutManager2 {
             // el espacio que ocupan sus componentes (igual que calcula AbsoluteLayout).
             int ancho = anchoDiseno;
             int alto = altoDiseno;
+            // Si en el diseñador se le fijó un tamaño al panel (preferredSize), ese es su tamaño
+            // de diseño. Si no, se mediría hasta el componente más bajo y todo se estiraría
+            // hasta pegarse al borde (los botones de abajo quedarían cortados).
+            if ((ancho <= 0 || alto <= 0) && contenedor instanceof javax.swing.JComponent jc && jc.isPreferredSizeSet()) {
+                Dimension fijado = jc.getPreferredSize();
+                ancho = ancho > 0 ? ancho : fijado.width;
+                alto = alto > 0 ? alto : fijado.height;
+            }
             if (ancho <= 0 || alto <= 0) {
                 int maxX = 0;
                 int maxY = 0;
