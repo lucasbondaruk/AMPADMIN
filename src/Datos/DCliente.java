@@ -147,6 +147,62 @@ public class DCliente {
         }
     }
 
+    /**
+     * Clientes activos cuyo nombre/razón social contiene todas las palabras indicadas
+     * (en cualquier orden) o cuyo CUIT/CUIL contiene los dígitos indicados.
+     * Devuelve como máximo 50, ordenados por razón social.
+     */
+    public List<Cliente> buscar(List<String> palabras, String digitosCuit) throws Exception {
+        List<String> condiciones = new ArrayList<>();
+        List<String> parametros = new ArrayList<>();
+        if (palabras != null && !palabras.isEmpty()) {
+            List<String> partes = new ArrayList<>();
+            for (String palabra : palabras) {
+                partes.add("razonSocial LIKE ? ESCAPE '\\'");
+                parametros.add("%" + escaparLike(palabra) + "%");
+            }
+            condiciones.add("(" + String.join(" AND ", partes) + ")");
+        }
+        if (digitosCuit != null && !digitosCuit.isEmpty()) {
+            condiciones.add(CUIT_NORMALIZADO + " LIKE ?");
+            parametros.add("%" + digitosCuit + "%");
+        }
+        List<Cliente> lista = new ArrayList<>();
+        if (condiciones.isEmpty()) {
+            return lista;
+        }
+        String sql = "SELECT TOP 50 * FROM dbo.Cliente WHERE estado = 'Activo' AND ("
+                + String.join(" OR ", condiciones) + ") ORDER BY razonSocial";
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            for (int i = 0; i < parametros.size(); i++) {
+                ps.setString(i + 1, parametros.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Cliente c = new Cliente();
+                    c.setIdCliente(rs.getInt("idCliente"));
+                    c.setRazonSocial(rs.getString("razonSocial"));
+                    c.setTelefono(rs.getString("telefono"));
+                    c.setCuit(rs.getString("cuit"));
+                    c.setfchaIngreso(rs.getDate("fchaIngreso"));
+                    c.setDomicilio(rs.getString("domicilio"));
+                    c.setMail(rs.getString("mail"));
+                    c.setTipoCliente(rs.getString("tipoCliente"));
+                    c.setEstado(rs.getString("estado"));
+                    c.setTipoPersona(rs.getString("tipoPersona"));
+                    c.setIdCondIva(rs.getInt("idCondIva"));
+                    lista.add(c);
+                }
+            }
+        }
+        return lista;
+    }
+
+    /** Escapa los comodines de LIKE para que %, _ y [ se busquen como texto. */
+    private static String escaparLike(String texto) {
+        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("[", "\\[");
+    }
+
     public List<Cliente> listar() {
         List<Cliente> lista = new ArrayList<>();
 

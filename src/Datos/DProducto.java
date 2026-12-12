@@ -225,6 +225,88 @@ public class DProducto {
         }
     }
 
+    /**
+     * Productos cuya descripción contiene todas las palabras indicadas (en cualquier orden).
+     * Devuelve como máximo 50, ordenados por descripción.
+     */
+    public List<Producto> buscarPorDescripcion(List<String> palabras) throws Exception {
+        List<Producto> lista = new ArrayList<>();
+        if (palabras == null || palabras.isEmpty()) {
+            return lista;
+        }
+        StringBuilder sql = new StringBuilder("""
+    SELECT TOP 50 p.*,
+           rp.descripcion AS rubro,
+           i.descripcion AS iva,
+           i.porcentaje,
+           tp.descripcion AS tipo,
+           tp.unidad,
+           pr.nombre,
+           sp.stockAct,
+           sp.stockMin,
+           sp.stockMax
+    FROM Producto p
+    INNER JOIN RubroProducto rp ON p.idRubroProducto = rp.idRubroProducto
+    INNER JOIN IVA i ON p.idIVA = i.idIVA
+    INNER JOIN TipoProducto tp ON p.idTipoProducto = tp.idTipoProducto
+    INNER JOIN Proveedor pr ON p.idProveedor = pr.idProveedor
+    INNER JOIN StockProducto sp ON p.idStockProducto = sp.idStockProducto
+    WHERE 1 = 1""");
+        for (int i = 0; i < palabras.size(); i++) {
+            sql.append(" AND p.descripcion LIKE ? ESCAPE '\\'");
+        }
+        sql.append(" ORDER BY p.descripcion");
+
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            for (int i = 0; i < palabras.size(); i++) {
+                String palabra = palabras.get(i).replace("\\", "\\\\").replace("%", "\\%")
+                        .replace("_", "\\_").replace("[", "\\[");
+                ps.setString(i + 1, "%" + palabra + "%");
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Producto p = new Producto();
+                    p.setIdProducto(rs.getInt("idProducto"));
+                    p.setCodigo(rs.getInt("codigo"));
+                    p.setDescripcion(rs.getString("descripcion"));
+                    p.setPrecioUnitario(rs.getFloat("precioUnitario"));
+
+                    StockProducto stock = new StockProducto();
+                    stock.setIdStockProducto(rs.getInt("idStockProducto"));
+                    stock.setStockAct(rs.getInt("stockAct"));
+                    stock.setStockMin(rs.getInt("stockMin"));
+                    stock.setStockMax(rs.getInt("stockMax"));
+                    p.setIdStockProducto(stock);
+
+                    RubroProducto rp = new RubroProducto();
+                    rp.setIdRubroProducto(rs.getInt("idRubroProducto"));
+                    rp.setDescripcion(rs.getString("rubro"));
+                    p.setIdRubroProducto(rp);
+
+                    IVA iva = new IVA();
+                    iva.setIdIVA(rs.getInt("idIVA"));
+                    iva.setDescripcion(rs.getString("iva"));
+                    iva.setPorcentaje(rs.getFloat("porcentaje"));
+                    p.setIdIVA(iva);
+
+                    TipoProducto tp = new TipoProducto();
+                    tp.setIdTipoProducto(rs.getInt("idTipoProducto"));
+                    tp.setDescripcion(rs.getString("tipo"));
+                    tp.setUnidad(rs.getString("unidad"));
+                    p.setIdTipoProducto(tp);
+
+                    Proveedor prov = new Proveedor();
+                    prov.setIdProveedor(rs.getInt("idProveedor"));
+                    prov.setNombre(rs.getString("nombre"));
+                    p.setIdProveedor(prov);
+
+                    lista.add(p);
+                }
+            }
+        }
+        return lista;
+    }
+
     public List<Producto> listar() {
 
         List<Producto> lista = new ArrayList<>();

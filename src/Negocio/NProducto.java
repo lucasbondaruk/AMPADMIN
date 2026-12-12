@@ -30,6 +30,35 @@ public class NProducto {
         return p;
     }
 
+    /**
+     * Búsqueda para la venta: con un código (solo números) busca ese producto; si no existe,
+     * o si no hay código, busca por descripción (todas las palabras, en cualquier orden).
+     */
+    public List<Producto> buscarParaVenta(String codigo, String descripcion) throws Exception {
+        String cod = codigo == null ? "" : codigo.trim();
+        List<String> palabras = new java.util.ArrayList<>();
+        if (descripcion != null) {
+            for (String palabra : descripcion.trim().split("\\s+")) {
+                if (!palabra.isBlank()) {
+                    palabras.add(palabra);
+                }
+            }
+        }
+        if (!cod.isEmpty() && !cod.matches("[0-9]+")) {
+            throw new IllegalArgumentException("El c\u00f3digo debe tener solo n\u00fameros.");
+        }
+        if (!cod.isEmpty()) {
+            Producto exacto = dProducto.buscarPorCodigo(cod);
+            if (exacto != null) {
+                return List.of(exacto);
+            }
+            if (palabras.isEmpty()) {
+                return List.of();
+            }
+        }
+        return dProducto.buscarPorDescripcion(palabras);
+    }
+
     public Producto select(int idProducto) {
 
         DProducto dProducto = new DProducto();
