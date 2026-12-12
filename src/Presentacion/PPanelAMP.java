@@ -127,6 +127,26 @@ import Negocio.NCierreCaja.Cierre;
 import Negocio.NPagoCuentaCorriente;
 import javax.swing.UIManager;
 import javax.swing.border.EtchedBorder;
+import Modelos.Modulos;
+import Modelos.Rol;
+import Negocio.NAccesosRol;
+import Negocio.NRol;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JCheckBox;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JCheckBox;
+import javax.swing.JOptionPane;
 
 public class PPanelAMP extends javax.swing.JFrame {
 
@@ -210,6 +230,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         revalidate();
         repaint();
         inicializarPaneles();
+        aplicarPermisos();
+        iniciarPanelRoles();
+        iniciarPanelAccesos();
     }
     private boolean opc;
 
@@ -301,6 +324,97 @@ public class PPanelAMP extends javax.swing.JFrame {
         jScrollPane6 = new javax.swing.JScrollPane();
         tablaMiPersonal = new javax.swing.JTable();
         btnEliminarPersonal = new javax.swing.JButton();
+        PanelConfigRoles = new javax.swing.JPanel();
+        jLabel8 = new javax.swing.JLabel();
+        btnRolesVolver = new javax.swing.JButton();
+        pnlRolesContenido = new javax.swing.JPanel();
+        pnlRolesSelector = new javax.swing.JPanel();
+        jLabel2 = new javax.swing.JLabel();
+        cmbRolesRol = new javax.swing.JComboBox<>();
+        jLabel3 = new javax.swing.JLabel();
+        txtRolesDescripcion = new javax.swing.JTextField();
+        scrollRoles = new javax.swing.JScrollPane();
+        pnlRolesModulos = new javax.swing.JPanel();
+        pnlRolInformes = new javax.swing.JPanel();
+        chkRolInformes = new javax.swing.JCheckBox();
+        chkRolInfOperativos = new javax.swing.JCheckBox();
+        chkRolInfGerenciales = new javax.swing.JCheckBox();
+        PnlRolEstadisticas = new javax.swing.JPanel();
+        chkRolEstadisticas = new javax.swing.JCheckBox();
+        chkRolEstVendedores = new javax.swing.JCheckBox();
+        chkRolEstVentas = new javax.swing.JCheckBox();
+        pnlRolVentas = new javax.swing.JPanel();
+        chkRolVentas = new javax.swing.JCheckBox();
+        pnlRolAdministracion = new javax.swing.JPanel();
+        chkRolAdministracion = new javax.swing.JCheckBox();
+        chkRolAdmPagos = new javax.swing.JCheckBox();
+        chkRolAdmClientes = new javax.swing.JCheckBox();
+        chkRolAdmListas = new javax.swing.JCheckBox();
+        pnlRolProductos = new javax.swing.JPanel();
+        chkRolProductos = new javax.swing.JCheckBox();
+        chkRolProdListas = new javax.swing.JCheckBox();
+        chkRolProdGestionar = new javax.swing.JCheckBox();
+        chkRolProdActualizar = new javax.swing.JCheckBox();
+        pnlRolProveedores = new javax.swing.JPanel();
+        chkRolProveedores = new javax.swing.JCheckBox();
+        pnlRolCaja = new javax.swing.JPanel();
+        chkRolCaja = new javax.swing.JCheckBox();
+        chkRolCajaCobros = new javax.swing.JCheckBox();
+        chkRolCajaDevoluciones = new javax.swing.JCheckBox();
+        chkRolCajaTransferencias = new javax.swing.JCheckBox();
+        chkRolCajaHistorial = new javax.swing.JCheckBox();
+        pnlRolesBotones = new javax.swing.JPanel();
+        btnRolesDescartar = new javax.swing.JButton();
+        btnRolesGuardar = new javax.swing.JButton();
+        PanelConfigAccesos = new javax.swing.JPanel();
+        jLabel11 = new javax.swing.JLabel();
+        btnAccVolver = new javax.swing.JButton();
+        pnlAccContenido = new javax.swing.JPanel();
+        pnlAccSelector = new javax.swing.JPanel();
+        jLabel4 = new javax.swing.JLabel();
+        cmbAccRol = new javax.swing.JComboBox<>();
+        jLabel5 = new javax.swing.JLabel();
+        txtAccRolActual = new javax.swing.JTextField();
+        txtAccBuscar = new javax.swing.JTextField();
+        jLabel13 = new javax.swing.JLabel();
+        cmbAccUsuario = new javax.swing.JComboBox<>();
+        jLabel14 = new javax.swing.JLabel();
+        txtAccMail = new javax.swing.JTextField();
+        jLabel15 = new javax.swing.JLabel();
+        lblAccNota = new javax.swing.JLabel();
+        scrollAccModulos = new javax.swing.JScrollPane();
+        pnlRolesModulos1 = new javax.swing.JPanel();
+        pnlRolInformes1 = new javax.swing.JPanel();
+        chkAccInformes = new javax.swing.JCheckBox();
+        chkAccInfOperativos = new javax.swing.JCheckBox();
+        chkAccInfGerenciales = new javax.swing.JCheckBox();
+        PnlAccEstadisticas = new javax.swing.JPanel();
+        chkAccEstadisticas = new javax.swing.JCheckBox();
+        chkAccEstVendedores = new javax.swing.JCheckBox();
+        chkAccEstVentas = new javax.swing.JCheckBox();
+        pnlAccVentas = new javax.swing.JPanel();
+        chkAccVentas = new javax.swing.JCheckBox();
+        pnlAccAdministracion = new javax.swing.JPanel();
+        chkAccAdministracion = new javax.swing.JCheckBox();
+        chkAccAdmPagos = new javax.swing.JCheckBox();
+        chkAccAdmClientes = new javax.swing.JCheckBox();
+        chkAccAdmListas = new javax.swing.JCheckBox();
+        pnlAccProductos = new javax.swing.JPanel();
+        chkAccProductos = new javax.swing.JCheckBox();
+        chkAccProdListas = new javax.swing.JCheckBox();
+        chkAccProdGestionar = new javax.swing.JCheckBox();
+        chkAccProdActualizar = new javax.swing.JCheckBox();
+        pnlAccProveedores = new javax.swing.JPanel();
+        chkAccProveedores = new javax.swing.JCheckBox();
+        pnlAccCaja = new javax.swing.JPanel();
+        chkAccCaja = new javax.swing.JCheckBox();
+        chkAccCajaCobros = new javax.swing.JCheckBox();
+        chkAccCajaDevoluciones = new javax.swing.JCheckBox();
+        chkAccCajaTransferencias = new javax.swing.JCheckBox();
+        chkAccCajaHistorial = new javax.swing.JCheckBox();
+        pnlAccBotones = new javax.swing.JPanel();
+        btnAccDescartar = new javax.swing.JButton();
+        btnAccGuardar = new javax.swing.JButton();
         administracionPanel = new javax.swing.JPanel();
         SubNavBarAdministracion = new javax.swing.JPanel();
         btnAClientes = new javax.swing.JButton();
@@ -607,7 +721,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblVendedorCobro = new javax.swing.JLabel();
         btnCobrarVenta = new javax.swing.JButton();
         lblSinCobros = new javax.swing.JLabel();
-        jLabel2 = new javax.swing.JLabel();
+        jLabel17 = new javax.swing.JLabel();
         panelHistorialCaja = new javax.swing.JPanel();
         lblTituloHistorialCaja = new javax.swing.JLabel();
         panelFiltrosHistorialCaja = new javax.swing.JPanel();
@@ -619,22 +733,22 @@ public class PPanelAMP extends javax.swing.JFrame {
         scrollCobrosHistorial = new javax.swing.JScrollPane();
         tablaCobrosHistorial = new javax.swing.JTable();
         lblTotalCobrosHistorial = new javax.swing.JLabel();
-        jLabel3 = new javax.swing.JLabel();
+        jLabel18 = new javax.swing.JLabel();
         panelMovimientosHistorial = new javax.swing.JPanel();
         scrollMovimientosHistorial = new javax.swing.JScrollPane();
         tablaMovimientosHistorial = new javax.swing.JTable();
         lblTotalMovimientosHistorial = new javax.swing.JLabel();
-        jLabel4 = new javax.swing.JLabel();
+        jLabel19 = new javax.swing.JLabel();
         panelDevolucionesHistorial = new javax.swing.JPanel();
         scrollDevolucionesHistorial = new javax.swing.JScrollPane();
         tablaDevolucionesHistorial = new javax.swing.JTable();
         lblTotalDevolucionesHistorial = new javax.swing.JLabel();
-        jLabel8 = new javax.swing.JLabel();
+        jLabel20 = new javax.swing.JLabel();
         panelTransferenciasHistorial = new javax.swing.JPanel();
         scrollTransferenciasHistorial = new javax.swing.JScrollPane();
         tablaTransferenciasHistorial = new javax.swing.JTable();
         lblTotalTransferenciasHistorial = new javax.swing.JLabel();
-        jLabel5 = new javax.swing.JLabel();
+        jLabel21 = new javax.swing.JLabel();
         panelInformeVentasCaja = new javax.swing.JPanel();
         lblTituloInformeVentasCaja = new javax.swing.JLabel();
         panelResumenInformeCaja = new javax.swing.JPanel();
@@ -1101,6 +1215,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAccesos.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnAccesos.setOpaque(true);
         btnAccesos.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        btnAccesos.addActionListener(this::btnAccesosActionPerformed);
         PanelConfigSeleccion.add(btnAccesos, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 340, 400, 250));
 
         btnMiNegocio.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
@@ -1133,6 +1248,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnRoles.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnRoles.setOpaque(true);
         btnRoles.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        btnRoles.addActionListener(this::btnRolesActionPerformed);
         PanelConfigSeleccion.add(btnRoles, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 340, 400, 250));
 
         btnVolverAInicio.setBackground(new java.awt.Color(117, 41, 27));
@@ -1353,6 +1469,484 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelConfigPersonal.add(HistorialEmpleados, new org.netbeans.lib.awtextra.AbsoluteConstraints(610, 80, 310, 520));
 
         PanelConfiguracion.add(PanelConfigPersonal, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 690));
+
+        PanelConfigRoles.setBackground(new java.awt.Color(236, 255, 253));
+        PanelConfigRoles.setMaximumSize(new java.awt.Dimension(980, 690));
+        PanelConfigRoles.setMinimumSize(new java.awt.Dimension(980, 690));
+        PanelConfigRoles.setPreferredSize(new java.awt.Dimension(980, 690));
+        PanelConfigRoles.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jLabel8.setBackground(new java.awt.Color(11, 55, 86));
+        jLabel8.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        jLabel8.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel8.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel8.setText("ROLES");
+        jLabel8.setToolTipText("");
+        jLabel8.setOpaque(true);
+        PanelConfigRoles.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
+
+        btnRolesVolver.setBackground(new java.awt.Color(117, 41, 27));
+        btnRolesVolver.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        btnRolesVolver.setForeground(new java.awt.Color(255, 255, 255));
+        btnRolesVolver.setText("Volver");
+        btnRolesVolver.setBorderPainted(false);
+        btnRolesVolver.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnRolesVolver.setFocusPainted(false);
+        btnRolesVolver.addActionListener(this::btnRolesVolverActionPerformed);
+        PanelConfigRoles.add(btnRolesVolver, new org.netbeans.lib.awtextra.AbsoluteConstraints(810, 640, 120, 30));
+
+        pnlRolesContenido.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolesContenido.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+        pnlRolesContenido.setLayout(new java.awt.BorderLayout());
+
+        pnlRolesSelector.setBorder(javax.swing.BorderFactory.createTitledBorder("Seleccionar Rol"));
+
+        jLabel2.setText("Rol:");
+
+        jLabel3.setText("Descripción:");
+
+        txtRolesDescripcion.setEditable(false);
+
+        javax.swing.GroupLayout pnlRolesSelectorLayout = new javax.swing.GroupLayout(pnlRolesSelector);
+        pnlRolesSelector.setLayout(pnlRolesSelectorLayout);
+        pnlRolesSelectorLayout.setHorizontalGroup(
+            pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlRolesSelectorLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 75, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(txtRolesDescripcion)
+                    .addGroup(pnlRolesSelectorLayout.createSequentialGroup()
+                        .addComponent(cmbRolesRol, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(0, 701, Short.MAX_VALUE)))
+                .addContainerGap())
+        );
+        pnlRolesSelectorLayout.setVerticalGroup(
+            pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlRolesSelectorLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel2)
+                    .addComponent(cmbRolesRol, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(pnlRolesSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel3)
+                    .addComponent(txtRolesDescripcion, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+
+        pnlRolesContenido.add(pnlRolesSelector, java.awt.BorderLayout.LINE_START);
+
+        PanelConfigRoles.add(pnlRolesContenido, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 930, 100));
+        pnlRolesContenido.getAccessibleContext().setAccessibleName("");
+
+        scrollRoles.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+
+        pnlRolesModulos.setBackground(new java.awt.Color(236, 255, 253));
+        pnlRolesModulos.setLayout(new java.awt.GridLayout(0, 3, 12, 12));
+
+        pnlRolInformes.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolInformes.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolInformes.setMaximumSize(new java.awt.Dimension(327, 368));
+        pnlRolInformes.setPreferredSize(new java.awt.Dimension(36, 46));
+        pnlRolInformes.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolInformes.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolInformes.setText("Informes");
+        pnlRolInformes.add(chkRolInformes);
+
+        chkRolInfOperativos.setText("Informes operativos");
+        pnlRolInformes.add(chkRolInfOperativos);
+
+        chkRolInfGerenciales.setText("Informes Gerenciales");
+        pnlRolInformes.add(chkRolInfGerenciales);
+
+        pnlRolesModulos.add(pnlRolInformes);
+
+        PnlRolEstadisticas.setBackground(new java.awt.Color(255, 255, 255));
+        PnlRolEstadisticas.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        PnlRolEstadisticas.setMaximumSize(new java.awt.Dimension(328, 368));
+        PnlRolEstadisticas.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolEstadisticas.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolEstadisticas.setText("Estadísticas");
+        PnlRolEstadisticas.add(chkRolEstadisticas);
+
+        chkRolEstVendedores.setText("Estadísticas de vendedores");
+        PnlRolEstadisticas.add(chkRolEstVendedores);
+
+        chkRolEstVentas.setText("Estadísticas de ventas");
+        PnlRolEstadisticas.add(chkRolEstVentas);
+
+        pnlRolesModulos.add(PnlRolEstadisticas);
+
+        pnlRolVentas.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolVentas.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolVentas.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolVentas.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolVentas.setText("Ventas");
+        chkRolVentas.addActionListener(this::chkRolVentasActionPerformed);
+        pnlRolVentas.add(chkRolVentas);
+
+        pnlRolesModulos.add(pnlRolVentas);
+
+        pnlRolAdministracion.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolAdministracion.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolAdministracion.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolAdministracion.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolAdministracion.setText("Administración");
+        pnlRolAdministracion.add(chkRolAdministracion);
+
+        chkRolAdmPagos.setText("Pagos");
+        pnlRolAdministracion.add(chkRolAdmPagos);
+
+        chkRolAdmClientes.setText("Clientes");
+        pnlRolAdministracion.add(chkRolAdmClientes);
+
+        chkRolAdmListas.setText("Actualizar");
+        pnlRolAdministracion.add(chkRolAdmListas);
+
+        pnlRolesModulos.add(pnlRolAdministracion);
+
+        pnlRolProductos.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolProductos.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolProductos.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolProductos.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolProductos.setText("Productos");
+        pnlRolProductos.add(chkRolProductos);
+
+        chkRolProdListas.setText("Listas de Productos");
+        pnlRolProductos.add(chkRolProdListas);
+
+        chkRolProdGestionar.setText("Gestionar Productos");
+        pnlRolProductos.add(chkRolProdGestionar);
+
+        chkRolProdActualizar.setText("Actualizar Productos");
+        pnlRolProductos.add(chkRolProdActualizar);
+
+        pnlRolesModulos.add(pnlRolProductos);
+
+        pnlRolProveedores.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolProveedores.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolProveedores.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolProveedores.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolProveedores.setText("Proveedores");
+        pnlRolProveedores.add(chkRolProveedores);
+
+        pnlRolesModulos.add(pnlRolProveedores);
+
+        pnlRolCaja.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolCaja.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolCaja.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkRolCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkRolCaja.setText("Caja");
+        pnlRolCaja.add(chkRolCaja);
+
+        chkRolCajaCobros.setText("Cobros");
+        pnlRolCaja.add(chkRolCajaCobros);
+
+        chkRolCajaDevoluciones.setText("Devoluciones");
+        pnlRolCaja.add(chkRolCajaDevoluciones);
+
+        chkRolCajaTransferencias.setText("Transferencias");
+        pnlRolCaja.add(chkRolCajaTransferencias);
+
+        chkRolCajaHistorial.setText("Historial");
+        pnlRolCaja.add(chkRolCajaHistorial);
+
+        pnlRolesModulos.add(pnlRolCaja);
+
+        scrollRoles.setViewportView(pnlRolesModulos);
+
+        PanelConfigRoles.add(scrollRoles, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 930, 450));
+
+        pnlRolesBotones.setBackground(new java.awt.Color(236, 255, 253));
+        pnlRolesBotones.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
+
+        btnRolesDescartar.setText("Descartar cambios");
+        btnRolesDescartar.setPreferredSize(new java.awt.Dimension(150, 23));
+        pnlRolesBotones.add(btnRolesDescartar);
+
+        btnRolesGuardar.setBackground(new java.awt.Color(0, 204, 0));
+        btnRolesGuardar.setForeground(new java.awt.Color(255, 255, 255));
+        btnRolesGuardar.setText(" Guardar cambios");
+        btnRolesGuardar.setPreferredSize(new java.awt.Dimension(150, 23));
+        pnlRolesBotones.add(btnRolesGuardar);
+
+        PanelConfigRoles.add(pnlRolesBotones, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 640, 380, 40));
+
+        PanelConfiguracion.add(PanelConfigRoles, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 690));
+
+        PanelConfigAccesos.setBackground(new java.awt.Color(236, 255, 253));
+        PanelConfigAccesos.setMaximumSize(new java.awt.Dimension(980, 690));
+        PanelConfigAccesos.setMinimumSize(new java.awt.Dimension(980, 690));
+        PanelConfigAccesos.setPreferredSize(new java.awt.Dimension(980, 690));
+        PanelConfigAccesos.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
+
+        jLabel11.setBackground(new java.awt.Color(11, 55, 86));
+        jLabel11.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        jLabel11.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel11.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel11.setText("ACCESOS");
+        jLabel11.setToolTipText("");
+        jLabel11.setOpaque(true);
+        PanelConfigAccesos.add(jLabel11, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
+
+        btnAccVolver.setBackground(new java.awt.Color(117, 41, 27));
+        btnAccVolver.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        btnAccVolver.setForeground(new java.awt.Color(255, 255, 255));
+        btnAccVolver.setText("Volver");
+        btnAccVolver.setBorderPainted(false);
+        btnAccVolver.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnAccVolver.setFocusPainted(false);
+        btnAccVolver.addActionListener(this::btnAccVolverActionPerformed);
+        PanelConfigAccesos.add(btnAccVolver, new org.netbeans.lib.awtextra.AbsoluteConstraints(810, 640, 120, 30));
+
+        pnlAccContenido.setBackground(new java.awt.Color(255, 255, 255));
+        pnlAccContenido.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+        pnlAccContenido.setLayout(new java.awt.BorderLayout());
+
+        pnlAccSelector.setBorder(javax.swing.BorderFactory.createTitledBorder("Seleccionar Rol"));
+
+        jLabel4.setText("Rol:");
+
+        jLabel5.setText("Rol Actual:");
+
+        txtAccRolActual.setEditable(false);
+
+        jLabel13.setText("Buscar:");
+
+        jLabel14.setText("Usuario:");
+
+        txtAccMail.setEditable(false);
+        txtAccMail.setBackground(new java.awt.Color(204, 204, 204));
+
+        jLabel15.setText("Mail:");
+
+        lblAccNota.setFont(new java.awt.Font("Corbel Light", 3, 12)); // NOI18N
+        lblAccNota.setForeground(new java.awt.Color(102, 102, 102));
+        lblAccNota.setText("Los permisos mostrados son los de la plantilla del rol seleccionado. Para modificarlos, usá la sección Roles.");
+
+        javax.swing.GroupLayout pnlAccSelectorLayout = new javax.swing.GroupLayout(pnlAccSelector);
+        pnlAccSelector.setLayout(pnlAccSelectorLayout);
+        pnlAccSelectorLayout.setHorizontalGroup(
+            pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                        .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel13, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel14, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel15, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(38, 38, 38)
+                        .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                                .addComponent(cmbAccRol, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(0, 0, Short.MAX_VALUE))
+                            .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                                .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                                        .addComponent(txtAccMail, javax.swing.GroupLayout.PREFERRED_SIZE, 227, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addGap(0, 0, Short.MAX_VALUE))
+                                    .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                                        .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                            .addComponent(cmbAccUsuario, 0, 122, Short.MAX_VALUE)
+                                            .addComponent(txtAccBuscar))
+                                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                        .addComponent(lblAccNota)))
+                                .addContainerGap())))
+                    .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                        .addComponent(jLabel5, javax.swing.GroupLayout.PREFERRED_SIZE, 75, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(txtAccRolActual, javax.swing.GroupLayout.DEFAULT_SIZE, 815, Short.MAX_VALUE)
+                        .addGap(14, 14, 14))))
+        );
+        pnlAccSelectorLayout.setVerticalGroup(
+            pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                        .addContainerGap()
+                        .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(txtAccBuscar, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jLabel13))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED))
+                    .addGroup(pnlAccSelectorLayout.createSequentialGroup()
+                        .addComponent(lblAccNota, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addGap(25, 25, 25)))
+                .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(cmbAccUsuario, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel14))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(txtAccMail, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel15))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel4)
+                    .addComponent(cmbAccRol, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(pnlAccSelectorLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(txtAccRolActual, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel5))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+
+        pnlAccContenido.add(pnlAccSelector, java.awt.BorderLayout.LINE_START);
+
+        PanelConfigAccesos.add(pnlAccContenido, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 930, 190));
+
+        scrollAccModulos.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+
+        pnlRolesModulos1.setBackground(new java.awt.Color(236, 255, 253));
+        pnlRolesModulos1.setLayout(new java.awt.GridLayout(0, 3, 12, 12));
+
+        pnlRolInformes1.setBackground(new java.awt.Color(255, 255, 255));
+        pnlRolInformes1.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlRolInformes1.setMaximumSize(new java.awt.Dimension(327, 368));
+        pnlRolInformes1.setPreferredSize(new java.awt.Dimension(36, 46));
+        pnlRolInformes1.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkAccInformes.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkAccInformes.setText("Informes");
+        pnlRolInformes1.add(chkAccInformes);
+
+        chkAccInfOperativos.setText("Informes operativos");
+        pnlRolInformes1.add(chkAccInfOperativos);
+
+        chkAccInfGerenciales.setText("Informes Gerenciales");
+        pnlRolInformes1.add(chkAccInfGerenciales);
+
+        pnlRolesModulos1.add(pnlRolInformes1);
+
+        PnlAccEstadisticas.setBackground(new java.awt.Color(255, 255, 255));
+        PnlAccEstadisticas.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        PnlAccEstadisticas.setMaximumSize(new java.awt.Dimension(328, 368));
+        PnlAccEstadisticas.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkAccEstadisticas.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkAccEstadisticas.setText("Estadísticas");
+        PnlAccEstadisticas.add(chkAccEstadisticas);
+
+        chkAccEstVendedores.setText("Estadísticas de vendedores");
+        PnlAccEstadisticas.add(chkAccEstVendedores);
+
+        chkAccEstVentas.setText("Estadísticas de ventas");
+        PnlAccEstadisticas.add(chkAccEstVentas);
+
+        pnlRolesModulos1.add(PnlAccEstadisticas);
+
+        pnlAccVentas.setBackground(new java.awt.Color(255, 255, 255));
+        pnlAccVentas.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlAccVentas.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkAccVentas.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkAccVentas.setText("Ventas");
+        chkAccVentas.addActionListener(this::chkAccVentasActionPerformed);
+        pnlAccVentas.add(chkAccVentas);
+
+        pnlRolesModulos1.add(pnlAccVentas);
+
+        pnlAccAdministracion.setBackground(new java.awt.Color(255, 255, 255));
+        pnlAccAdministracion.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlAccAdministracion.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkAccAdministracion.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkAccAdministracion.setText("Administración");
+        pnlAccAdministracion.add(chkAccAdministracion);
+
+        chkAccAdmPagos.setText("Pagos");
+        pnlAccAdministracion.add(chkAccAdmPagos);
+
+        chkAccAdmClientes.setText("Clientes");
+        pnlAccAdministracion.add(chkAccAdmClientes);
+
+        chkAccAdmListas.setText("Actualizar");
+        pnlAccAdministracion.add(chkAccAdmListas);
+
+        pnlRolesModulos1.add(pnlAccAdministracion);
+
+        pnlAccProductos.setBackground(new java.awt.Color(255, 255, 255));
+        pnlAccProductos.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlAccProductos.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkAccProductos.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkAccProductos.setText("Productos");
+        pnlAccProductos.add(chkAccProductos);
+
+        chkAccProdListas.setText("Listas de Productos");
+        pnlAccProductos.add(chkAccProdListas);
+
+        chkAccProdGestionar.setText("Gestionar Productos");
+        pnlAccProductos.add(chkAccProdGestionar);
+
+        chkAccProdActualizar.setText("Actualizar Productos");
+        pnlAccProductos.add(chkAccProdActualizar);
+
+        pnlRolesModulos1.add(pnlAccProductos);
+
+        pnlAccProveedores.setBackground(new java.awt.Color(255, 255, 255));
+        pnlAccProveedores.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlAccProveedores.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkAccProveedores.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkAccProveedores.setText("Proveedores");
+        pnlAccProveedores.add(chkAccProveedores);
+
+        pnlRolesModulos1.add(pnlAccProveedores);
+
+        pnlAccCaja.setBackground(new java.awt.Color(255, 255, 255));
+        pnlAccCaja.setBorder(javax.swing.BorderFactory.createCompoundBorder());
+        pnlAccCaja.setLayout(new java.awt.GridLayout(0, 1));
+
+        chkAccCaja.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        chkAccCaja.setText("Caja");
+        pnlAccCaja.add(chkAccCaja);
+
+        chkAccCajaCobros.setText("Cobros");
+        pnlAccCaja.add(chkAccCajaCobros);
+
+        chkAccCajaDevoluciones.setText("Devoluciones");
+        pnlAccCaja.add(chkAccCajaDevoluciones);
+
+        chkAccCajaTransferencias.setText("Transferencias");
+        pnlAccCaja.add(chkAccCajaTransferencias);
+
+        chkAccCajaHistorial.setText("Historial");
+        pnlAccCaja.add(chkAccCajaHistorial);
+
+        pnlRolesModulos1.add(pnlAccCaja);
+
+        scrollAccModulos.setViewportView(pnlRolesModulos1);
+
+        PanelConfigAccesos.add(scrollAccModulos, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 260, 930, 330));
+
+        pnlAccBotones.setBackground(new java.awt.Color(236, 255, 253));
+        pnlAccBotones.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT));
+
+        btnAccDescartar.setText("Descartar cambios");
+        btnAccDescartar.setPreferredSize(new java.awt.Dimension(150, 23));
+        pnlAccBotones.add(btnAccDescartar);
+
+        btnAccGuardar.setBackground(new java.awt.Color(0, 204, 0));
+        btnAccGuardar.setForeground(new java.awt.Color(255, 255, 255));
+        btnAccGuardar.setText(" Guardar cambios");
+        btnAccGuardar.setPreferredSize(new java.awt.Dimension(150, 23));
+        pnlAccBotones.add(btnAccGuardar);
+
+        PanelConfigAccesos.add(pnlAccBotones, new org.netbeans.lib.awtextra.AbsoluteConstraints(420, 640, 380, 40));
+
+        PanelConfiguracion.add(PanelConfigAccesos, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 690));
 
         InicioPanel.add(PanelConfiguracion, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 50, 980, 690));
 
@@ -3462,10 +4056,10 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         panelCobrosCaja.add(scrollCobros, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 110, 910, 500));
 
-        jLabel2.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel2.setForeground(new java.awt.Color(153, 153, 153));
-        jLabel2.setText("En esta sección se visualiza todos los cobros pendientes a realizar en caja, hacer click en cobrar confirmará la venta. ");
-        panelCobrosCaja.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 50, 910, 30));
+        jLabel17.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        jLabel17.setForeground(new java.awt.Color(153, 153, 153));
+        jLabel17.setText("En esta sección se visualiza todos los cobros pendientes a realizar en caja, hacer click en cobrar confirmará la venta. ");
+        panelCobrosCaja.add(jLabel17, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 60, 910, 30));
 
         panelContenidoInicioCaja.add(panelCobrosCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 640));
 
@@ -3532,13 +4126,13 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblTotalCobrosHistorial.setText("Total: $ 0,00");
         panelCobrosHistorial.add(lblTotalCobrosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 212, 445, 25));
 
-        jLabel3.setBackground(new java.awt.Color(38, 80, 129));
-        jLabel3.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
-        jLabel3.setForeground(new java.awt.Color(255, 255, 255));
-        jLabel3.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel3.setText("Cobros");
-        jLabel3.setOpaque(true);
-        panelCobrosHistorial.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
+        jLabel18.setBackground(new java.awt.Color(38, 80, 129));
+        jLabel18.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        jLabel18.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel18.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel18.setText("Cobros");
+        jLabel18.setOpaque(true);
+        panelCobrosHistorial.add(jLabel18, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
 
         panelHistorialCaja.add(panelCobrosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 140, 470, 245));
 
@@ -3572,13 +4166,13 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblTotalMovimientosHistorial.setText("Total: $ 0,00");
         panelMovimientosHistorial.add(lblTotalMovimientosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 212, 445, 25));
 
-        jLabel4.setBackground(new java.awt.Color(33, 112, 105));
-        jLabel4.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
-        jLabel4.setForeground(new java.awt.Color(255, 255, 255));
-        jLabel4.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel4.setText("Movimientos");
-        jLabel4.setOpaque(true);
-        panelMovimientosHistorial.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
+        jLabel19.setBackground(new java.awt.Color(33, 112, 105));
+        jLabel19.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        jLabel19.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel19.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel19.setText("Movimientos");
+        jLabel19.setOpaque(true);
+        panelMovimientosHistorial.add(jLabel19, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
 
         panelHistorialCaja.add(panelMovimientosHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(495, 140, 470, 245));
 
@@ -3612,13 +4206,13 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblTotalDevolucionesHistorial.setText("Total: $ 0,00");
         panelDevolucionesHistorial.add(lblTotalDevolucionesHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 212, 445, 25));
 
-        jLabel8.setBackground(new java.awt.Color(33, 112, 105));
-        jLabel8.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
-        jLabel8.setForeground(new java.awt.Color(255, 255, 255));
-        jLabel8.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel8.setText("Devoluciones");
-        jLabel8.setOpaque(true);
-        panelDevolucionesHistorial.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
+        jLabel20.setBackground(new java.awt.Color(33, 112, 105));
+        jLabel20.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        jLabel20.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel20.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel20.setText("Devoluciones");
+        jLabel20.setOpaque(true);
+        panelDevolucionesHistorial.add(jLabel20, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
 
         panelHistorialCaja.add(panelDevolucionesHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 390, 470, 245));
 
@@ -3652,13 +4246,13 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblTotalTransferenciasHistorial.setText("Total: $ 0,00");
         panelTransferenciasHistorial.add(lblTotalTransferenciasHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 212, 445, 25));
 
-        jLabel5.setBackground(new java.awt.Color(38, 80, 129));
-        jLabel5.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
-        jLabel5.setForeground(new java.awt.Color(255, 255, 255));
-        jLabel5.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel5.setText("Transferencias");
-        jLabel5.setOpaque(true);
-        panelTransferenciasHistorial.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
+        jLabel21.setBackground(new java.awt.Color(38, 80, 129));
+        jLabel21.setFont(new java.awt.Font("Microsoft JhengHei", 1, 14)); // NOI18N
+        jLabel21.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel21.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel21.setText("Transferencias");
+        jLabel21.setOpaque(true);
+        panelTransferenciasHistorial.add(jLabel21, new org.netbeans.lib.awtextra.AbsoluteConstraints(7, 5, 450, 20));
 
         panelHistorialCaja.add(panelTransferenciasHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(495, 390, 470, 245));
 
@@ -3795,7 +4389,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         panelBuscarVentaDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(13, 48, 66), new java.awt.Color(13, 48, 66)), "Buscar venta", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 18), new java.awt.Color(13, 48, 66))); // NOI18N
         panelBuscarVentaDevolucion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        txtBoletaDevolucion.setBackground(new java.awt.Color(255, 255, 255));
         txtBoletaDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtBoletaDevolucion.setForeground(new java.awt.Color(11, 61, 86));
         txtBoletaDevolucion.setHorizontalAlignment(javax.swing.JTextField.CENTER);
@@ -3853,7 +4446,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         panelProductosDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(13, 48, 66), new java.awt.Color(13, 48, 66)), "Productos de la venta", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 18), new java.awt.Color(13, 48, 66))); // NOI18N
         panelProductosDevolucion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        tablaProductosDevolucion.setBackground(new java.awt.Color(255, 255, 255));
         tablaProductosDevolucion.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         tablaProductosDevolucion.setForeground(new java.awt.Color(51, 51, 51));
         tablaProductosDevolucion.setModel(new javax.swing.table.DefaultTableModel(
@@ -3890,7 +4482,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         panelDetalleDevolucion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(13, 48, 66), new java.awt.Color(13, 48, 66)), "Detalle de devolución", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 18), new java.awt.Color(13, 48, 66))); // NOI18N
         panelDetalleDevolucion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        txtMotivoDevolucion.setBackground(new java.awt.Color(255, 255, 255));
         txtMotivoDevolucion.setColumns(20);
         txtMotivoDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 0, 16)); // NOI18N
         txtMotivoDevolucion.setForeground(new java.awt.Color(11, 61, 86));
@@ -3902,7 +4493,6 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         panelDetalleDevolucion.add(scrollMotivoDevolucion, new org.netbeans.lib.awtextra.AbsoluteConstraints(230, 30, 410, 60));
 
-        txtCantidadDevolucion.setBackground(new java.awt.Color(255, 255, 255));
         txtCantidadDevolucion.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         txtCantidadDevolucion.setForeground(new java.awt.Color(11, 61, 86));
         txtCantidadDevolucion.setHorizontalAlignment(javax.swing.JTextField.CENTER);
@@ -4236,7 +4826,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         panelGestionIngresos.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Registrar ingresos o egresos", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Microsoft JhengHei", 0, 18), new java.awt.Color(51, 51, 51))); // NOI18N
         panelGestionIngresos.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        cbTipoMovimientoCaja.setBackground(new java.awt.Color(255, 255, 255));
         cbTipoMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
         cbTipoMovimientoCaja.setForeground(new java.awt.Color(0, 0, 51));
         cbTipoMovimientoCaja.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Ingreso", "Egreso" }));
@@ -4252,7 +4841,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblMontoMovimientoCaja.setText("Monto:");
         panelGestionIngresos.add(lblMontoMovimientoCaja, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 37, 200, 25));
 
-        txtMontoMovimientoCaja.setBackground(new java.awt.Color(255, 255, 255));
         txtMontoMovimientoCaja.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
         txtMontoMovimientoCaja.setForeground(new java.awt.Color(0, 0, 51));
         txtMontoMovimientoCaja.setHorizontalAlignment(javax.swing.JTextField.CENTER);
@@ -4296,7 +4884,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblHistorialMov.setOpaque(true);
         panelHistorialMovimientosM.add(lblHistorialMov, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 0, 866, 31));
 
-        tablaHistMovM.setBackground(new java.awt.Color(255, 255, 255));
         tablaHistMovM.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
 
@@ -4377,14 +4964,14 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void btnAEmpresaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAEmpresaActionPerformed
         btnAEmpresa.setBackground(new Color(2, 33, 55));
-        btnAPersona.setBackground(new Color(153,153,153));
+        btnAPersona.setBackground(new Color(153, 153, 153));
         opc = false;
 
     }//GEN-LAST:event_btnAEmpresaActionPerformed
 
     private void btnAPersonaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAPersonaActionPerformed
         btnAPersona.setBackground(new Color(2, 33, 55));
-        btnAEmpresa.setBackground(new Color(153,153,153));
+        btnAEmpresa.setBackground(new Color(153, 153, 153));
         opc = true;
 
     }//GEN-LAST:event_btnAPersonaActionPerformed
@@ -4866,8 +5453,8 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnFiltrarActionPerformed
 
     /**
-     * Filtra la lista de cuentas corrientes. Mientras se escribe se llama con avisar = false
-     * (no muestra el cartel de "sin resultados" en cada letra).
+     * Filtra la lista de cuentas corrientes. Mientras se escribe se llama con
+     * avisar = false (no muestra el cartel de "sin resultados" en cada letra).
      */
     private List<Cliente> clientesListaCC;
 
@@ -4938,7 +5525,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
-    /** La lista se actualiza sola al escribir en los filtros o cambiar el tipo de cuenta. */
+    /**
+     * La lista se actualiza sola al escribir en los filtros o cambiar el tipo
+     * de cuenta.
+     */
     private void configurarFiltrosListaCC() {
         javax.swing.event.DocumentListener alEscribir = new javax.swing.event.DocumentListener() {
             @Override
@@ -4962,7 +5552,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtFiltroCuit.addActionListener(this::btnFiltrarActionPerformed); // Enter = Filtrar
     }
 
-    /** Minúsculas y sin acentos, para comparar textos de los filtros. */
+    /**
+     * Minúsculas y sin acentos, para comparar textos de los filtros.
+     */
     private static String normalizarFiltro(String texto) {
         if (texto == null) {
             return "";
@@ -5351,7 +5943,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 this,
                 ventaPendienteDeVerificacion
                         ? "Verificá el intento anterior en el sistema antes de cargar una nueva venta.\n"
-                                + "¿Deseás descartar este carrito?"
+                        + "¿Deseás descartar este carrito?"
                         : "¿Desea rehacer la venta?\nSe eliminarán todos los productos agregados.",
                 "Confirmar",
                 JOptionPane.YES_NO_OPTION,
@@ -6335,7 +6927,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         limpiarPagos();
     }
 
-    /** Publica el resumen de un cobro ya confirmado. */
+    /**
+     * Publica el resumen de un cobro ya confirmado.
+     */
     private File guardarResumenPago(byte[] pdf, String razonSocial, Date fecha, int idPago) {
         String nombre = "Pago_" + idPago + "_" + (razonSocial == null ? "cliente" : razonSocial.replaceAll("[^A-Za-z0-9áéíóúÁÉÍÓÚñÑ]+", "_"))
                 + "_" + new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss").format(fecha) + ".pdf";
@@ -8808,6 +9402,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelConfigSeleccion.setVisible(true);
         PanelConfigMiNegocio.setVisible(false);
         PanelConfigPersonal.setVisible(false);
+        PanelConfigRoles.setVisible(false);
     }//GEN-LAST:event_btnConfiguracionActionPerformed
 
     private void btnVolverAInicioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVolverAInicioActionPerformed
@@ -9045,51 +9640,41 @@ public class PPanelAMP extends javax.swing.JFrame {
         confirmarPagoCC();
     }//GEN-LAST:event_btnConfirmarPagoPCCActionPerformed
 
-    private void btnVolverAMovimientosTActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVolverAMovimientosTActionPerformed
-        mostrarVistaCaja("movimientos");
-        cargarHistorialMovimientos();
-    }//GEN-LAST:event_btnVolverAMovimientosTActionPerformed
+    private void btnRolesVolverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRolesVolverActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnRolesVolverActionPerformed
 
-    private void btnLimpiarDevolucion1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarDevolucion1ActionPerformed
-        mostrarVistaCaja("movimientos");
-        cargarHistorialMovimientos();
-    }//GEN-LAST:event_btnLimpiarDevolucion1ActionPerformed
+    private void btnRolesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRolesActionPerformed
+        abrirPanelRoles();
+    }//GEN-LAST:event_btnRolesActionPerformed
 
-    private void btnCerrarTransferenciaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarTransferenciaActionPerformed
-        
-    }//GEN-LAST:event_btnCerrarTransferenciaActionPerformed
+    private void btnAccesosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAccesosActionPerformed
+        abrirPanelAccesos();
+    }//GEN-LAST:event_btnAccesosActionPerformed
 
-    private void btnCajaCobrosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCajaCobrosActionPerformed
-        mostrarVistaCaja("cobros");
-        cargarVentasCobroDirecto();
-        marcarSubNavCaja(btnCajaCobros);
-    }//GEN-LAST:event_btnCajaCobrosActionPerformed
+    private void chkRolVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkRolVentasActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_chkRolVentasActionPerformed
 
-    private void btnCajaMovimientosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCajaMovimientosActionPerformed
-        mostrarVistaCaja("movimientos");
-        cargarHistorialMovimientos();
-        marcarSubNavCaja(btnCajaMovimientos);
-    }//GEN-LAST:event_btnCajaMovimientosActionPerformed
+    private void btnAccVolverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAccVolverActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnAccVolverActionPerformed
 
-    private void btnCajaHistorialActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCajaHistorialActionPerformed
-        marcarSubNavCaja(btnCajaHistorial);
-    }//GEN-LAST:event_btnCajaHistorialActionPerformed
+    private void chkAccVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkAccVentasActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_chkAccVentasActionPerformed
 
-    private void btnCajaCierreActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCajaCierreActionPerformed
-        mostrarCierreCaja();
-        marcarSubNavCaja(btnCajaCierre);
-    }//GEN-LAST:event_btnCajaCierreActionPerformed
-
-    /** Pinta la pestaña activa de Caja con el azul de seleccionado y el resto con el normal. */
-    private void marcarSubNavCaja(JButton activo) {
-        for (JButton boton : new JButton[]{btnCajaCobros, btnCajaMovimientos, btnCajaHistorial, btnCajaCierre}) {
-            boton.setBackground(boton == activo ? new Color(38, 90, 142) : new Color(20, 52, 83));
-        }
+    private void configurarInformeVentasDia() {
+        tablaMetodosPagoInformeCaja.setModel(modeloInformeVentasDia());
+        btnImprimirInformeCaja.setEnabled(false);
+        btnImprimirInformeCaja.addActionListener(evt -> imprimirInformeVentasDia());
     }
 
-    /** Filas de totales del detalle de Cierre: se muestran resaltadas. */
-    private static final java.util.Set<String> FILAS_TOTALES_CIERRE =
-            java.util.Set.of("Total cobros", "Ingresos manuales", "Egresos de Caja");
+    /**
+     * Filas de totales del detalle de Cierre: se muestran resaltadas.
+     */
+    private static final java.util.Set<String> FILAS_TOTALES_CIERRE
+            = java.util.Set.of("Total cobros", "Ingresos manuales", "Egresos de Caja");
 
     private void configurarCierreCaja() {
         tablaMetodosPagoInformeCaja.setModel(modeloCierreCaja());
@@ -9101,7 +9686,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnImprimirInformeCaja.addActionListener(evt -> imprimirCierreCaja());
     }
 
-    /** Tabla del detalle: concepto a la izquierda, números centrados y los totales en negrita. */
+    /**
+     * Tabla del detalle: concepto a la izquierda, números centrados y los
+     * totales en negrita.
+     */
     private void estiloTablaCierre() {
         javax.swing.table.DefaultTableCellRenderer renderer = new javax.swing.table.DefaultTableCellRenderer() {
             @Override
@@ -9143,7 +9731,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         modelo.addRow(new Object[]{concepto, importe.operaciones(), moneda.format(importe.total())});
     }
 
-    /** Vuelve el resumen a cero mientras se consulta (o si la consulta falla). */
+    /**
+     * Vuelve el resumen a cero mientras se consulta (o si la consulta falla).
+     */
     private void limpiarResumenCierre(String neto) {
         lblFechaCierreCaja.setText("-");
         lblCobrosCierreCaja.setText("-");
@@ -9275,7 +9865,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                     if (!get()) {
                         JOptionPane.showMessageDialog(PPanelAMP.this,
                                 "El PDF se guard\u00f3 en " + destino.getAbsolutePath()
-                                        + ", pero no se pudo abrir autom\u00e1ticamente.",
+                                + ", pero no se pudo abrir autom\u00e1ticamente.",
                                 "Cierre de Caja", JOptionPane.INFORMATION_MESSAGE);
                     }
                 } catch (java.util.concurrent.ExecutionException ex) {
@@ -9291,9 +9881,10 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     // ======================================================= historial de caja (4 tablas)
-
     private record ResultadoHistorial(List<RegistroHistorialCaja> cobros, List<RegistroHistorialCaja> movimientos,
-            List<Datos.DDevolucion.EntradaHistorial> devoluciones, List<Modelos.Transferencia> transferencias) {}
+            List<Datos.DDevolucion.EntradaHistorial> devoluciones, List<Modelos.Transferencia> transferencias) {
+
+    }
 
     private SwingWorker<ResultadoHistorial, Void> consultaHistorial;
     private boolean cambiandoFechasHistorial;
@@ -9312,7 +9903,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         devolucionesHistorialAutorizadas = usuarioLogueado != null && usuarioLogueado.getId() > 0
                 && usuarioLogueado.getIdRol() != null && "Activo".equalsIgnoreCase(usuarioLogueado.getEstado())
                 && ("Cajero".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol())
-                    || "Gerente".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol()));
+                || "Gerente".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol()));
         if (!devolucionesHistorialAutorizadas
                 && panelDevolucionesHistorial.getBorder() instanceof javax.swing.border.TitledBorder borde) {
             borde.setTitle("Devoluciones (solo Cajero o Gerente)");
@@ -9329,7 +9920,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         mostrarHistorial(new ResultadoHistorial(List.of(), List.of(), List.of(), List.of()));
     }
 
-    /** Tablas de historial: texto centrado, el valor completo al pasar el mouse y filas cómodas. */
+    /**
+     * Tablas de historial: texto centrado, el valor completo al pasar el mouse
+     * y filas cómodas.
+     */
     private static void estiloTablaHistorial(javax.swing.JTable tabla) {
         javax.swing.table.DefaultTableCellRenderer centrado = new javax.swing.table.DefaultTableCellRenderer() {
             @Override
@@ -9348,12 +9942,12 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     // ------------------------------------------------ historial de Movimientos (solo ingresos/egresos manuales)
-
     private SwingWorker<List<RegistroHistorialCaja>, Void> consultaMovimientos;
 
     /**
-     * Ingresos y egresos cargados a mano en Movimientos, del más reciente al más viejo.
-     * No incluye cobros, devoluciones (egresos de una devolución en dinero) ni transferencias.
+     * Ingresos y egresos cargados a mano en Movimientos, del más reciente al
+     * más viejo. No incluye cobros, devoluciones (egresos de una devolución en
+     * dinero) ni transferencias.
      */
     private void cargarHistorialMovimientos() {
         if (consultaMovimientos != null) {
@@ -9365,8 +9959,8 @@ public class PPanelAMP extends javax.swing.JFrame {
                 return nHistorialCaja.buscar(java.time.LocalDate.of(2000, 1, 1), java.time.LocalDate.now(),
                         "Todos", null, "Todos").stream()
                         .filter(r -> r.getOrigen() == RegistroHistorialCaja.Origen.MOVIMIENTO
-                                && r.getComprobanteDevolucion() == null
-                                && ("Ingreso".equals(r.getTipo()) || "Egreso".equals(r.getTipo())))
+                        && r.getComprobanteDevolucion() == null
+                        && ("Ingreso".equals(r.getTipo()) || "Egreso".equals(r.getTipo())))
                         .sorted(java.util.Comparator.comparing(RegistroHistorialCaja::getFecha,
                                 java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))
                                 .thenComparing(java.util.Comparator.comparingInt(RegistroHistorialCaja::getIdOrigen).reversed()))
@@ -9408,7 +10002,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
-    /** Abre Historial con las cuatro tablas del día de hoy. */
+    /**
+     * Abre Historial con las cuatro tablas del día de hoy.
+     */
     private void mostrarHistorialCaja() {
         mostrarVistaCaja("historial");
         java.util.Date hoy = java.sql.Date.valueOf(java.time.LocalDate.now());
@@ -9449,11 +10045,11 @@ public class PPanelAMP extends javax.swing.JFrame {
                         .filter(r -> r.getOrigen() != RegistroHistorialCaja.Origen.MOVIMIENTO).toList();
                 List<RegistroHistorialCaja> movimientos = registros.stream()
                         .filter(r -> r.getOrigen() == RegistroHistorialCaja.Origen.MOVIMIENTO
-                                && r.getComprobanteDevolucion() == null).toList();
+                        && r.getComprobanteDevolucion() == null).toList();
                 List<Datos.DDevolucion.EntradaHistorial> devoluciones = conDevoluciones
                         ? new Negocio.NDevolucion().listarHistorial(desde, hasta) : List.of();
-                List<Modelos.Transferencia> transferencias =
-                        new Negocio.NTransferencia().listarPorFechas(desde, hasta, "Todos");
+                List<Modelos.Transferencia> transferencias
+                        = new Negocio.NTransferencia().listarPorFechas(desde, hasta, "Todos");
                 return new ResultadoHistorial(cobros, movimientos, devoluciones, transferencias);
             }
 
@@ -9480,20 +10076,20 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void mostrarHistorial(ResultadoHistorial r) {
         llenarTablaHistorial(tablaCobrosHistorial, lblTotalCobrosHistorial,
                 r.cobros().stream().map(c -> new Object[]{valorHistorialCaja(c.getNumeroBoleta()),
-                    valorHistorialCaja(c.getCliente()), valorHistorialCaja(c.getMetodo()), monedaHistorial(c.getMonto())}).toList(),
+            valorHistorialCaja(c.getCliente()), valorHistorialCaja(c.getMetodo()), monedaHistorial(c.getMonto())}).toList(),
                 r.cobros().stream().map(RegistroHistorialCaja::getMonto).toList());
         llenarTablaHistorial(tablaMovimientosHistorial, lblTotalMovimientosHistorial,
                 r.movimientos().stream().map(m -> new Object[]{fechaHoraHistorial(m.getFecha(), false), m.getTipo(),
-                    valorHistorialCaja(m.getMotivo()), monedaHistorial(m.getMonto())}).toList(),
+            valorHistorialCaja(m.getMotivo()), monedaHistorial(m.getMonto())}).toList(),
                 null);
         llenarTablaHistorial(tablaDevolucionesHistorial, lblTotalDevolucionesHistorial,
                 r.devoluciones().stream().map(d -> new Object[]{fechaHoraHistorial(d.devolucion().getFechaRegistro(), false),
-                    valorHistorialCaja(d.devolucion().getNumeroComprobante()), valorHistorialCaja(d.cliente()),
-                    valorHistorialCaja(d.devolucion().getModalidadCompensacion()), monedaHistorial(d.importeDevuelto())}).toList(),
+            valorHistorialCaja(d.devolucion().getNumeroComprobante()), valorHistorialCaja(d.cliente()),
+            valorHistorialCaja(d.devolucion().getModalidadCompensacion()), monedaHistorial(d.importeDevuelto())}).toList(),
                 r.devoluciones().stream().map(Datos.DDevolucion.EntradaHistorial::importeDevuelto).toList());
         llenarTablaHistorial(tablaTransferenciasHistorial, lblTotalTransferenciasHistorial,
                 r.transferencias().stream().map(t -> new Object[]{fechaHoraHistorial(t.getFechaRegistro(), false),
-                    t.getTipo(), monedaHistorial(t.getMonto())}).toList(),
+            t.getTipo(), monedaHistorial(t.getMonto())}).toList(),
                 null);
         // Movimientos y transferencias: ingresos menos egresos
         lblTotalMovimientosHistorial.setText(totalConSigno(r.movimientos().stream()
@@ -9513,7 +10109,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
-    /** "N operaciones · Ingresos − Egresos" para movimientos y transferencias. */
+    /**
+     * "N operaciones · Ingresos − Egresos" para movimientos y transferencias.
+     */
     private String totalConSigno(List<Object[]> tipoYMonto, int cantidad) {
         BigDecimal neto = BigDecimal.ZERO;
         for (Object[] f : tipoYMonto) {
@@ -9540,8 +10138,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private final Negocio.NCobroDirecto cobroDirecto = new Negocio.NCobroDirecto();
     private final java.util.Map<Integer, TarjetaCobroDirecto> tarjetasCobroDirecto = new java.util.HashMap<>();
     private final java.util.Set<Integer> cobrosDirectosPorVerificar = new java.util.HashSet<>();
-
-    
 
     private void cargarVentasCobroDirecto() {
         try {
@@ -9610,12 +10206,15 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
-    /** Alto de cada tarjeta de cobro: el que tiene la plantilla en el diseñador. */
+    /**
+     * Alto de cada tarjeta de cobro: el que tiene la plantilla en el diseñador.
+     */
     private static final int ALTO_TARJETA_COBRO = 88;
 
     /**
-     * La lista de cobros apila las tarjetas una debajo de otra. La tarjeta del diseñador
-     * (panelTarjetaCobro) es solo la plantilla: cada venta pendiente se dibuja igual a ella.
+     * La lista de cobros apila las tarjetas una debajo de otra. La tarjeta del
+     * diseñador (panelTarjetaCobro) es solo la plantilla: cada venta pendiente
+     * se dibuja igual a ella.
      */
     private void configurarListaCobros() {
         panelListaCobros.remove(panelTarjetaCobro);
@@ -9659,8 +10258,12 @@ public class PPanelAMP extends javax.swing.JFrame {
         return tarjeta;
     }
 
-    /** Las columnas de la tarjeta se estiran a lo ancho de la lista, manteniendo su proporción. */
+    /**
+     * Las columnas de la tarjeta se estiran a lo ancho de la lista, manteniendo
+     * su proporción.
+     */
     static final class LayoutTarjetaCobro extends org.netbeans.lib.awtextra.AbsoluteLayout {
+
         private final int anchoDiseno;
 
         LayoutTarjetaCobro(int anchoDiseno) {
@@ -9681,8 +10284,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     /**
-     * Copia el aspecto de un control de la plantilla (fuente, colores, alineación, ícono, borde)
-     * y lo ubica en la misma posición que tiene en el diseñador.
+     * Copia el aspecto de un control de la plantilla (fuente, colores,
+     * alineación, ícono, borde) y lo ubica en la misma posición que tiene en el
+     * diseñador.
      */
     private void copiarControlCobro(JPanel panel, javax.swing.JComponent plantilla, javax.swing.JComponent control) {
         control.setFont(plantilla.getFont());
@@ -9709,7 +10313,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         panel.add(control, new org.netbeans.lib.awtextra.AbsoluteConstraints(r.x, r.y, r.width, r.height));
     }
 
-    /** Posición de diseño (x, y, ancho, alto) del control dentro de la plantilla. */
+    /**
+     * Posición de diseño (x, y, ancho, alto) del control dentro de la
+     * plantilla.
+     */
     private java.awt.Rectangle posicionEnPlantilla(java.awt.Component control) {
         if (panelTarjetaCobro.getLayout() instanceof org.netbeans.lib.awtextra.AbsoluteLayout layout) {
             try {
@@ -9765,6 +10372,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     static final class TarjetaCobroDirecto {
+
         final Datos.DCobroDirecto.Pendiente venta;
         final JPanel panel = new JPanel();
         final JButton cobrar = new JButton();
@@ -9777,8 +10385,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private static String formatoImporteCobroDirecto(BigDecimal importe) {
         return NumberFormat.getCurrencyInstance(Locale.of("es", "AR")).format(importe);
     }
-
-    
 
     private void btnRegistrarMovimientoCajaActionPerformed(java.awt.event.ActionEvent evt) {
         try {
@@ -9832,7 +10438,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         ((java.awt.CardLayout) panelContenidoInicioCaja.getLayout())
                 .addLayoutComponent(panelDevolucionesCaja, "devoluciones");
         configurarBienvenidaCaja();
-       
+
     }
 
     static void instalarVistasCaja(JPanel contenedor, JPanel bienvenida, JPanel cobros,
@@ -9882,8 +10488,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     /**
-     * Inicio de Caja: el texto (CAJA + descripción) a la izquierda y la imagen a la derecha,
-     * centrados en la pantalla y escalados con el tamaño de la ventana.
+     * Inicio de Caja: el texto (CAJA + descripción) a la izquierda y la imagen
+     * a la derecha, centrados en la pantalla y escalados con el tamaño de la
+     * ventana.
      */
     private void configurarBienvenidaCaja() {
         final java.awt.Font fuenteTitulo = lblTituloCajaInicio.getFont();
@@ -9944,7 +10551,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         });
     }
 
-    /** Escala la fuente de diseño de un label (solo si cambió, para no repetir el layout). */
+    /**
+     * Escala la fuente de diseño de un label (solo si cambió, para no repetir
+     * el layout).
+     */
     private static void cambiarTamanoFuente(JLabel etiqueta, java.awt.Font original, double escala) {
         float tamano = (float) Math.round(original.getSize2D() * escala);
         if (etiqueta.getFont().getSize2D() != tamano) {
@@ -9953,8 +10563,8 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     /**
-     * Los botones de color se ven grises mientras están deshabilitados, para que no parezca
-     * que se pueden apretar. Al habilitarse recuperan su color.
+     * Los botones de color se ven grises mientras están deshabilitados, para
+     * que no parezca que se pueden apretar. Al habilitarse recuperan su color.
      */
     private static void atenuarDeshabilitados(JButton... botones) {
         for (JButton boton : botones) {
@@ -9970,6 +10580,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     static final class ImagenBienvenidaCaja implements javax.swing.Icon {
+
         private final JLabel etiqueta;
         private final ImageIcon original;
 
@@ -9990,15 +10601,18 @@ public class PPanelAMP extends javax.swing.JFrame {
                     (int) Math.round(original.getIconHeight() * escala));
         }
 
-        @Override public int getIconWidth() {
+        @Override
+        public int getIconWidth() {
             return tamanoAjustado().width;
         }
 
-        @Override public int getIconHeight() {
+        @Override
+        public int getIconHeight() {
             return tamanoAjustado().height;
         }
 
-        @Override public void paintIcon(Component componente, java.awt.Graphics grafico, int x, int y) {
+        @Override
+        public void paintIcon(Component componente, java.awt.Graphics grafico, int x, int y) {
             Dimension tamano = tamanoAjustado();
             java.awt.Graphics2D dibujo = (java.awt.Graphics2D) grafico.create();
             try {
@@ -10123,6 +10737,503 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
+    // =====================================================================================
+    // AFG-55 - SECCIÓN ROLES dentro de PPanelAMP 
+    private final NRol nRol = new NRol();
+    private final NAccesosRol nAccesos = new NAccesosRol();
+    private final Map<String, JCheckBox> checksRol = new LinkedHashMap<>();
+    private boolean cargandoRoles = false;
+
+// ------------------------------------------------------- inicialización
+    /**
+     * Llamar UNA vez, al final del constructor de PPanelAMP.
+     */
+    private void iniciarPanelRoles() {
+        PanelConfigRoles.setVisible(false);          // arranca oculto; lo muestra la tarjeta Roles
+        txtRolesDescripcion.setEditable(false);
+        mapearChecksRol();
+        configurarCascadaRol();
+        cmbRolesRol.addActionListener(e -> {
+            if (!cargandoRoles) {
+                cargarRolSeleccionado();
+            }
+        });
+        btnRolesGuardar.addActionListener(e -> guardarRol());
+        btnRolesDescartar.addActionListener(e -> cargarRolSeleccionado());
+        btnRolesVolver.addActionListener(e -> mostrarConfig(PanelConfigSeleccion));
+    }
+
+    /**
+     * código de módulo -> checkbox del diseñador.
+     */
+    private void mapearChecksRol() {
+        checksRol.put(Modulos.INFORMES, chkRolInformes);
+        checksRol.put(Modulos.INFORMES_OPERATIVOS, chkRolInfOperativos);
+        checksRol.put(Modulos.INFORMES_GERENCIALES, chkRolInfGerenciales);
+        checksRol.put(Modulos.ESTADISTICAS, chkRolEstadisticas);
+        checksRol.put(Modulos.ESTAD_VENDEDORES, chkRolEstVendedores);
+        checksRol.put(Modulos.ESTAD_VENTAS, chkRolEstVentas);
+        checksRol.put(Modulos.VENTAS, chkRolVentas);
+        checksRol.put(Modulos.ADMINISTRACION, chkRolAdministracion);
+        checksRol.put(Modulos.ADMIN_PAGOS, chkRolAdmPagos);
+        checksRol.put(Modulos.ADMIN_CLIENTES, chkRolAdmClientes);
+        checksRol.put(Modulos.ADMIN_LISTAS, chkRolAdmListas);
+        checksRol.put(Modulos.PRODUCTOS, chkRolProductos);
+        checksRol.put(Modulos.PROD_LISTAS, chkRolProdListas);
+        checksRol.put(Modulos.PROD_GESTIONAR, chkRolProdGestionar);
+        checksRol.put(Modulos.PROD_ACTUALIZAR, chkRolProdActualizar);
+        checksRol.put(Modulos.PROVEEDORES, chkRolProveedores);
+        checksRol.put(Modulos.CAJA, chkRolCaja);
+        checksRol.put(Modulos.CAJA_COBROS, chkRolCajaCobros);
+        checksRol.put(Modulos.CAJA_DEVOLUCIONES, chkRolCajaDevoluciones);
+        checksRol.put(Modulos.CAJA_TRANSFERENCIAS, chkRolCajaTransferencias);
+        checksRol.put(Modulos.CAJA_HISTORIAL, chkRolCajaHistorial);
+    }
+
+    private void configurarCascadaRol() {
+        conectarCascadaRol(chkRolInformes, chkRolInfOperativos, chkRolInfGerenciales);
+        conectarCascadaRol(chkRolEstadisticas, chkRolEstVendedores, chkRolEstVentas);
+        conectarCascadaRol(chkRolAdministracion, chkRolAdmPagos, chkRolAdmClientes, chkRolAdmListas);
+        conectarCascadaRol(chkRolProductos, chkRolProdListas, chkRolProdGestionar, chkRolProdActualizar);
+        conectarCascadaRol(chkRolCaja, chkRolCajaCobros, chkRolCajaDevoluciones,
+                chkRolCajaTransferencias, chkRolCajaHistorial);
+        // Ventas y Proveedores no tienen hijos.
+    }
+
+    /**
+     * Cascada padre-hijo con ActionListener: solo se dispara con clics del
+     * usuario, no con setSelected() desde código, así que no hay bucles entre
+     * listeners.
+     */
+    private void conectarCascadaRol(JCheckBox padre, JCheckBox... hijos) {
+        padre.addActionListener(e -> {
+            for (JCheckBox hijo : hijos) {
+                hijo.setSelected(padre.isSelected());
+            }
+        });
+        for (JCheckBox hijo : hijos) {
+            hijo.addActionListener(e -> padre.setSelected(hayAlgunoTildadoRol(hijos)));
+        }
+    }
+
+    private boolean hayAlgunoTildadoRol(JCheckBox[] hijos) {
+        for (JCheckBox hijo : hijos) {
+            if (hijo.isSelected()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+// ------------------------------------------------------------ navegación
+    /**
+     * Muestra un solo panel de configuración y oculta los demás. Si ya tenés un
+     * método propio para esto, usá el tuyo y borrá este. Si agregás más paneles
+     * (ej. Accesos), sumalos al arreglo.
+     */
+    private void mostrarConfig(JPanel destino) {
+        JPanel[] paneles = {PanelConfigSeleccion, PanelConfigMiNegocio, PanelConfigPersonal,
+            PanelConfigRoles, PanelConfigAccesos};
+        for (JPanel p : paneles) {
+            p.setVisible(p == destino);
+        }
+        destino.revalidate();
+        destino.repaint();
+    }
+
+    /**
+     * Llamar desde el evento de la tarjeta "Roles" de PanelConfigSeleccion.
+     */
+    private void abrirPanelRoles() {
+        try {
+            Integer idRol = (usuarioLogueado.getIdRol() != null) ? usuarioLogueado.getIdRol().getIdRol() : null;
+            if (idRol == null || !nRol.esGerente(idRol)) {
+                JOptionPane.showMessageDialog(this, "Solo el Gerente puede administrar los roles.",
+                        "Acceso denegado", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            cargarRolesCombo();
+            mostrarConfig(PanelConfigRoles);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo abrir la sección Roles: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+// ----------------------------------------------------------------- carga
+    private void cargarRolesCombo() throws SQLException {
+        cargandoRoles = true;                       // evita cargas dobles mientras se arma el combo
+        try {
+            DefaultComboBoxModel<Rol> modelo = new DefaultComboBoxModel<>();
+            for (Rol rol : nRol.listar()) {
+                modelo.addElement(rol);             // objetos Rol completos, no Strings
+            }
+            cmbRolesRol.setModel(modelo);
+        } finally {
+            cargandoRoles = false;
+        }
+        cargarRolSeleccionado();
+    }
+
+    private void cargarRolSeleccionado() {
+        Rol rol = (Rol) cmbRolesRol.getSelectedItem();
+        if (rol == null) {
+            return;
+        }
+        txtRolesDescripcion.setText(rol.getDescripcion() == null ? "" : rol.getDescripcion());
+        try {
+            Set<String> permisos = nAccesos.obtenerPorRol(rol.getIdRol());
+            for (Map.Entry<String, JCheckBox> entrada : checksRol.entrySet()) {
+                entrada.getValue().setSelected(permisos.contains(entrada.getKey()));
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudieron cargar los permisos: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+// --------------------------------------------------------------- guardado
+    private void guardarRol() {
+        Rol rol = (Rol) cmbRolesRol.getSelectedItem();
+        if (rol == null) {
+            JOptionPane.showMessageDialog(this, "Seleccioná un rol.", "Atención", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        List<String> tildados = new ArrayList<>();
+        for (Map.Entry<String, JCheckBox> entrada : checksRol.entrySet()) {
+            if (entrada.getValue().isSelected()) {
+                tildados.add(entrada.getKey());
+            }
+        }
+        try {
+            Integer miRol = (usuarioLogueado.getIdRol() != null) ? usuarioLogueado.getIdRol().getIdRol() : null;
+            if (miRol == null) {
+                throw new IllegalStateException(NAccesosRol.MSG_SIN_PERMISOS);
+            }
+            nAccesos.guardar(rol.getIdRol(), tildados, miRol);
+            JOptionPane.showMessageDialog(this,
+                    "Permisos del rol \"" + rol.getNomRol() + "\" guardados correctamente.",
+                    "Listo", JOptionPane.INFORMATION_MESSAGE);
+            cargarRolSeleccionado();                // refleja lo normalizado (padres incluidos)
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo guardar: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // =====================================================================================
+    // AFG-55 - SECCIÓN ACCESOS
+    // =====================================================================================
+    private final NUsuario nUsuarioAccesos = new NUsuario();
+    private final Map<String, JCheckBox> checksAcc = new LinkedHashMap<>();
+    private boolean cargandoAcc = false;
+    private String notaAccTexto;
+    private java.awt.Color notaAccColor;
+
+    private void iniciarPanelAccesos() {
+        PanelConfigAccesos.setVisible(false);
+        txtAccMail.setEditable(false);
+        txtAccRolActual.setEditable(false);
+        notaAccTexto = lblAccNota.getText();
+        notaAccColor = lblAccNota.getForeground();
+
+        mapearChecksAcc();
+        for (JCheckBox chk : checksAcc.values()) {
+            chk.setEnabled(false);
+        }
+
+        txtAccBuscar.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                filtrarUsuariosAcc();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                filtrarUsuariosAcc();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                filtrarUsuariosAcc();
+            }
+        });
+        cmbAccUsuario.addActionListener(e -> {
+            if (!cargandoAcc) {
+                mostrarUsuarioSeleccionadoAcc();
+            }
+        });
+        cmbAccRol.addActionListener(e -> {
+            if (!cargandoAcc) {
+                cargarPermisosHeredadosAcc();
+            }
+        });
+        btnAccGuardar.addActionListener(e -> guardarAcc());
+        btnAccDescartar.addActionListener(e -> mostrarUsuarioSeleccionadoAcc());
+        btnAccVolver.addActionListener(e -> mostrarConfig(PanelConfigSeleccion));
+    }
+
+    private void mapearChecksAcc() {
+        checksAcc.put(Modulos.INFORMES, chkAccInformes);
+        checksAcc.put(Modulos.INFORMES_OPERATIVOS, chkAccInfOperativos);
+        checksAcc.put(Modulos.INFORMES_GERENCIALES, chkAccInfGerenciales);
+        checksAcc.put(Modulos.ESTADISTICAS, chkAccEstadisticas);
+        checksAcc.put(Modulos.ESTAD_VENDEDORES, chkAccEstVendedores);
+        checksAcc.put(Modulos.ESTAD_VENTAS, chkAccEstVentas);
+        checksAcc.put(Modulos.VENTAS, chkAccVentas);
+        checksAcc.put(Modulos.ADMINISTRACION, chkAccAdministracion);
+        checksAcc.put(Modulos.ADMIN_PAGOS, chkAccAdmPagos);
+        checksAcc.put(Modulos.ADMIN_CLIENTES, chkAccAdmClientes);
+        checksAcc.put(Modulos.ADMIN_LISTAS, chkAccAdmListas);
+        checksAcc.put(Modulos.PRODUCTOS, chkAccProductos);
+        checksAcc.put(Modulos.PROD_LISTAS, chkAccProdListas);
+        checksAcc.put(Modulos.PROD_GESTIONAR, chkAccProdGestionar);
+        checksAcc.put(Modulos.PROD_ACTUALIZAR, chkAccProdActualizar);
+        checksAcc.put(Modulos.PROVEEDORES, chkAccProveedores);
+        checksAcc.put(Modulos.CAJA, chkAccCaja);
+        checksAcc.put(Modulos.CAJA_COBROS, chkAccCajaCobros);
+        checksAcc.put(Modulos.CAJA_DEVOLUCIONES, chkAccCajaDevoluciones);
+        checksAcc.put(Modulos.CAJA_TRANSFERENCIAS, chkAccCajaTransferencias);
+        checksAcc.put(Modulos.CAJA_HISTORIAL, chkAccCajaHistorial);
+    }
+
+    private void abrirPanelAccesos() {
+        try {
+            Integer idRol = (usuarioLogueado.getIdRol() != null) ? usuarioLogueado.getIdRol().getIdRol() : null;
+            if (idRol == null || !nRol.esGerente(idRol)) {
+                JOptionPane.showMessageDialog(this, "Solo el Gerente puede administrar los accesos.",
+                        "Acceso denegado", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            cargandoAcc = true;
+            txtAccBuscar.setText("");
+            cargandoAcc = false;
+            cargarRolesAcc();
+            cargarUsuariosAcc("");
+            mostrarConfig(PanelConfigAccesos);
+        } catch (Exception ex) {
+            cargandoAcc = false;
+            JOptionPane.showMessageDialog(this, "No se pudo abrir la sección Accesos: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void cargarRolesAcc() throws Exception {
+        cargandoAcc = true;
+        try {
+            DefaultComboBoxModel<Rol> modelo = new DefaultComboBoxModel<>();
+            for (Rol rol : nRol.listar()) {
+                modelo.addElement(rol);
+            }
+            cmbAccRol.setModel(modelo);
+        } finally {
+            cargandoAcc = false;
+        }
+    }
+
+    private void filtrarUsuariosAcc() {
+        if (cargandoAcc) {
+            return;
+        }
+        try {
+            cargarUsuariosAcc(txtAccBuscar.getText());
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "No se pudieron cargar los usuarios: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void cargarUsuariosAcc(String texto) throws Exception {
+        Usuario previo = (Usuario) cmbAccUsuario.getSelectedItem();
+        int idPrevio = (previo != null) ? previo.getId() : -1;
+        cargandoAcc = true;
+        try {
+            DefaultComboBoxModel<Usuario> modelo = new DefaultComboBoxModel<>();
+            Usuario aSeleccionar = null;
+            for (Usuario u : nUsuarioAccesos.buscarUsuariosAccesos(texto)) {
+                modelo.addElement(u);
+                if (u.getId() == idPrevio) {
+                    aSeleccionar = u;
+                }
+            }
+            cmbAccUsuario.setModel(modelo);
+            if (aSeleccionar != null) {
+                modelo.setSelectedItem(aSeleccionar);
+            }
+        } finally {
+            cargandoAcc = false;
+        }
+        mostrarUsuarioSeleccionadoAcc();
+    }
+
+    private void mostrarUsuarioSeleccionadoAcc() {
+        Usuario u = (Usuario) cmbAccUsuario.getSelectedItem();
+        if (u == null) {
+            txtAccMail.setText("");
+            txtAccRolActual.setText("");
+            restaurarNotaAcc();
+            seleccionarRolEnComboAcc(null);
+            cargarPermisosHeredadosAcc();
+            return;
+        }
+        txtAccMail.setText(u.getMail() == null ? "" : u.getMail());
+        Rol rolActual = u.getIdRol();
+        txtAccRolActual.setText(rolActual == null ? "(sin rol asignado)" : rolActual.getNomRol());
+        seleccionarRolEnComboAcc(rolActual);
+        if (nUsuarioAccesos.esGerente(u)) {
+            lblAccNota.setText("Usuario con rol Gerente: su rol no se puede cambiar desde Accesos.");
+            lblAccNota.setForeground(new java.awt.Color(153, 0, 0));
+        } else {
+            restaurarNotaAcc();
+        }
+        cargarPermisosHeredadosAcc();
+    }
+
+    private void restaurarNotaAcc() {
+        lblAccNota.setText(notaAccTexto);
+        lblAccNota.setForeground(notaAccColor);
+    }
+
+    private void seleccionarRolEnComboAcc(Rol rolActual) {
+        cargandoAcc = true;
+        try {
+            if (rolActual == null) {
+                cmbAccRol.setSelectedIndex(-1);
+                return;
+            }
+            for (int i = 0; i < cmbAccRol.getItemCount(); i++) {
+                Rol r = cmbAccRol.getItemAt(i);
+                if (r.getIdRol() == rolActual.getIdRol()) {
+                    cmbAccRol.setSelectedIndex(i);
+                    return;
+                }
+            }
+            cmbAccRol.setSelectedIndex(-1);
+        } finally {
+            cargandoAcc = false;
+        }
+    }
+
+    private void cargarPermisosHeredadosAcc() {
+        Rol rol = (Rol) cmbAccRol.getSelectedItem();
+        if (rol == null) {
+            for (JCheckBox chk : checksAcc.values()) {
+                chk.setSelected(false);
+            }
+            return;
+        }
+        try {
+            Set<String> permisos = nAccesos.obtenerPorRol(rol.getIdRol());
+            for (Map.Entry<String, JCheckBox> entry : checksAcc.entrySet()) {
+                entry.getValue().setSelected(permisos.contains(entry.getKey()));
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "No se pudieron cargar los permisos: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void guardarAcc() {
+        Usuario u = (Usuario) cmbAccUsuario.getSelectedItem();
+        Rol nuevo = (Rol) cmbAccRol.getSelectedItem();
+        if (u == null) {
+            JOptionPane.showMessageDialog(this, "Seleccioná un usuario.", "Atención", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (nuevo == null) {
+            JOptionPane.showMessageDialog(this, "Seleccioná el nuevo rol.", "Atención", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            nUsuarioAccesos.cambiarRol(u.getId(), nuevo.getIdRol(), usuarioLogueado.getId());
+            JOptionPane.showMessageDialog(this,
+                    "El rol de \"" + u.getUsuario() + "\" ahora es \"" + nuevo.getNomRol() + "\".\n"
+                    + "El cambio se aplica en su próximo inicio de sesión.",
+                    "Listo", JOptionPane.INFORMATION_MESSAGE);
+            cargarUsuariosAcc(txtAccBuscar.getText());
+        } catch (NUsuario.OperacionCriticaException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Operación crítica no permitida", JOptionPane.WARNING_MESSAGE);
+            mostrarUsuarioSeleccionadoAcc();
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "No se pudo guardar: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void aplicarPermisos() {
+        String accesos;
+        try {
+            accesos = new NAccesosRol().obtenerPorUsuario(usuarioLogueado.getId());
+        } catch (SQLException ex) {
+            accesos = "";
+            JOptionPane.showMessageDialog(this, "No se pudieron cargar los permisos: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+        PermisosUI.aplicarAlguno(accesos, btnInformes, Modulos.INFORMES, Modulos.ESTADISTICAS);
+        PermisosUI.aplicar(accesos, btnVentas4, Modulos.VENTAS);
+        PermisosUI.aplicar(accesos, btnAdministracion4, Modulos.ADMINISTRACION);
+        PermisosUI.aplicar(accesos, btnProductos4, Modulos.PRODUCTOS);
+        PermisosUI.aplicar(accesos, btnProveedores4, Modulos.PROVEEDORES);
+        PermisosUI.aplicar(accesos, btnCaja4, Modulos.CAJA);
+    }
+
+    private void btnCajaCobrosActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarVistaCaja("cobros");
+        cargarVentasCobroDirecto();
+        marcarSubNavCaja(btnCajaCobros);
+    }
+
+    private void btnCajaHistorialActionPerformed(java.awt.event.ActionEvent evt) {
+        marcarSubNavCaja(btnCajaHistorial);
+    }
+
+    private void btnCajaMovimientosActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarVistaCaja("movimientos");
+        cargarHistorialMovimientos();
+        marcarSubNavCaja(btnCajaMovimientos);
+    }
+
+    private void btnCajaCierreActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarCierreCaja();
+        marcarSubNavCaja(btnCajaCierre);
+    }
+
+    private void btnLimpiarDevolucion1ActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarVistaCaja("movimientos");
+        cargarHistorialMovimientos();
+    }
+
+    private void btnCerrarTransferenciaActionPerformed(java.awt.event.ActionEvent evt) {
+        // El ControladorTransferencias procesa el cierre de la transferencia.
+    }
+
+    private void btnVolverAMovimientosTActionPerformed(java.awt.event.ActionEvent evt) {
+        mostrarVistaCaja("movimientos");
+        cargarHistorialMovimientos();
+    }
+
+    private javax.swing.table.DefaultTableModel modeloInformeVentasDia() {
+        return modeloCierreCaja();
+    }
+
+    private void imprimirInformeVentasDia() {
+        imprimirCierreCaja();
+    }
+
+    private void marcarSubNavCaja(javax.swing.JButton botonActivo) {
+        for (javax.swing.JButton boton : new javax.swing.JButton[]{
+            btnCajaCobros, btnCajaMovimientos, btnCajaHistorial, btnCajaCierre
+        }) {
+            boton.setBackground(boton == botonActivo
+                    ? new java.awt.Color(38, 90, 142)
+                    : new java.awt.Color(20, 52, 83));
+        }
+    }
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton AGAceptar;
     private javax.swing.JPanel AccionGestion;
@@ -10169,8 +11280,10 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JFrame PBuscarProductoV;
     private javax.swing.JPanel PagosPanel;
     private javax.swing.JPanel PanelCalculo;
+    private javax.swing.JPanel PanelConfigAccesos;
     private javax.swing.JPanel PanelConfigMiNegocio;
     private javax.swing.JPanel PanelConfigPersonal;
+    private javax.swing.JPanel PanelConfigRoles;
     private javax.swing.JPanel PanelConfigSeleccion;
     private javax.swing.JPanel PanelConfiguracion;
     private javax.swing.JPanel PanelDetalleCCVenta;
@@ -10182,6 +11295,8 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel PanelOfertas;
     private javax.swing.JPanel PanelPromoExistente;
     private javax.swing.JPanel PanelPromociones;
+    private javax.swing.JPanel PnlAccEstadisticas;
+    private javax.swing.JPanel PnlRolEstadisticas;
     private javax.swing.JLabel PrecioNuevo;
     private javax.swing.JButton RehacerV;
     private javax.swing.JButton RehacerVenta;
@@ -10217,6 +11332,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnAPersona;
     private javax.swing.JButton btnAPromociones;
     private javax.swing.JButton btnAVolver;
+    private javax.swing.JButton btnAccDescartar;
+    private javax.swing.JButton btnAccGuardar;
+    private javax.swing.JButton btnAccVolver;
     private javax.swing.JButton btnAccesos;
     private javax.swing.JButton btnActualizarP;
     private javax.swing.JButton btnAdministracion4;
@@ -10277,6 +11395,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnRegistrarProveedor;
     private javax.swing.JButton btnRegistrarTransferencia;
     private javax.swing.JButton btnRoles;
+    private javax.swing.JButton btnRolesDescartar;
+    private javax.swing.JButton btnRolesGuardar;
+    private javax.swing.JButton btnRolesVolver;
     private javax.swing.JButton btnSinStockP;
     private javax.swing.JButton btnVentas4;
     private javax.swing.JButton btnVolverAInicio;
@@ -10307,6 +11428,51 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JComboBox<TipoProducto> cbTipoP;
     private javax.swing.JComboBox<String> cbTipoTransferencia;
     private javax.swing.JComboBox<TipoProducto> cbTipoV;
+    private javax.swing.JCheckBox chkAccAdmClientes;
+    private javax.swing.JCheckBox chkAccAdmListas;
+    private javax.swing.JCheckBox chkAccAdmPagos;
+    private javax.swing.JCheckBox chkAccAdministracion;
+    private javax.swing.JCheckBox chkAccCaja;
+    private javax.swing.JCheckBox chkAccCajaCobros;
+    private javax.swing.JCheckBox chkAccCajaDevoluciones;
+    private javax.swing.JCheckBox chkAccCajaHistorial;
+    private javax.swing.JCheckBox chkAccCajaTransferencias;
+    private javax.swing.JCheckBox chkAccEstVendedores;
+    private javax.swing.JCheckBox chkAccEstVentas;
+    private javax.swing.JCheckBox chkAccEstadisticas;
+    private javax.swing.JCheckBox chkAccInfGerenciales;
+    private javax.swing.JCheckBox chkAccInfOperativos;
+    private javax.swing.JCheckBox chkAccInformes;
+    private javax.swing.JCheckBox chkAccProdActualizar;
+    private javax.swing.JCheckBox chkAccProdGestionar;
+    private javax.swing.JCheckBox chkAccProdListas;
+    private javax.swing.JCheckBox chkAccProductos;
+    private javax.swing.JCheckBox chkAccProveedores;
+    private javax.swing.JCheckBox chkAccVentas;
+    private javax.swing.JCheckBox chkRolAdmClientes;
+    private javax.swing.JCheckBox chkRolAdmListas;
+    private javax.swing.JCheckBox chkRolAdmPagos;
+    private javax.swing.JCheckBox chkRolAdministracion;
+    private javax.swing.JCheckBox chkRolCaja;
+    private javax.swing.JCheckBox chkRolCajaCobros;
+    private javax.swing.JCheckBox chkRolCajaDevoluciones;
+    private javax.swing.JCheckBox chkRolCajaHistorial;
+    private javax.swing.JCheckBox chkRolCajaTransferencias;
+    private javax.swing.JCheckBox chkRolEstVendedores;
+    private javax.swing.JCheckBox chkRolEstVentas;
+    private javax.swing.JCheckBox chkRolEstadisticas;
+    private javax.swing.JCheckBox chkRolInfGerenciales;
+    private javax.swing.JCheckBox chkRolInfOperativos;
+    private javax.swing.JCheckBox chkRolInformes;
+    private javax.swing.JCheckBox chkRolProdActualizar;
+    private javax.swing.JCheckBox chkRolProdGestionar;
+    private javax.swing.JCheckBox chkRolProdListas;
+    private javax.swing.JCheckBox chkRolProductos;
+    private javax.swing.JCheckBox chkRolProveedores;
+    private javax.swing.JCheckBox chkRolVentas;
+    private javax.swing.JComboBox<Modelos.Rol> cmbAccRol;
+    private javax.swing.JComboBox<Modelos.Usuario> cmbAccUsuario;
+    private javax.swing.JComboBox<Modelos.Rol> cmbRolesRol;
     private javax.swing.JPanel detPanel;
     private javax.swing.JButton factA;
     private javax.swing.JButton factB;
@@ -10319,9 +11485,18 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton jButton7;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel10;
+    private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel12;
+    private javax.swing.JLabel jLabel13;
+    private javax.swing.JLabel jLabel14;
+    private javax.swing.JLabel jLabel15;
     private javax.swing.JLabel jLabel16;
+    private javax.swing.JLabel jLabel17;
+    private javax.swing.JLabel jLabel18;
+    private javax.swing.JLabel jLabel19;
     private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel jLabel20;
+    private javax.swing.JLabel jLabel21;
     private javax.swing.JLabel jLabel26;
     private javax.swing.JLabel jLabel27;
     private javax.swing.JLabel jLabel28;
@@ -10385,6 +11560,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextArea jTextArea1;
     private javax.swing.JTextField jTextField11;
     private javax.swing.JLabel labelFact;
+    private javax.swing.JLabel lblAccNota;
     private javax.swing.JLabel lblBalanceNetoTransferencias;
     private javax.swing.JLabel lblBoletaCobro;
     private javax.swing.JLabel lblBoletaTitulo;
@@ -10520,10 +11696,31 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel panelTarjetaCobro;
     private javax.swing.JPanel panelTransferenciasCaja;
     private javax.swing.JPanel panelTransferenciasHistorial;
+    private javax.swing.JPanel pnlAccAdministracion;
+    private javax.swing.JPanel pnlAccBotones;
+    private javax.swing.JPanel pnlAccCaja;
+    private javax.swing.JPanel pnlAccContenido;
+    private javax.swing.JPanel pnlAccProductos;
+    private javax.swing.JPanel pnlAccProveedores;
+    private javax.swing.JPanel pnlAccSelector;
+    private javax.swing.JPanel pnlAccVentas;
+    private javax.swing.JPanel pnlRolAdministracion;
+    private javax.swing.JPanel pnlRolCaja;
+    private javax.swing.JPanel pnlRolInformes;
+    private javax.swing.JPanel pnlRolInformes1;
+    private javax.swing.JPanel pnlRolProductos;
+    private javax.swing.JPanel pnlRolProveedores;
+    private javax.swing.JPanel pnlRolVentas;
+    private javax.swing.JPanel pnlRolesBotones;
+    private javax.swing.JPanel pnlRolesContenido;
+    private javax.swing.JPanel pnlRolesModulos;
+    private javax.swing.JPanel pnlRolesModulos1;
+    private javax.swing.JPanel pnlRolesSelector;
     private javax.swing.JPanel productosPanel;
     private javax.swing.JPanel proveedoresPanel;
     private javax.swing.JPanel regEmp;
     private javax.swing.JPanel resumenPanel;
+    private javax.swing.JScrollPane scrollAccModulos;
     private javax.swing.JScrollPane scrollCobros;
     private javax.swing.JScrollPane scrollCobrosHistorial;
     private javax.swing.JScrollPane scrollDevolucionesHistorial;
@@ -10534,6 +11731,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JScrollPane scrollMotivoTransferencia;
     private javax.swing.JScrollPane scrollMovimientosHistorial;
     private javax.swing.JScrollPane scrollProductosDevolucion;
+    private javax.swing.JScrollPane scrollRoles;
     private javax.swing.JScrollPane scrollTablaProveedores;
     private javax.swing.JScrollPane scrollTransferenciasHistorial;
     private javax.swing.JTable tablaCobrosHistorial;
@@ -10555,6 +11753,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel tarjetaDetalle;
     private javax.swing.JTable tblOferta;
     private javax.swing.JTable tblPromo;
+    private javax.swing.JTextField txtAccBuscar;
+    private javax.swing.JTextField txtAccMail;
+    private javax.swing.JTextField txtAccRolActual;
     private javax.swing.JTextField txtBoletaDevolucion;
     private javax.swing.JTextField txtBuscarRazonSocial;
     private javax.swing.JTextField txtBuscarRubro;
@@ -10620,6 +11821,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtRS;
     private javax.swing.JTextField txtRazonSocialPCC;
     private javax.swing.JTextField txtReferenciaTransferencia;
+    private javax.swing.JTextField txtRolesDescripcion;
     private javax.swing.JTextField txtRubroModificarProveedor;
     private javax.swing.JTextField txtRubroProveedor;
     private javax.swing.JLabel txtSaldoT;

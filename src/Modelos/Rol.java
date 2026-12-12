@@ -44,6 +44,10 @@ public class Rol {
     public String toString(){
         return nomRol;
     }
-
+    public Rol(int idRol, String nomRol, String descripcion) {
+        this.idRol = idRol;
+        this.nomRol = nomRol;
+        this.descripcion = descripcion;
+    }
 }
 
