@@ -136,40 +136,38 @@ public class PLogin extends javax.swing.JFrame {
         if (!btnIngresar.isEnabled()) {
             return;
         }
+        btnIngresar.setEnabled(false);
         String usuario = txtUsuario.getText().trim();
         char[] clave = txtContrasenia.getPassword();
         txtContrasenia.setText("");
-        btnIngresar.setEnabled(false);
         new javax.swing.SwingWorker<Usuario, Void>() {
             @Override
             protected Usuario doInBackground() throws Exception {
-                Usuario u;
                 try {
-                    u = new NUsuario().login(usuario, new String(clave));
+                    Usuario autenticado = new NUsuario().login(usuario, new String(clave));
+                    Integer idRol = autenticado.getIdRol() == null ? null : autenticado.getIdRol().getIdRol();
+                    new NAccesosRol().accesosParaIngreso(idRol, autenticado.getId());
+                    return autenticado;
                 } finally {
                     java.util.Arrays.fill(clave, '\0');
                 }
-                // Valida que tenga rol y permisos antes de abrir el sistema
-                Integer idRol = (u.getIdRol() != null) ? u.getIdRol().getIdRol() : null;
-                new NAccesosRol().accesosParaIngreso(idRol, u.getId());
-                return u;
             }
 
             @Override
             protected void done() {
                 try {
                     Usuario autenticado = get();
+                    PPanelAMP ventana = new PPanelAMP(autenticado);
                     JOptionPane.showMessageDialog(PLogin.this, "Bienvenido " + autenticado.getUsuario());
-                    new PPanelAMP(autenticado).setVisible(true);
+                    ventana.setVisible(true);
                     dispose();
                 } catch (java.util.concurrent.ExecutionException ex) {
                     Throwable causa = ex.getCause();
-                    if (causa instanceof IllegalStateException) {
-                        JOptionPane.showMessageDialog(PLogin.this, causa.getMessage(),
-                                "Acceso denegado", JOptionPane.WARNING_MESSAGE);
-                    } else {
-                        JOptionPane.showMessageDialog(PLogin.this, causa.getMessage());
-                    }
+                    String mensaje = causa instanceof java.sql.SQLException
+                            ? "No se pudieron verificar los permisos. Intente nuevamente."
+                            : causa.getMessage();
+                    JOptionPane.showMessageDialog(PLogin.this, mensaje, "Acceso denegado",
+                            JOptionPane.WARNING_MESSAGE);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                 } finally {
