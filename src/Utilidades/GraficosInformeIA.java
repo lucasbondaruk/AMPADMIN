@@ -32,13 +32,6 @@ import org.jfree.data.time.TimeSeriesCollection;
 import org.jfree.data.xy.YIntervalSeries;
 import org.jfree.data.xy.YIntervalSeriesCollection;
 
-/**
- * Gráficos JFreeChart del Informe con IA. Se usan tanto en pantalla (ChartPanel)
- * como en el PDF (ChartUtils.writeChartAsPNG), así ambos se ven idénticos.
- *
- * Paleta: azul = ventas reales, naranja = pronóstico, rojo = período atípico. Se usan barras horizontales
- * en lugar de tortas porque se comparan mejor y los nombres largos entran.
- */
 public final class GraficosInformeIA {
 
     public static final Color AZUL = new Color(0x2a78d6);
@@ -58,7 +51,6 @@ public final class GraficosInformeIA {
         return f;
     }
 
-    /** Línea de ventas reales + pronóstico con banda de confianza del 95 %. */
     public static JFreeChart ventasYPronostico(InformeIA informe) {
         TimeSeries reales = new TimeSeries("Ventas reales");
         for (PuntoSerie p : informe.historico()) {
@@ -81,7 +73,6 @@ public final class GraficosInformeIA {
         estilo(chart);
         plot.setBackgroundPaint(Color.WHITE);
         plot.setOutlineVisible(false);
-        // Grilla en los dos ejes: líneas verticales en cada fecha y horizontales en cada monto
         plot.setDomainGridlinesVisible(true);
         plot.setDomainGridlinePaint(LINEA_FONDO);
         plot.setDomainGridlineStroke(new BasicStroke(1f));
@@ -96,7 +87,7 @@ public final class GraficosInformeIA {
         linea.setSeriesPaint(0, AZUL);
         linea.setSeriesStroke(0, new BasicStroke(2f));
         linea.setSeriesShape(0, new java.awt.geom.Ellipse2D.Double(-4, -4, 8, 8));
-        if (hayAtipicos) { // solo marcadores, sin línea
+        if (hayAtipicos) {
             linea.setSeriesLinesVisible(1, false);
             linea.setSeriesPaint(1, ROJO);
             linea.setSeriesShape(1, new java.awt.geom.Rectangle2D.Double(-5, -5, 10, 10));
@@ -106,7 +97,6 @@ public final class GraficosInformeIA {
         Pronostico pr = informe.pronostico();
         if (pr != null) {
             YIntervalSeries serie = new YIntervalSeries("Pronóstico (banda 95 %)");
-            // Une el último punto real con el primero pronosticado para que la línea sea continua
             if (!informe.historico().isEmpty()) {
                 PuntoSerie ultimo = informe.historico().get(informe.historico().size() - 1);
                 serie.add(millis(ultimo.inicio()), ultimo.valor(), ultimo.valor(), ultimo.valor());
@@ -132,7 +122,7 @@ public final class GraficosInformeIA {
         NumberAxis eje = (NumberAxis) plot.getRangeAxis();
         eje.setNumberFormatOverride(formatoPesos());
         eje.setAutoRangeIncludesZero(true);
-        eje.setMinorTickCount(2); // líneas secundarias entre montos
+        eje.setMinorTickCount(2);
         estiloEje(eje);
         DateAxis fechas = (DateAxis) plot.getDomainAxis();
         fechas.setDateFormatOverride(new SimpleDateFormat(
@@ -141,7 +131,6 @@ public final class GraficosInformeIA {
         return chart;
     }
 
-    /** Barras horizontales por importe (top productos, rubros, medios de pago, días). */
     public static JFreeChart barras(String titulo, List<ItemRanking> items) {
         DefaultCategoryDataset ds = new DefaultCategoryDataset();
         for (ItemRanking i : items) {
@@ -167,56 +156,48 @@ public final class GraficosInformeIA {
         return chart;
     }
 
-    // ------------------------------------------------------------------ pestaña "Rubros, pagos y días"
-
-    /** Colores de los gráficos de barras por día y por producto. */
     public static final Color VERDE_MAXIMO = new Color(0x1f9d55);
     public static final Color ROJO_MINIMO = new Color(0xd93a3a);
+    public static final Color GRIS_APARTE = new Color(0xb0b7c0);
     public static final Color NARANJA_BAJO = new Color(0xeb8a1f);
     public static final Color AZUL_ALTO = new Color(0x2a78d6);
     private static final Color LINEA_FONDO = new Color(0xc9c8c2);
     private static final Color LINEA_FONDO_SUAVE = new Color(0xe6e5e0);
 
-    /** Paleta categórica fija para las tortas: cada porción un color distinto, siempre en este orden. */
     private static final Color[] PALETA = {
         new Color(0x2a78d6), new Color(0xeb6834), new Color(0x1baf7a), new Color(0xeda100),
         new Color(0xe87ba4), new Color(0x008300), new Color(0x6250d6), new Color(0xe34948)};
 
-    /**
-     * Barras horizontales: eje X = monto promedio, eje Y = días de la semana.
-     * Verde = día más alto, rojo = día más bajo, azul = sobre el promedio, naranja = bajo el promedio.
-     * Una línea punteada marca el promedio y el fondo tiene grilla para leer los montos.
-     */
     public static JFreeChart promedioPorDia(List<ItemRanking> dias) {
-        return barrasSemaforo("Promedio diario de ventas por día de la semana", "Promedio diario", dias,
-                "Día más alto", "Día más bajo");
+        return barrasSemaforo("Promedio diario de ventas por día de la semana (domingo cerrado)", "Promedio diario", dias,
+                "Día más alto", "Día más bajo", d -> !d.nombre().startsWith("Sábado"), "Sábado (medio día)");
     }
 
-    /**
-     * Productos más vendidos: eje Y = productos, eje X = monto facturado.
-     * Mismos colores que el gráfico por día: verde = el que más factura, rojo = el que menos
-     * dentro del ranking, azul / naranja = sobre / bajo el promedio del ranking.
-     */
     public static JFreeChart productos(List<ItemRanking> productos) {
         return barrasSemaforo("Productos que más facturan", "Importe", productos,
                 "Mayor facturación", "Menor del ranking");
     }
 
-    /**
-     * Barras horizontales coloreadas según su valor: verde = máximo, rojo = mínimo (sin contar ceros),
-     * azul = sobre el promedio, naranja = bajo el promedio. Incluye grilla de fondo, línea del
-     * promedio, monto al final de cada barra y leyenda que explica los colores.
-     */
     private static JFreeChart barrasSemaforo(String titulo, String serie, List<ItemRanking> items,
                                              String textoMaximo, String textoMinimo) {
+        return barrasSemaforo(titulo, serie, items, textoMaximo, textoMinimo, i -> true, null);
+    }
+
+    private static JFreeChart barrasSemaforo(String titulo, String serie, List<ItemRanking> items,
+                                             String textoMaximo, String textoMinimo,
+                                             java.util.function.Predicate<ItemRanking> compara, String textoAparte) {
         DefaultCategoryDataset ds = new DefaultCategoryDataset();
+        java.util.Set<Integer> aparte = new java.util.HashSet<>();
         for (ItemRanking d : items) {
+            if (!compara.test(d)) {
+                aparte.add(ds.getColumnCount());
+            }
             ds.addValue(d.importe(), serie, recortar(d.nombre(), 40));
         }
-        double promedio = items.stream().mapToDouble(ItemRanking::importe).average().orElse(0);
-        double maximo = items.stream().mapToDouble(ItemRanking::importe).max().orElse(0);
-        // El mínimo se toma entre los valores mayores a 0: un día cerrado (0) no es "el pico más bajo"
-        double minimo = items.stream().mapToDouble(ItemRanking::importe).filter(v -> v > 0).min().orElse(0);
+        List<ItemRanking> comparables = items.stream().filter(compara).toList();
+        double promedio = comparables.stream().mapToDouble(ItemRanking::importe).average().orElse(0);
+        double maximo = comparables.stream().mapToDouble(ItemRanking::importe).max().orElse(0);
+        double minimo = comparables.stream().mapToDouble(ItemRanking::importe).filter(v -> v > 0).min().orElse(0);
 
         JFreeChart chart = ChartFactory.createBarChart(titulo,
                 null, null, ds, PlotOrientation.HORIZONTAL, true, true, false);
@@ -231,6 +212,9 @@ public final class GraficosInformeIA {
             public java.awt.Paint getItemPaint(int fila, int columna) {
                 Number n = ds.getValue(fila, columna);
                 double v = n == null ? 0 : n.doubleValue();
+                if (aparte.contains(columna)) {
+                    return GRIS_APARTE;
+                }
                 if (v == maximo && v > 0) {
                     return VERDE_MAXIMO;
                 }
@@ -244,7 +228,6 @@ public final class GraficosInformeIA {
         r.setShadowVisible(false);
         r.setDrawBarOutline(false);
         r.setMaximumBarWidth(0.12);
-        // Monto al final de cada barra
         r.setDefaultItemLabelGenerator(new org.jfree.chart.labels.StandardCategoryItemLabelGenerator(
                 "{2}", formatoPesos()));
         r.setDefaultItemLabelsVisible(true);
@@ -253,7 +236,6 @@ public final class GraficosInformeIA {
                 org.jfree.chart.labels.ItemLabelAnchor.OUTSIDE3, org.jfree.chart.ui.TextAnchor.CENTER_LEFT));
         plot.setRenderer(r);
 
-        // Línea del promedio
         org.jfree.chart.plot.ValueMarker marca = new org.jfree.chart.plot.ValueMarker(promedio);
         marca.setPaint(new Color(0x52514e));
         marca.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1f,
@@ -265,46 +247,34 @@ public final class GraficosInformeIA {
         marca.setLabelTextAnchor(org.jfree.chart.ui.TextAnchor.TOP_LEFT);
         plot.addRangeMarker(marca, org.jfree.chart.ui.Layer.FOREGROUND);
 
-        // Leyenda que explica los colores (el color nunca va solo)
         org.jfree.chart.LegendItemCollection leyenda = new org.jfree.chart.LegendItemCollection();
         leyenda.add(itemLeyenda(textoMaximo, VERDE_MAXIMO));
         leyenda.add(itemLeyenda("Sobre el promedio", AZUL_ALTO));
         leyenda.add(itemLeyenda("Bajo el promedio", NARANJA_BAJO));
         leyenda.add(itemLeyenda(textoMinimo, ROJO_MINIMO));
+        if (textoAparte != null && !aparte.isEmpty()) {
+            leyenda.add(itemLeyenda(textoAparte, GRIS_APARTE));
+        }
         plot.setFixedLegendItems(leyenda);
 
         NumberAxis eje = (NumberAxis) plot.getRangeAxis();
         eje.setNumberFormatOverride(formatoPesos());
-        eje.setUpperMargin(0.18); // lugar para el monto al final de la barra más larga
+        eje.setUpperMargin(0.18);
         estiloEje(eje);
         estiloEje(plot.getDomainAxis());
         return chart;
     }
 
-    /**
-     * Gráfico de torta con un color por porción y la leyenda a la derecha:
-     * [■] Herramientas (90 %) $ 1.100.000,00
-     * Si hay más de 8 categorías, las más chicas se agrupan en "Otros".
-     */
     public static JFreeChart torta(String titulo, List<ItemRanking> items) {
-        java.text.NumberFormat pesos = java.text.NumberFormat.getCurrencyInstance(ES_AR); // con centavos
+        java.text.NumberFormat pesos = java.text.NumberFormat.getCurrencyInstance(ES_AR);
         return tortaGenerica(titulo, items, pesos, "{0} ({2}) {1}", "{0}: {1} ({2})");
     }
 
-    /**
-     * Torta de cantidades (por ejemplo ventas por vendedor). Leyenda: "jperez: 10 ventas (25%)".
-     * Usa el campo importe de cada ItemRanking como cantidad.
-     */
     public static JFreeChart tortaCantidades(String titulo, List<ItemRanking> items, String unidad) {
         java.text.NumberFormat entero = java.text.NumberFormat.getIntegerInstance(ES_AR);
         return tortaGenerica(titulo, items, entero, "{0}: {1} " + unidad + " ({2})", "{0}: {1} " + unidad + " ({2})");
     }
 
-    /**
-     * Ventas de un vendedor por mes o semana, con el mismo estilo que el gráfico por día:
-     * eje Y = períodos, eje X = monto; verde = mejor período, rojo = peor, azul / naranja =
-     * sobre / bajo su propio promedio.
-     */
     public static JFreeChart ventasVendedor(Modelos.InformeIA.VentasVendedor v, Modelos.InformeIA.Granularidad g) {
         List<ItemRanking> items = new java.util.ArrayList<>();
         for (int i = 0; i < v.porPeriodo().size(); i++) {
@@ -342,19 +312,17 @@ public final class GraficosInformeIA {
         plot.setBackgroundPaint(Color.WHITE);
         plot.setOutlineVisible(false);
         plot.setShadowPaint(null);
-        plot.setLabelGenerator(null); // la información va en la leyenda, no sobre la torta
+        plot.setLabelGenerator(null);
         plot.setInteriorGap(0.04);
-        plot.setDefaultSectionOutlinePaint(Color.WHITE); // separación blanca entre porciones
+        plot.setDefaultSectionOutlinePaint(Color.WHITE);
         plot.setDefaultSectionOutlineStroke(new BasicStroke(2f));
         for (int i = 0; i < ds.getItemCount(); i++) {
             plot.setSectionPaint(ds.getKey(i), PALETA[i % PALETA.length]);
         }
         if (ds.getItemCount() == 1) {
-            // Con una sola porción, el borde blanco dibuja una línea del centro hacia arriba que confunde
             plot.setSectionOutlinesVisible(false);
         }
 
-        // "%" sin comillas en el patrón multiplica por 100: 0,9 → 90%
         java.text.NumberFormat porcentaje = new java.text.DecimalFormat("0.#%",
                 java.text.DecimalFormatSymbols.getInstance(ES_AR));
         plot.setLegendLabelGenerator(new org.jfree.chart.labels.StandardPieSectionLabelGenerator(
@@ -371,7 +339,6 @@ public final class GraficosInformeIA {
         return chart;
     }
 
-    /** Grilla visible en el fondo: líneas principales y secundarias en el eje de montos, y separadores entre días. */
     private static void lineasDeFondo(CategoryPlot plot) {
         plot.setRangeGridlinesVisible(true);
         plot.setRangeGridlinePaint(LINEA_FONDO);

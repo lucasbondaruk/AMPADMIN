@@ -34,7 +34,6 @@ public class NCobroDirecto {
         }
     }
 
-    /** Método de pago con el que se registró la venta. */
     public MetodoPago metodoDeVenta(int idVenta) throws SQLException {
         try (Connection con = conexion.getConexion()) {
             return datos.metodoDeVenta(con, idVenta);

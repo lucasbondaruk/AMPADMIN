@@ -1,5 +1,7 @@
 package Negocio;
 
+import Utilidades.CalendarioNegocio;
+
 import Modelos.InformeIA.AnalisisIA;
 import Modelos.InformeIA.CalidadDatos;
 import Modelos.InformeIA.Granularidad;
@@ -20,27 +22,17 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Convierte los números del informe en "hallazgos": frases con datos ya calculados y
- * ya interpretados estadísticamente (¿el cambio es significativo o es ruido?).
- *
- * Es la base de las interpretaciones correctas: la IA solo redacta a partir de estos
- * hallazgos y cada recomendación tiene que citar en cuál se basa. Si la IA falla o
- * inventa datos, el informe usa directamente estos hallazgos y las reglas de abajo.
- */
 public final class NHallazgos {
 
     private NHallazgos() {
     }
 
-    /** Todo lo necesario para calcular hallazgos. */
     public record Entrada(LocalDate desde, LocalDate hasta, Granularidad granularidad, Kpis kpis,
                           double[] ventasDiariasActual, double[] ventasDiariasAnterior,
                           List<PuntoSerie> serieLimpia, CalidadDatos calidad, Pronostico pronostico,
                           List<ItemRanking> productos, List<ItemRanking> rubros, List<ItemRanking> pagos,
                           List<ItemRanking> porDiaSemana, List<ProductoCritico> stock) {}
 
-    /** Hallazgos + un análisis completo generado por reglas (respaldo si la IA falla). */
     public record Resultado(List<Hallazgo> hallazgos, AnalisisIA analisisAutomatico) {}
 
     public static Resultado calcular(Entrada e) {
@@ -50,14 +42,9 @@ public final class NHallazgos {
         Kpis k = e.kpis();
         String unidad = e.granularidad() == Granularidad.MENSUAL ? "mes" : "semana";
 
-        // ---- Ventas del período
-        String hVentas = agregar(h, "ventas", 3, "Total de ventas del período: " + pesos(k.ingresos()) + " en "
+        String hVentas = agregar(h, "ventas", 3, "Ingreso total de ventas del período: " + pesos(k.ingresos()) + " en "
                 + k.cantidadVentas() + " ventas, con un ticket promedio de " + pesos(k.ticketPromedio()) + ".");
 
-        // ---- Variación contra el período anterior + significancia
-        // Se usan dos pruebas porque responden preguntas distintas:
-        //  · Poisson: ¿cambió la CANTIDAD de ventas más de lo que explica el azar?
-        //  · Mann-Whitney: ¿cambió lo que se vende en un DÍA TÍPICO? (necesita varios días con ventas)
         if (k.ingresosAnterior() > 0) {
             double var = k.variacionIngresos();
             String texto = "Las ventas " + (var >= 0 ? "subieron" : "bajaron") + " " + pct(Math.abs(var))
@@ -65,8 +52,17 @@ public final class NHallazgos {
                     + " → " + pesos(k.ingresos()) + ").";
             boolean significativa = false;
 
-            int dias1 = e.ventasDiariasActual().length;
-            int dias2 = e.ventasDiariasAnterior().length;
+            long largo = java.time.temporal.ChronoUnit.DAYS.between(e.desde(), e.hasta()) + 1;
+            java.time.LocalDate antHasta = e.desde().minusDays(1);
+            double dias1 = CalendarioNegocio.diasHabiles(e.desde(), e.hasta());
+            double dias2 = CalendarioNegocio.diasHabiles(antHasta.minusDays(largo - 1), antHasta);
+            if (dias1 > 0 && dias2 > 0 && Math.abs(dias1 - dias2) >= 0.5) {
+                double porDia1 = k.ingresos() / dias1;
+                double porDia2 = k.ingresosAnterior() / dias2;
+                texto += " El período actual tuvo " + CalendarioNegocio.texto(dias1) + " días hábiles y el anterior "
+                        + CalendarioNegocio.texto(dias2) + "; por día hábil se vendió " + pesos(porDia1) + " contra "
+                        + pesos(porDia2) + " (" + signo(100 * (porDia1 / porDia2 - 1)) + ").";
+            }
             NEstadistica.Comparacion cant = NEstadistica.poissonDosPeriodos(
                     k.cantidadVentas(), dias1, k.cantidadVentasAnterior(), dias2);
             if (k.cantidadVentas() + k.cantidadVentasAnterior() > 0) {
@@ -105,7 +101,6 @@ public final class NHallazgos {
                     + pesos(k.ticketPromedio()) + " (" + signo(k.variacionTicket()) + ").");
         }
 
-        // ---- Tendencia (Mann-Kendall + pendiente de Sen) sobre la serie limpia
         double[] y = e.serieLimpia().stream().mapToDouble(PuntoSerie::valor).toArray();
         if (y.length >= 8) {
             NEstadistica.Tendencia t = NEstadistica.mannKendall(y);
@@ -132,7 +127,6 @@ public final class NHallazgos {
             }
         }
 
-        // ---- Atípicos
         CalidadDatos cal = e.calidad();
         if (!cal.periodosAtipicos().isEmpty()) {
             StringBuilder sb = new StringBuilder("Se detectaron " + cal.periodosAtipicos().size()
@@ -148,7 +142,6 @@ public final class NHallazgos {
             agregar(h, "atipicos", 2, sb.toString());
         }
 
-        // ---- Productos: concentración (Pareto) y producto líder
         double totalProductos = e.productos().stream().mapToDouble(ItemRanking::importe).sum();
         if (totalProductos > 0 && e.productos().size() >= 3) {
             List<ItemRanking> orden = e.productos().stream()
@@ -173,7 +166,6 @@ public final class NHallazgos {
             }
         }
 
-        // ---- Rubros
         double totalRubros = e.rubros().stream().mapToDouble(ItemRanking::importe).sum();
         if (totalRubros > 0 && e.rubros().size() >= 2) {
             ItemRanking r = e.rubros().get(0);
@@ -181,7 +173,6 @@ public final class NHallazgos {
                     + " de las ventas por productos sin IVA (" + pesos(r.importe()) + ").");
         }
 
-        // ---- Medios de pago
         double totalPagos = e.pagos().stream().mapToDouble(ItemRanking::importe).sum();
         if (totalPagos > 0) {
             ItemRanking p1 = e.pagos().get(0);
@@ -196,20 +187,26 @@ public final class NHallazgos {
             agregar(h, "pagos", 1, texto);
         }
 
-        // ---- Día de la semana
         long dias = e.ventasDiariasActual().length;
-        if (dias >= 14 && e.porDiaSemana().size() >= 2) {
-            double promedio = e.porDiaSemana().stream().mapToDouble(ItemRanking::importe).average().orElse(0);
-            ItemRanking mejor = e.porDiaSemana().stream().max(Comparator.comparingDouble(ItemRanking::importe)).orElseThrow();
-            ItemRanking peor = e.porDiaSemana().stream().filter(d -> d.importe() > 0)
+        List<ItemRanking> completos = e.porDiaSemana().stream()
+                .filter(d -> !d.nombre().startsWith("Sábado")).toList();
+        ItemRanking sabado = e.porDiaSemana().stream()
+                .filter(d -> d.nombre().startsWith("Sábado")).findFirst().orElse(null);
+        if (dias >= 12 && completos.size() >= 2) {
+            double promedio = completos.stream().mapToDouble(ItemRanking::importe).average().orElse(0);
+            ItemRanking mejor = completos.stream().max(Comparator.comparingDouble(ItemRanking::importe)).orElseThrow();
+            ItemRanking peor = completos.stream().filter(d -> d.importe() > 0)
                     .min(Comparator.comparingDouble(ItemRanking::importe)).orElse(null);
             if (promedio > 0 && peor != null && peor != mejor) {
                 double pMejor = 100 * (mejor.importe() / promedio - 1);
                 double pPeor = 100 * (1 - peor.importe() / promedio);
-                String id = agregar(h, "dias", 2, "Los " + mejor.nombre().toLowerCase() + " son el día de mayor venta promedio ("
-                        + pesos(mejor.importe()) + ", " + pct(pMejor) + " sobre el promedio diario) y los "
-                        + peor.nombre().toLowerCase() + " el de menor (" + pesos(peor.importe()) + ", " + pct(pPeor)
-                        + " debajo del promedio, sin contar días sin ventas).");
+                String textoSabado = sabado == null || sabado.importe() <= 0 ? ""
+                        : " Los sábados, que se atiende hasta las 12, promedian " + pesos(sabado.importe()) + ".";
+                String id = agregar(h, "dias", 2, "De lunes a viernes, los " + mejor.nombre().toLowerCase()
+                        + " son el día de mayor venta promedio (" + pesos(mejor.importe()) + ", " + pct(pMejor)
+                        + " sobre el promedio de esos días) y los " + peor.nombre().toLowerCase() + " el de menor ("
+                        + pesos(peor.importe()) + ", " + pct(pPeor) + " debajo del promedio)." + textoSabado
+                        + " Los domingos no se cuentan porque el negocio está cerrado.");
                 if (pPeor >= 25) {
                     recs.add(new Recomendacion("Promoción para los " + peor.nombre().toLowerCase(),
                             "Es el día más flojo de la semana. Probar una oferta o descuento ese día y comparar "
@@ -218,7 +215,6 @@ public final class NHallazgos {
             }
         }
 
-        // ---- Stock crítico
         if (!e.stock().isEmpty()) {
             StringBuilder sb = new StringBuilder("Hay " + e.stock().size() + " productos en stock crítico. Los más urgentes: ");
             int limite = Math.min(3, e.stock().size());
@@ -229,7 +225,7 @@ public final class NHallazgos {
                 if (p.stockActual() <= 0) {
                     sb.append(", sin stock");
                 } else if (!Double.isInfinite(p.diasCobertura())) {
-                    sb.append(", alcanza para ").append(Math.round(p.diasCobertura())).append(" días");
+                    sb.append(", alcanza para ").append(Math.round(p.diasCobertura())).append(" días hábiles");
                 }
                 sb.append(")");
             }
@@ -240,7 +236,6 @@ public final class NHallazgos {
             alertas.add(h.get(h.size() - 1).texto());
         }
 
-        // ---- Pronóstico
         Pronostico pr = e.pronostico();
         if (pr != null) {
             int horizonte = pr.valores().size();
@@ -276,7 +271,6 @@ public final class NHallazgos {
             agregar(h, "pronostico", 3, texto);
         }
 
-        // ---- Calidad de datos
         List<Problema> probs = cal.problemas();
         if (!probs.isEmpty() || cal.ticketsAtipicos() > 0) {
             StringBuilder sb = new StringBuilder("Calidad de datos: ");
@@ -303,7 +297,6 @@ public final class NHallazgos {
                     "Baja", List.of(hVentas)));
         }
 
-        // ---- Análisis automático (respaldo)
         List<String> interpretacion = h.stream().filter(x -> x.importancia() >= 2 && !x.categoria().equals("stock"))
                 .map(Hallazgo::texto).limit(6).toList();
         String resumen = h.get(0).texto() + (h.size() > 1 && h.get(1).categoria().equals("variacion")

@@ -8,15 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.SwingUtilities;
 
-/**
- * Acomoda los botones de una SubNavBar centrados justo debajo del botón de la navbar
- * principal que la abre. Cada botón toma el mismo ancho que ese botón principal, así que
- * todo se escala junto con la ventana. Si no entran centrados (por ejemplo Caja, que está
- * en el borde), se corren lo justo para no salirse de la ventana.
- *
- *              Productos
- *    Listas    Gestionar   Actualizar
- */
 public class SubNavBarLayout implements LayoutManager {
 
     private static final int SEPARACION = 4;
@@ -26,7 +17,6 @@ public class SubNavBarLayout implements LayoutManager {
         this.botonPrincipal = botonPrincipal;
     }
 
-    /** Aplica el layout a la SubNavBar y la mantiene alineada cuando el botón principal se mueve. */
     public static void aplicar(final Container subNavBar, Component botonPrincipal) {
         ordenarComoEnElDiseno(subNavBar);
         subNavBar.setLayout(new SubNavBarLayout(botonPrincipal));
@@ -46,7 +36,6 @@ public class SubNavBarLayout implements LayoutManager {
         subNavBar.revalidate();
     }
 
-    /** Deja los botones en el mismo orden de izquierda a derecha que tienen en el diseñador. */
     private static void ordenarComoEnElDiseno(Container subNavBar) {
         LayoutManager original = subNavBar.getLayout();
         if (original != null) {
@@ -80,7 +69,7 @@ public class SubNavBarLayout implements LayoutManager {
         int alto = parent.getHeight();
         int ancho = Math.max(1, botonPrincipal.getWidth());
         int total = n * ancho + (n - 1) * SEPARACION;
-        if (total > anchoPadre) { // no entran: se achican para ocupar todo el ancho
+        if (total > anchoPadre) {
             ancho = Math.max(1, (anchoPadre - (n - 1) * SEPARACION) / n);
             total = n * ancho + (n - 1) * SEPARACION;
         }

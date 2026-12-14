@@ -48,7 +48,6 @@ public class DCobroDirecto {
         return metodos;
     }
 
-    /** Método de pago que se eligió al registrar la venta (el que se usa para cobrarla). */
     public MetodoPago metodoDeVenta(Connection con, int idVenta) throws SQLException {
         String sql = "SELECT m.idMetodoPago, m.descripcion FROM dbo.Venta v "
                 + "JOIN dbo.MetodoPago m ON m.idMetodoPago=v.idMetodoPago WHERE v.idVenta=?";

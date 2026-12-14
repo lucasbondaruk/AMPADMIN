@@ -99,7 +99,6 @@ final class ControladorDevoluciones {
     private VentaPorBoleta venta;
     private List<Fila> filas = List.of();
     private Estimacion estimacion;
-    /** true mientras el código actualiza el campo de cantidad (no es el usuario escribiendo). */
     private boolean sincronizandoCantidad;
 
     ControladorDevoluciones(Component ventana, Usuario usuario, Controles vista, NDevolucion negocio) {
@@ -612,15 +611,11 @@ final class ControladorDevoluciones {
         }
     }
 
-    // ------------------------------------------------------------------ cantidad a devolver
-
-    /** Rótulo en gris oscuro y el dato con el color del label. */
     private static String dato(String rotulo, String valor) {
         String v = valor == null ? "—" : valor.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         return "<html><span style='color:#333333; font-weight:normal'>" + rotulo + ":</span> " + v + "</html>";
     }
 
-    /** Producto seleccionado en la tabla, si se le puede cargar una cantidad. */
     private Fila filaEditable() {
         int fila = vista.tabla().getSelectedRow();
         if (fila < 0 || venta == null || !autorizado() || porVerificar.containsKey(venta.idVenta())) {
@@ -630,10 +625,6 @@ final class ControladorDevoluciones {
         return dato.impedimento == null && dato.renglon.cantidadDisponible() > 0 ? dato : null;
     }
 
-    /**
-     * Campo "Cantidad a devolver": solo números, entre 1 y lo que queda disponible del producto
-     * seleccionado (lo comprado menos lo ya devuelto). Vacío = no se devuelve ese producto.
-     */
     private void configurarCantidad() {
         JTextField campo = vista.cantidad();
         ((javax.swing.text.AbstractDocument) campo.getDocument()).setDocumentFilter(new javax.swing.text.DocumentFilter() {
@@ -668,7 +659,6 @@ final class ControladorDevoluciones {
         sincronizarCantidad();
     }
 
-    /** Vacío, o un número entero entre 1 y lo disponible del producto seleccionado. */
     private boolean cantidadValida(String texto) {
         if (texto.isEmpty()) {
             return true;
@@ -699,7 +689,6 @@ final class ControladorDevoluciones {
         }
     }
 
-    /** Muestra en el campo la cantidad del producto seleccionado y el máximo permitido. */
     private void sincronizarCantidad() {
         JTextField campo = vista.cantidad();
         Fila fila = filaEditable();
@@ -758,7 +747,7 @@ final class ControladorDevoluciones {
         @Override public String getColumnName(int columna) { return columnas[columna]; }
 
         @Override public boolean isCellEditable(int fila, int columna) {
-            return false; // la cantidad se carga en "Cantidad a devolver"
+            return false;
         }
 
         @Override public Object getValueAt(int fila, int columna) {

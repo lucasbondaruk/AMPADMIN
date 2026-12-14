@@ -1,0 +1,18 @@
+# Copiá esta plantilla como ml.properties en el directorio de trabajo (la raíz del proyecto).
+# Git ignora ml.properties: NUNCA subas el Client Secret al repositorio.
+# Para otra ubicación, pasá -Dampadmin.ml.config=<ruta> al iniciar Java.
+#
+# AMPADMIN actualiza la pestaña Informes > Mercado una vez por día y renueva el acceso solo.
+# Para usar la cuenta del negocio, se vincula UNA sola vez ejecutando
+# src/Utilidades/VincularMercadoLibre.java (en NetBeans: Run File). No hay nada en la interfaz.
+
+# Datos de la aplicación en el DevCenter de MercadoLibre (Mis aplicaciones)
+clientId=4314879337144921
+clientSecret=PEGAR_ACA_EL_CLIENT_SECRET
+# Tiene que ser EXACTAMENTE la Redirect URI configurada en la aplicación
+redirectUri=https://github.com/lucasbondaruk/AMPADMIN
+
+# Sitio de MercadoLibre (MLA = Argentina)
+sitio=MLA
+# Límite por consulta, en segundos
+#timeout.segundos=20

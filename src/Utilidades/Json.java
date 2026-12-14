@@ -5,14 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * JSON mínimo para hablar con la API de IA sin agregar otra librería al proyecto.
- *
- * - {@link #escribir(Object)}: Map, List, String, Number, Boolean y null → texto JSON.
- * - {@link #leer(String)}: texto JSON → Map (LinkedHashMap), List, String, Double, Boolean o null.
- *
- * Si prefieren, se puede reemplazar por Gson; el resto del código solo usa estos dos métodos.
- */
 public final class Json {
 
     private final String texto;
@@ -21,8 +13,6 @@ public final class Json {
     private Json(String texto) {
         this.texto = texto;
     }
-
-    // ------------------------------------------------------------------ escritura
 
     public static String escribir(Object valor) {
         StringBuilder sb = new StringBuilder();
@@ -92,8 +82,6 @@ public final class Json {
         sb.append('"');
     }
 
-    // ------------------------------------------------------------------ lectura
-
     public static Object leer(String texto) {
         Json p = new Json(texto);
         p.espacios();
@@ -124,7 +112,7 @@ public final class Json {
 
     private Map<String, Object> objeto() {
         Map<String, Object> mapa = new LinkedHashMap<>();
-        pos++; // {
+        pos++;
         espacios();
         if (mirar('}')) {
             pos++;
@@ -148,7 +136,7 @@ public final class Json {
 
     private List<Object> arreglo() {
         List<Object> lista = new ArrayList<>();
-        pos++; // [
+        pos++;
         espacios();
         if (mirar(']')) {
             pos++;
@@ -195,7 +183,7 @@ public final class Json {
                     sb.append((char) Integer.parseInt(texto.substring(pos, pos + 4), 16));
                     pos += 4;
                 }
-                default -> sb.append(e); // \" \\ \/
+                default -> sb.append(e);
             }
         }
         throw error("Cadena sin cerrar");

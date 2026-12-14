@@ -30,10 +30,6 @@ public class NProducto {
         return p;
     }
 
-    /**
-     * Búsqueda para la venta: con un código (solo números) busca ese producto; si no existe,
-     * o si no hay código, busca por descripción (todas las palabras, en cualquier orden).
-     */
     public List<Producto> buscarParaVenta(String codigo, String descripcion) throws Exception {
         String cod = codigo == null ? "" : codigo.trim();
         List<String> palabras = new java.util.ArrayList<>();

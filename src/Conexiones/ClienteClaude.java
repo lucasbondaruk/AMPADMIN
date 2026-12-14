@@ -11,7 +11,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
-/** Cliente de la Messages API de Anthropic usando java.net.http (incluido en el JDK). */
 public class ClienteClaude implements ServicioIA {
 
     private static final URI URL = URI.create("https://api.anthropic.com/v1/messages");

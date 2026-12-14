@@ -33,7 +33,6 @@ import java.util.Locale;
 import Negocio.NLecturasGraficos;
 import org.jfree.chart.JFreeChart;
 
-/** Exporta el Informe con IA a PDF con iText 5 (misma librería y estilo que GeneradorPDF). */
 public final class GeneradorPDFInformeIA {
 
     private static final BaseColor COLOR_PRINCIPAL = new BaseColor(38, 90, 142);
@@ -102,7 +101,6 @@ public final class GeneradorPDFInformeIA {
                 doc.add(new Paragraph(inf.errorIA(), CHICO));
             }
 
-            // ---- Una sección por pestaña: gráfico + lectura
             doc.newPage();
             seccion(doc, "Productos más facturados");
             if (!inf.topProductos().isEmpty()) {
@@ -164,7 +162,7 @@ public final class GeneradorPDFInformeIA {
         NumberFormat pesos = GraficosInformeIA.formatoPesos();
         PdfPTable t = new PdfPTable(3);
         t.setWidthPercentage(100);
-        t.addCell(kpi("Total de ventas", pesos.format(k.ingresos()), k.variacionIngresos()));
+        t.addCell(kpi("Ingreso total de ventas", pesos.format(k.ingresos()), k.variacionIngresos()));
         t.addCell(kpi("Cantidad de ventas", String.valueOf(k.cantidadVentas()), k.variacionCantidad()));
         t.addCell(kpi("Ticket promedio", pesos.format(k.ticketPromedio()), k.variacionTicket()));
         doc.add(t);
@@ -271,7 +269,6 @@ public final class GeneradorPDFInformeIA {
         }
     }
 
-    /** Recuadro gris con la lectura del gráfico. */
     private static void lectura(Document doc, String texto) throws DocumentException {
         PdfPTable t = new PdfPTable(1);
         t.setWidthPercentage(100);
@@ -306,7 +303,7 @@ public final class GeneradorPDFInformeIA {
     private static PdfPTable tablaStock(InformeIA inf) {
         PdfPTable t = new PdfPTable(new float[]{1.2f, 4, 1.4f, 1.4f, 1.6f});
         t.setWidthPercentage(100);
-        for (String h : new String[]{"Código", "Producto", "Stock", "Mínimo", "Días cobertura"}) {
+        for (String h : new String[]{"Código", "Producto", "Stock", "Mínimo", "Días hábiles"}) {
             t.addCell(encabezado(h));
         }
         for (ProductoCritico p : inf.stockCritico()) {
@@ -351,7 +348,6 @@ public final class GeneradorPDFInformeIA {
 
     private static Image imagen(JFreeChart chart, int ancho, int alto) throws IOException, DocumentException {
         ByteArrayOutputStream png = new ByteArrayOutputStream();
-        // Se renderiza al doble de resolución para que se vea nítido al imprimir
         javax.imageio.ImageIO.write(chart.createBufferedImage(ancho * 2, alto * 2, ancho, alto, null), "png", png);
         Image img = Image.getInstance(png.toByteArray());
         img.scaleToFit(PageSize.A4.getWidth() - 72, alto * (PageSize.A4.getWidth() - 72) / ancho);

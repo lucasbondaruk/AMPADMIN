@@ -21,11 +21,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 
-/**
- * Resumen en PDF de un pago de cuenta corriente: todas las ventas pagadas con sus
- * productos y el total. Si el pago se hizo SIN aplicar descuento, no se muestra ningún
- * descuento: los productos aparecen a precio de lista.
- */
 public final class GeneradorPDFPagoCC {
 
     private static final BaseColor AZUL = new BaseColor(20, 52, 83);
@@ -57,7 +52,6 @@ public final class GeneradorPDFPagoCC {
         SimpleDateFormat fFecha = new SimpleDateFormat("dd-MM-yyyy");
         SimpleDateFormat fFechaHora = new SimpleDateFormat("dd-MM-yyyy HH:mm");
 
-        // ---- Encabezado
         PdfPTable cab = new PdfPTable(1);
         cab.setWidthPercentage(100);
         PdfPCell c = new PdfPCell();
@@ -72,7 +66,6 @@ public final class GeneradorPDFPagoCC {
         doc.add(cab);
         doc.add(espacio(10));
 
-        // ---- Cliente y pago
         PdfPTable info = new PdfPTable(new float[]{1, 1});
         info.setWidthPercentage(100);
         info.addCell(bloque("Cliente", cliente.cliente.getRazonSocial(),
@@ -86,7 +79,6 @@ public final class GeneradorPDFPagoCC {
         doc.add(info);
         doc.add(espacio(14));
 
-        // ---- Ventas
         Paragraph tv = new Paragraph("Detalle de las ventas", SECCION);
         tv.setSpacingAfter(6);
         doc.add(tv);
@@ -94,7 +86,6 @@ public final class GeneradorPDFPagoCC {
             doc.add(tablaVenta(v, aplicarDescuento, fFecha));
         }
 
-        // ---- Totales
         doc.add(espacio(6));
         PdfPTable tot = new PdfPTable(new float[]{2.2f, 1.8f});
         tot.setWidthPercentage(60);
@@ -232,7 +223,6 @@ public final class GeneradorPDFPagoCC {
         return p;
     }
 
-    /** $48.250,50 */
     public static String pesos(double v) {
         return "$" + String.format(java.util.Locale.US, "%,.2f", v).replace(",", "X").replace(".", ",").replace("X", ".");
     }

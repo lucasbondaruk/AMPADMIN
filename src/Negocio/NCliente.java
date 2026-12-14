@@ -4,7 +4,6 @@ import Modelos.Cliente;
 import Datos.DCliente;
 import java.util.List;
 
-
 public class NCliente {
 
     private DCliente dcc = new DCliente();
@@ -70,11 +69,6 @@ public class NCliente {
         return dcc.select(normalizarCuit(cuit));
     }
 
-    /**
-     * Busca clientes activos para una venta. Con un CUIT/CUIL completo (11 dígitos) busca ese
-     * cliente; si no aparece, o si el CUIT está incompleto, busca por nombre/razón social
-     * (todas las palabras, en cualquier orden) y por los dígitos del CUIT que se hayan escrito.
-     */
     public List<Cliente> buscar(String cuit, String nombre) throws Exception {
         String digitos = cuit == null ? "" : cuit.replaceAll("[^0-9]", "");
         List<String> palabras = new java.util.ArrayList<>();
