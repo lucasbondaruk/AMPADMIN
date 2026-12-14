@@ -10,7 +10,7 @@ public class PInformeIADiseno extends javax.swing.JFrame {
     public PInformeIADiseno(java.awt.Frame parent, boolean modal) {
         initComponents();
         if (panelIngresosInforme.getBorder() instanceof javax.swing.border.TitledBorder borde) {
-            borde.setTitle("Total de ventas");
+            borde.setTitle("Ingreso total de ventas");
         }
         panelIngresosInforme.setToolTipText("Importe comercial por fecha de venta. Incluye ventas pendientes.");
         if (parent != null) {
@@ -35,6 +35,10 @@ public class PInformeIADiseno extends javax.swing.JFrame {
                 tablaStock, txtCalidad));
                 controlador.agregarVendedores(cmbVendedor, new javax.swing.JLabel(),
                 panelVendedorBarras, panelVendedorTorta);
+        // Pestaña Mercado: tendencias y más vendidos de MercadoLibre (consulta al abrirla)
+        jTabbedPane1.addTab("Mercado", new PanelMercado());
+        // Mi negocio frente al mercado: la IA compara tus ventas y stock con MercadoLibre (consulta al abrirla)
+        jTabbedPane1.addTab("Mi negocio y el mercado", new PanelNegocioMercado());
     }
 
 

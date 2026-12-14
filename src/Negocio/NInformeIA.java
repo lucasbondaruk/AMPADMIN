@@ -296,14 +296,18 @@ public class NInformeIA {
         return serie;
     }
 
-    /** Ventas de cada día del rango, con 0 los días sin ventas. */
+    /**
+     * Ventas de cada día ABIERTO del rango (sin domingos), con 0 los días abiertos sin ventas.
+     * Los domingos no se trabaja: si se incluyeran, sumarían ceros que no son "días flojos".
+     */
     static double[] ventasPorDia(Map<LocalDate, Double> diarias, LocalDate desde, LocalDate hasta) {
-        int n = (int) ChronoUnit.DAYS.between(desde, hasta) + 1;
-        double[] v = new double[Math.max(0, n)];
-        for (int i = 0; i < n; i++) {
-            v[i] = diarias.getOrDefault(desde.plusDays(i), 0.0);
+        List<Double> v = new ArrayList<>();
+        for (LocalDate d = desde; !d.isAfter(hasta); d = d.plusDays(1)) {
+            if (Utilidades.CalendarioNegocio.abierto(d)) {
+                v.add(diarias.getOrDefault(d, 0.0));
+            }
         }
-        return v;
+        return v.stream().mapToDouble(Double::doubleValue).toArray();
     }
 
     static List<ItemRanking> promedioPorDiaSemana(Map<LocalDate, Double> diarias,
@@ -311,6 +315,9 @@ public class NInformeIA {
         double[] suma = new double[7];
         int[] cuenta = new int[7];
         for (LocalDate d = desde; !d.isAfter(hasta); d = d.plusDays(1)) {
+            if (!Utilidades.CalendarioNegocio.abierto(d)) {
+                continue; // domingo: cerrado
+            }
             int i = d.getDayOfWeek().getValue() - 1;
             suma[i] += diarias.getOrDefault(d, 0.0);
             cuenta[i]++;
@@ -321,6 +328,9 @@ public class NInformeIA {
             if (cuenta[i] > 0) {
                 String nombre = dia.getDisplayName(TextStyle.FULL, FormatoAR.ES_AR);
                 nombre = Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1);
+                if (dia == DayOfWeek.SATURDAY) {
+                    nombre += " (hasta 12 h)";
+                }
                 lista.add(new ItemRanking(nombre, suma[i] / cuenta[i], cuenta[i]));
             }
         }

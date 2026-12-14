@@ -172,6 +172,7 @@ public final class GraficosInformeIA {
     /** Colores de los gráficos de barras por día y por producto. */
     public static final Color VERDE_MAXIMO = new Color(0x1f9d55);
     public static final Color ROJO_MINIMO = new Color(0xd93a3a);
+    public static final Color GRIS_APARTE = new Color(0xb0b7c0);
     public static final Color NARANJA_BAJO = new Color(0xeb8a1f);
     public static final Color AZUL_ALTO = new Color(0x2a78d6);
     private static final Color LINEA_FONDO = new Color(0xc9c8c2);
@@ -188,8 +189,9 @@ public final class GraficosInformeIA {
      * Una línea punteada marca el promedio y el fondo tiene grilla para leer los montos.
      */
     public static JFreeChart promedioPorDia(List<ItemRanking> dias) {
-        return barrasSemaforo("Promedio diario de ventas por día de la semana", "Promedio diario", dias,
-                "Día más alto", "Día más bajo");
+        // El sábado se atiende medio día: se muestra (en gris) pero no compite por "día más bajo"
+        return barrasSemaforo("Promedio diario de ventas por día de la semana (domingo cerrado)", "Promedio diario", dias,
+                "Día más alto", "Día más bajo", d -> !d.nombre().startsWith("Sábado"), "Sábado (medio día)");
     }
 
     /**
@@ -209,14 +211,29 @@ public final class GraficosInformeIA {
      */
     private static JFreeChart barrasSemaforo(String titulo, String serie, List<ItemRanking> items,
                                              String textoMaximo, String textoMinimo) {
+        return barrasSemaforo(titulo, serie, items, textoMaximo, textoMinimo, i -> true, null);
+    }
+
+    /**
+     * @param compara    qué barras entran en el promedio, el máximo y el mínimo (las demás van en gris)
+     * @param textoAparte leyenda de las barras grises (null si no hay)
+     */
+    private static JFreeChart barrasSemaforo(String titulo, String serie, List<ItemRanking> items,
+                                             String textoMaximo, String textoMinimo,
+                                             java.util.function.Predicate<ItemRanking> compara, String textoAparte) {
         DefaultCategoryDataset ds = new DefaultCategoryDataset();
+        java.util.Set<Integer> aparte = new java.util.HashSet<>();
         for (ItemRanking d : items) {
+            if (!compara.test(d)) {
+                aparte.add(ds.getColumnCount());
+            }
             ds.addValue(d.importe(), serie, recortar(d.nombre(), 40));
         }
-        double promedio = items.stream().mapToDouble(ItemRanking::importe).average().orElse(0);
-        double maximo = items.stream().mapToDouble(ItemRanking::importe).max().orElse(0);
+        List<ItemRanking> comparables = items.stream().filter(compara).toList();
+        double promedio = comparables.stream().mapToDouble(ItemRanking::importe).average().orElse(0);
+        double maximo = comparables.stream().mapToDouble(ItemRanking::importe).max().orElse(0);
         // El mínimo se toma entre los valores mayores a 0: un día cerrado (0) no es "el pico más bajo"
-        double minimo = items.stream().mapToDouble(ItemRanking::importe).filter(v -> v > 0).min().orElse(0);
+        double minimo = comparables.stream().mapToDouble(ItemRanking::importe).filter(v -> v > 0).min().orElse(0);
 
         JFreeChart chart = ChartFactory.createBarChart(titulo,
                 null, null, ds, PlotOrientation.HORIZONTAL, true, true, false);
@@ -231,6 +248,9 @@ public final class GraficosInformeIA {
             public java.awt.Paint getItemPaint(int fila, int columna) {
                 Number n = ds.getValue(fila, columna);
                 double v = n == null ? 0 : n.doubleValue();
+                if (aparte.contains(columna)) {
+                    return GRIS_APARTE;
+                }
                 if (v == maximo && v > 0) {
                     return VERDE_MAXIMO;
                 }
@@ -271,6 +291,9 @@ public final class GraficosInformeIA {
         leyenda.add(itemLeyenda("Sobre el promedio", AZUL_ALTO));
         leyenda.add(itemLeyenda("Bajo el promedio", NARANJA_BAJO));
         leyenda.add(itemLeyenda(textoMinimo, ROJO_MINIMO));
+        if (textoAparte != null && !aparte.isEmpty()) {
+            leyenda.add(itemLeyenda(textoAparte, GRIS_APARTE));
+        }
         plot.setFixedLegendItems(leyenda);
 
         NumberAxis eje = (NumberAxis) plot.getRangeAxis();

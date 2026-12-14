@@ -50,6 +50,14 @@ public class DCalidadDatos {
                     + "AND CAST(d.fecha AS DATE) = CAST(v.fecha AS DATE) AND d.idCliente = v.idCliente "
                     + "AND d.total = v.total AND d.idMetodoPago = v.idMetodoPago)");
 
+            // El negocio no abre los domingos: una venta con fecha de domingo suele ser un error de carga.
+            // (1900-01-07 fue domingo; así no depende de la configuración DATEFIRST del servidor.)
+            agregar(problemas, con, desde, hasta, "Venta en domingo",
+                    "Ventas con fecha de domingo, día en que el negocio está cerrado (revisar la fecha cargada)", false,
+                    "SELECT COUNT(*) FROM dbo.Venta v WHERE v.fecha >= ? AND v.fecha < ? AND"
+                    + DAnalisisVentas.VENTA_VALIDA
+                    + "AND DATEDIFF(day, '19000107', v.fecha) % 7 = 0");
+
             agregar(problemas, con, desde, hasta, "Detalle inválido",
                     "Renglones de venta con cantidad o importe cero o negativo", false,
                     "SELECT COUNT(*) FROM dbo.DetalleVenta dv INNER JOIN dbo.Venta v ON v.idVenta = dv.idVenta "

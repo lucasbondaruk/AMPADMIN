@@ -4,3 +4,6 @@
 
 # Configuración local de IA (contiene la API key)
 /ia.properties
+
+# Configuración local de MercadoLibre (contiene el Client Secret)
+/ml.properties

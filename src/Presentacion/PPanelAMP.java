@@ -552,6 +552,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         labelFact = new javax.swing.JLabel();
         txtCuotas = new javax.swing.JTextField();
         factX = new javax.swing.JButton();
+        lblNotaCuotasMP = new javax.swing.JLabel();
         panelCli = new javax.swing.JPanel();
         cbCondIvaMp = new javax.swing.JComboBox<>();
         AgregarCliMP = new javax.swing.JButton();
@@ -560,10 +561,12 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtNombreCliente = new javax.swing.JTextField();
         txtCuitCliente = new javax.swing.JTextField();
         jLabel41 = new javax.swing.JLabel();
+        lblAyudaCliMP = new javax.swing.JLabel();
         LimpiarMp = new javax.swing.JButton();
         jButton7 = new javax.swing.JButton();
         cancelarMP1 = new javax.swing.JButton();
         jLabel26 = new javax.swing.JLabel();
+        lblInfoMetodoPago = new javax.swing.JLabel();
         productosPanel = new javax.swing.JPanel();
         SubNavBarProductos = new javax.swing.JPanel();
         btnActualizarP = new javax.swing.JButton();
@@ -2862,8 +2865,8 @@ public class PPanelAMP extends javax.swing.JFrame {
         metodoPago.setPreferredSize(new java.awt.Dimension(980, 740));
         metodoPago.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
+        panelFact.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Comprobante y pago", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18))); // NOI18N
         panelFact.setBackground(new java.awt.Color(255, 255, 255));
-        panelFact.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(0, 0, 0), new java.awt.Color(0, 0, 0)), "Detalles del pago", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 24))); // NOI18N
         panelFact.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         cbMpVentas.setBackground(new java.awt.Color(255, 255, 255));
@@ -2872,62 +2875,81 @@ public class PPanelAMP extends javax.swing.JFrame {
         cbMpVentas.setBorder(javax.swing.BorderFactory.createEtchedBorder());
         cbMpVentas.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         cbMpVentas.addActionListener(this::cbMpVentasActionPerformed);
-        panelFact.add(cbMpVentas, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 310, 260, 30));
+        panelFact.add(cbMpVentas, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 275, 290, 40));
 
-        factB.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        factB.setBackground(new java.awt.Color(255, 255, 255));
+        factB.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        factB.setForeground(new java.awt.Color(0, 0, 0));
         factB.setText("B");
-        factB.setBorder(javax.swing.BorderFactory.createEtchedBorder());
-        factB.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        factB.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(20, 52, 83)));
+        factB.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        factB.setFocusPainted(false);
         factB.addActionListener(this::factBActionPerformed);
-        panelFact.add(factB, new org.netbeans.lib.awtextra.AbsoluteConstraints(125, 230, 70, 30));
+        panelFact.add(factB, new org.netbeans.lib.awtextra.AbsoluteConstraints(120, 180, 90, 40));
 
-        factA.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        factA.setBackground(new java.awt.Color(255, 255, 255));
+        factA.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        factA.setForeground(new java.awt.Color(0, 0, 0));
         factA.setText("A");
-        factA.setBorder(javax.swing.BorderFactory.createEtchedBorder());
-        factA.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        factA.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(20, 52, 83)));
+        factA.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        factA.setFocusPainted(false);
         factA.addActionListener(this::factAActionPerformed);
-        panelFact.add(factA, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 230, 70, 30));
+        panelFact.add(factA, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 180, 90, 40));
 
-        jLabel42.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        jLabel42.setForeground(new java.awt.Color(1, 25, 48));
         jLabel42.setText("Tipo de factura");
-        panelFact.add(jLabel42, new org.netbeans.lib.awtextra.AbsoluteConstraints(100, 190, -1, -1));
+        jLabel42.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        jLabel42.setForeground(new java.awt.Color(51, 51, 51));
+        jLabel42.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        panelFact.add(jLabel42, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 35, 290, 25));
 
         jLabel40.setBackground(new java.awt.Color(1, 25, 48));
-        jLabel40.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        jLabel40.setForeground(new java.awt.Color(1, 25, 48));
-        jLabel40.setText("Método de pago"); // NOI18N
-        panelFact.add(jLabel40, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 280, -1, -1));
+        jLabel40.setText("Método de pago");
+        jLabel40.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        jLabel40.setForeground(new java.awt.Color(51, 51, 51));
+        jLabel40.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        panelFact.add(jLabel40, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 245, 290, 25));
 
-        jLabel38.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        jLabel38.setForeground(new java.awt.Color(1, 25, 48));
         jLabel38.setText("Cuotas");
-        panelFact.add(jLabel38, new org.netbeans.lib.awtextra.AbsoluteConstraints(130, 360, -1, -1));
+        jLabel38.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
+        jLabel38.setForeground(new java.awt.Color(51, 51, 51));
+        jLabel38.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        panelFact.add(jLabel38, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 335, 290, 25));
 
         labelFact.setFont(new java.awt.Font("Serif", 0, 90)); // NOI18N
         labelFact.setForeground(new java.awt.Color(20, 52, 83));
         labelFact.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         labelFact.setText("X");
         labelFact.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(20, 52, 83), 2));
-        panelFact.add(labelFact, new org.netbeans.lib.awtextra.AbsoluteConstraints(105, 50, 110, 110));
+        panelFact.add(labelFact, new org.netbeans.lib.awtextra.AbsoluteConstraints(115, 65, 100, 100));
 
         txtCuotas.setBackground(new java.awt.Color(255, 255, 255));
         txtCuotas.setFont(new java.awt.Font("Segoe UI Semilight", 0, 18)); // NOI18N
         txtCuotas.setBorder(javax.swing.BorderFactory.createEtchedBorder());
-        panelFact.add(txtCuotas, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 390, 260, 30));
+        txtCuotas.setHorizontalAlignment(javax.swing.JTextField.CENTER);
+        panelFact.add(txtCuotas, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 365, 290, 40));
 
-        factX.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        factX.setBackground(new java.awt.Color(255, 255, 255));
+        factX.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        factX.setForeground(new java.awt.Color(0, 0, 0));
         factX.setText("X");
-        factX.setBorder(javax.swing.BorderFactory.createEtchedBorder());
-        factX.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        factX.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(20, 52, 83)));
+        factX.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        factX.setFocusPainted(false);
         factX.addActionListener(this::factXActionPerformed);
-        panelFact.add(factX, new org.netbeans.lib.awtextra.AbsoluteConstraints(220, 230, 70, 30));
+        panelFact.add(factX, new org.netbeans.lib.awtextra.AbsoluteConstraints(220, 180, 90, 40));
 
-        metodoPago.add(panelFact, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 120, 320, 460));
+        lblNotaCuotasMP.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+        lblNotaCuotasMP.setForeground(new java.awt.Color(153, 153, 153));
+        lblNotaCuotasMP.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblNotaCuotasMP.setText("Se habilitan según el método de pago.");
+        panelFact.add(lblNotaCuotasMP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 410, 290, 25));
 
-        panelCli.setBackground(new java.awt.Color(255, 255, 255));
-        panelCli.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(0, 0, 0), new java.awt.Color(0, 0, 0)), "Información del cliente", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 24))); // NOI18N
+        metodoPago.add(panelFact, new org.netbeans.lib.awtextra.AbsoluteConstraints(615, 100, 330, 500));
+
         panelCli.setForeground(new java.awt.Color(255, 255, 255));
+        panelCli.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Cliente", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 1, 18))); // NOI18N
+        panelCli.setBackground(new java.awt.Color(255, 255, 255));
         panelCli.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         cbCondIvaMp.setBackground(new java.awt.Color(255, 255, 255));
@@ -2935,86 +2957,107 @@ public class PPanelAMP extends javax.swing.JFrame {
         cbCondIvaMp.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Condición frente al IVA", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18), new java.awt.Color(20, 52, 83))); // NOI18N
         cbCondIvaMp.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         cbCondIvaMp.addActionListener(this::cbCondIvaMpActionPerformed);
-        panelCli.add(cbCondIvaMp, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 290, 540, 60));
+        panelCli.add(cbCondIvaMp, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 285, 520, 60));
 
-        AgregarCliMP.setBackground(new java.awt.Color(22, 84, 122));
-        AgregarCliMP.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        AgregarCliMP.setBackground(new java.awt.Color(51, 147, 102));
+        AgregarCliMP.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
         AgregarCliMP.setForeground(new java.awt.Color(255, 255, 255));
         AgregarCliMP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
         AgregarCliMP.setText("Agregar");
         AgregarCliMP.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
-        AgregarCliMP.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        AgregarCliMP.setBorderPainted(false);
+        AgregarCliMP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        AgregarCliMP.setFocusPainted(false);
         AgregarCliMP.addActionListener(this::AgregarCliMPActionPerformed);
-        panelCli.add(AgregarCliMP, new org.netbeans.lib.awtextra.AbsoluteConstraints(430, 390, 140, 40));
+        panelCli.add(AgregarCliMP, new org.netbeans.lib.awtextra.AbsoluteConstraints(290, 375, 250, 45));
 
-        BuscarCliMP.setBackground(new java.awt.Color(158, 192, 202));
-        BuscarCliMP.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        BuscarCliMP.setBackground(new java.awt.Color(20, 52, 83));
+        BuscarCliMP.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
         BuscarCliMP.setForeground(new java.awt.Color(255, 255, 255));
         BuscarCliMP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
         BuscarCliMP.setText("Buscar");
         BuscarCliMP.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
-        BuscarCliMP.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        BuscarCliMP.setBorderPainted(false);
+        BuscarCliMP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        BuscarCliMP.setFocusPainted(false);
         BuscarCliMP.addActionListener(this::BuscarCliMPActionPerformed);
-        panelCli.add(BuscarCliMP, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 390, 140, 40));
+        panelCli.add(BuscarCliMP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 375, 250, 45));
 
         txtDomCliente.setBackground(new java.awt.Color(255, 255, 255));
         txtDomCliente.setFont(new java.awt.Font("Segoe UI Semilight", 0, 18)); // NOI18N
         txtDomCliente.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Domicilio", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18), new java.awt.Color(20, 52, 83))); // NOI18N
-        panelCli.add(txtDomCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 210, 540, -1));
+        panelCli.add(txtDomCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 205, 520, 60));
 
         txtNombreCliente.setBackground(new java.awt.Color(255, 255, 255));
         txtNombreCliente.setFont(new java.awt.Font("Segoe UI Semilight", 0, 18)); // NOI18N
         txtNombreCliente.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Nombre/Razón Social", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18), new java.awt.Color(20, 52, 83))); // NOI18N
-        panelCli.add(txtNombreCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(220, 130, 350, -1));
+        panelCli.add(txtNombreCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(175, 120, 365, 60));
 
         txtCuitCliente.setBackground(new java.awt.Color(255, 255, 255));
         txtCuitCliente.setFont(new java.awt.Font("Segoe UI Semilight", 0, 18)); // NOI18N
         txtCuitCliente.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "CUIT/CUIL", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18), new java.awt.Color(20, 52, 83))); // NOI18N
-        panelCli.add(txtCuitCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(220, 50, 350, -1));
+        panelCli.add(txtCuitCliente, new org.netbeans.lib.awtextra.AbsoluteConstraints(175, 45, 365, 60));
 
         jLabel41.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel41.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/icon-mp-blue.png"))); // NOI18N
-        panelCli.add(jLabel41, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 40, 170, 150));
+        panelCli.add(jLabel41, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 40, 140, 140));
 
-        metodoPago.add(panelCli, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 120, 600, 460));
+        lblAyudaCliMP.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+        lblAyudaCliMP.setForeground(new java.awt.Color(153, 153, 153));
+        lblAyudaCliMP.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblAyudaCliMP.setText("Si el cliente no existe, completá sus datos y tocá Agregar.");
+        panelCli.add(lblAyudaCliMP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 430, 520, 30));
+
+        metodoPago.add(panelCli, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 100, 560, 500));
 
         LimpiarMp.setBackground(new java.awt.Color(175, 112, 18));
-        LimpiarMp.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        LimpiarMp.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         LimpiarMp.setForeground(new java.awt.Color(255, 255, 255));
         LimpiarMp.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/rehacer_1.png"))); // NOI18N
         LimpiarMp.setText("Rehacer");
         LimpiarMp.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
-        LimpiarMp.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        LimpiarMp.setBorderPainted(false);
+        LimpiarMp.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        LimpiarMp.setFocusPainted(false);
         LimpiarMp.addActionListener(this::LimpiarMpActionPerformed);
-        metodoPago.add(LimpiarMp, new org.netbeans.lib.awtextra.AbsoluteConstraints(640, 620, 140, 50));
+        metodoPago.add(LimpiarMp, new org.netbeans.lib.awtextra.AbsoluteConstraints(575, 625, 170, 50));
 
         jButton7.setBackground(new java.awt.Color(51, 147, 102));
-        jButton7.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        jButton7.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jButton7.setForeground(new java.awt.Color(255, 255, 255));
         jButton7.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/tick.png"))); // NOI18N
         jButton7.setText("Continuar");
         jButton7.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
-        jButton7.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        jButton7.setBorderPainted(false);
+        jButton7.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        jButton7.setFocusPainted(false);
         jButton7.addActionListener(this::jButton7ActionPerformed);
-        metodoPago.add(jButton7, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 620, 140, 50));
+        metodoPago.add(jButton7, new org.netbeans.lib.awtextra.AbsoluteConstraints(765, 625, 180, 50));
 
         cancelarMP1.setBackground(new java.awt.Color(126, 22, 2));
-        cancelarMP1.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        cancelarMP1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         cancelarMP1.setForeground(new java.awt.Color(255, 255, 255));
         cancelarMP1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
         cancelarMP1.setText("Volver");
         cancelarMP1.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
-        cancelarMP1.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        cancelarMP1.setBorderPainted(false);
+        cancelarMP1.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        cancelarMP1.setFocusPainted(false);
         cancelarMP1.addActionListener(this::cancelarMP1ActionPerformed);
-        metodoPago.add(cancelarMP1, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 620, 140, 50));
+        metodoPago.add(cancelarMP1, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 625, 180, 50));
 
-        jLabel26.setBackground(new java.awt.Color(11, 28, 44));
-        jLabel26.setFont(new java.awt.Font("Serif", 0, 48)); // NOI18N
+        jLabel26.setText("    DATOS DEL COBRO");
+        jLabel26.setBackground(new java.awt.Color(13, 48, 66));
         jLabel26.setForeground(new java.awt.Color(255, 255, 255));
-        jLabel26.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel26.setText("DATOS DEL PAGO");
+        jLabel26.setFont(new java.awt.Font("Microsoft JhengHei", 3, 18)); // NOI18N
         jLabel26.setOpaque(true);
-        metodoPago.add(jLabel26, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, -1));
+        jLabel26.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        metodoPago.add(jLabel26, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 60));
+
+        lblInfoMetodoPago.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblInfoMetodoPago.setForeground(new java.awt.Color(153, 153, 153));
+        lblInfoMetodoPago.setText("Buscá el cliente por CUIT/CUIL o por nombre. El tipo de factura se habilita según su condición frente al IVA.");
+        metodoPago.add(lblInfoMetodoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(35, 60, 910, 30));
 
         getContentPane().add(metodoPago, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 740));
 
@@ -8026,7 +8069,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         if (clienteVenta == null) {
             JOptionPane.showMessageDialog(this,
                     "Busc\u00e1 y seleccion\u00e1 el cliente para poder confirmar la venta.\n"
-                    + "Si quer\u00e9s volver a la venta sin elegirlo, toc\u00e1 Cancelar.",
+                    + "Si quer\u00e9s volver a la venta sin elegirlo, toc\u00e1 Volver.",
                     "Datos del cobro", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
@@ -12124,6 +12167,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField jTextField11;
     private javax.swing.JLabel labelFact;
     private javax.swing.JLabel lblAccNota;
+    private javax.swing.JLabel lblAyudaCliMP;
     private javax.swing.JLabel lblBalanceNetoTransferencias;
     private javax.swing.JLabel lblBoletaCobro;
     private javax.swing.JLabel lblBoletaTitulo;
@@ -12163,6 +12207,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JLabel lblHistorialTransferencias;
     private javax.swing.JLabel lblImporteTotalDevolucion;
     private javax.swing.JLabel lblInfoCierreCaja;
+    private javax.swing.JLabel lblInfoMetodoPago;
     private javax.swing.JLabel lblIngresosCierreCaja;
     private javax.swing.JLabel lblIngresosCierreTitulo;
     private javax.swing.JLabel lblInteresesPCC;
@@ -12176,6 +12221,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JLabel lblMotivoMovimientoCaja;
     private javax.swing.JLabel lblMotivoTransferencia;
     private javax.swing.JLabel lblNP2;
+    private javax.swing.JLabel lblNotaCuotasMP;
     private javax.swing.JLabel lblNuevoProveedorR;
     private javax.swing.JLabel lblNumVentaDCC;
     private javax.swing.JLabel lblPCC;

@@ -4,13 +4,11 @@ import Datos.DEstadistica;
 import Datos.DEstadistica.ResumenDevoluciones;
 
 import Modelos.InformeIA;
-import Modelos.InformeIA.AnalisisIA;
 import Modelos.InformeIA.Granularidad;
 import Modelos.InformeIA.ItemRanking;
 import Modelos.InformeIA.VentasVendedor;
 import Modelos.InformeIA.Kpis;
 import Modelos.InformeIA.ProductoCritico;
-import Modelos.InformeIA.Recomendacion;
 import Negocio.NInformeIA;
 import Negocio.NLecturasGraficos;
 import Utilidades.FormatoAR;
@@ -22,7 +20,6 @@ import java.awt.Cursor;
 import java.awt.Window;
 import java.io.File;
 import java.sql.SQLException;
-import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
@@ -113,7 +110,7 @@ public class ControladorInformeIA {
     private final Componentes c;
     private final NInformeIA negocio = new NInformeIA();
     private final DefaultTableModel modeloStock = new DefaultTableModel(
-            new Object[]{"Código", "Producto", "Stock", "Mínimo", "Venta diaria (30 d)", "Días de cobertura"}, 0) {
+            new Object[]{"Código", "Producto", "Stock", "Mínimo", "Venta por día hábil (30 d)", "Días hábiles de cobertura"}, 0) {
         @Override
         public boolean isCellEditable(int r, int col) {
             return false;
@@ -139,6 +136,7 @@ public class ControladorInformeIA {
         ((JComboBox) c.cmbAgrupar()).setModel(new DefaultComboBoxModel(Granularidad.values()));
         c.spnPronosticar().setModel(new SpinnerNumberModel(3, 1, 12, 1));
         c.btnPDF().setEnabled(false);
+        c.chkIA().setSelected(false); // por defecto, sin IA (es instantáneo)
         if (!negocio.iaDisponible()) {
             c.chkIA().setSelected(false);
             c.chkIA().setEnabled(false);
@@ -159,7 +157,11 @@ public class ControladorInformeIA {
         c.lblEstado().setText("IA: " + negocio.descripcionIA());
         c.btnGenerar().addActionListener(e -> generar());
         c.btnPDF().addActionListener(e -> exportarPDF());
-        mostrarHtml("<p style='color:#666'>Elegí el período y presioná <b>Generar informe</b>.</p>");
+        mostrarHtml("<html><body style='font-family:Segoe UI; font-size:12pt; color:#6b7280; padding:20px'>"
+                + "Generando el informe...</body></html>");
+        // Al abrir Informes y estadísticas el informe se genera solo (sin IA), con el período por defecto.
+        // invokeLater: espera a que la ventana termine de armarse (pestaña Vendedores incluida).
+        javax.swing.SwingUtilities.invokeLater(this::generar);
     }
 
     /**
@@ -230,7 +232,7 @@ public class ControladorInformeIA {
         if (resultadoActual == null || !(cmbVendedor.getSelectedItem() instanceof VentasVendedor v)) {
             return;
         }
-        lblTotalVendedor.setText("<html>Total de ventas de <b>" + esc(v.usuario()) + "</b>: <b>"
+        lblTotalVendedor.setText("<html>Ingreso total de ventas de <b>" + esc(v.usuario()) + "</b>: <b>"
                 + FormatoAR.pesos(v.ingresos()) + "</b> &nbsp;·&nbsp; " + v.cantidad() + " ventas"
                 + " &nbsp;·&nbsp; Ticket promedio: " + FormatoAR.pesos(v.ticketPromedio())
                 + (v.cantidad() == 0 ? " &nbsp;<i>(sin ventas en el período)</i>" : "") + "</html>");
@@ -305,8 +307,10 @@ public class ControladorInformeIA {
         colorear(c.lblVentasVar(), k.variacionCantidad());
         colorear(c.lblTicketVar(), k.variacionTicket());
 
-        mostrarHtml(html(inf, devoluciones));
-        c.txtCalidad().setText(htmlCalidad(inf));
+        java.time.LocalDateTime generado = java.time.LocalDateTime.now();
+        mostrarHtml(DocumentoInformeHtml.analisis(inf, devoluciones, generado,
+                inf.analisis() != null && !inf.analisis().fuente().startsWith("Automático") ? negocio.descripcionIA() : null));
+        c.txtCalidad().setText(DocumentoInformeHtml.calidad(inf, generado));
         c.txtCalidad().setCaretPosition(0);
 
         JPanel pron = c.panelPronostico();
@@ -420,120 +424,6 @@ public class ControladorInformeIA {
         }
         return "<html>" + esc(alcance) + "<br>" + esc(s) + (p.advertencia() == null ? "" : "<br>&nbsp;&nbsp;<i>" + esc(p.advertencia()) + "</i>")
                 + "</html>";
-    }
-
-    private static String html(InformeIA inf, ResumenDevoluciones devoluciones) {
-        StringBuilder h = new StringBuilder("<html><body style='font-family:sans-serif; font-size:11px; padding:8px'>");
-        h.append("<h2 style='color:#265a8e'>Devoluciones del período</h2>");
-        if (devoluciones == null) {
-            h.append("<p>Los indicadores de devoluciones no están disponibles.</p>");
-        } else {
-            NumberFormat moneda = NumberFormat.getCurrencyInstance(FormatoAR.ES_AR);
-            h.append("<p>Cantidad de devoluciones: <b>").append(devoluciones.cantidad())
-                    .append("</b><br>Importe total devuelto: <b>").append(esc(moneda.format(devoluciones.importeDevuelto())))
-                    .append("</b><br>Importe comercial neto del período: <b>")
-                    .append(esc(moneda.format(devoluciones.importeComercialNeto()))).append("</b></p>")
-                    .append("<p>Ventas por fecha de venta menos devoluciones por fecha de registro. ")
-                    .append("Incluye devoluciones en dinero y vales. El balance de Caja se consulta en Cierre de Caja.</p>");
-        }
-        h.append("<p>").append(esc(NLecturasGraficos.TITULO_RUBROS)).append(". ")
-                .append(esc(NLecturasGraficos.BASE_RUBROS)).append("<br>")
-                .append(esc(NLecturasGraficos.TITULO_MEDIOS)).append(". ")
-                .append(esc(NLecturasGraficos.BASE_MEDIOS)).append("</p>");
-        AnalisisIA a = inf.analisis();
-        if (a == null) {
-            h.append("<p style='color:#8a5a00'>")
-                    .append(inf.errorIA() != null ? esc(inf.errorIA()) : "Informe generado sin IA.")
-                    .append("</p><p>Las estadísticas, gráficos y el pronóstico están en las otras pestañas.</p>");
-        }
-        if (a != null) {
-            if (inf.errorIA() != null) {
-                h.append("<p style='color:#8a5a00'>").append(esc(inf.errorIA())).append("</p>");
-            }
-            h.append("<p style='color:#52514e'>Generado por: <b>").append(esc(a.fuente())).append("</b></p>");
-            h.append("<h2 style='color:#265a8e'>Resumen</h2><p>").append(esc(a.resumen())).append("</p>");
-            h.append("<h2 style='color:#265a8e'>Interpretación</h2>").append(lista(a.interpretacion()));
-            h.append("<h2 style='color:#265a8e'>Recomendaciones</h2>");
-            for (Recomendacion r : a.recomendaciones()) {
-                String color = switch (r.prioridad().toLowerCase()) {
-                    case "alta" -> "#b3261e";
-                    case "media" -> "#8a5a00";
-                    default -> "#52514e";
-                };
-                h.append("<p><b style='color:").append(color).append("'>[").append(esc(r.prioridad()))
-                        .append("]</b> <b>").append(esc(r.titulo())).append(":</b> ")
-                        .append(esc(r.detalle()))
-                        .append(" <span style='color:#888'>(basado en ").append(String.join(", ", r.basadoEn()))
-                        .append(")</span></p>");
-            }
-            if (!a.alertas().isEmpty()) {
-                h.append("<h2 style='color:#b3261e'>Alertas</h2>").append(lista(a.alertas()));
-            }
-            h.append("<h2 style='color:#265a8e'>Pronóstico</h2><p>").append(esc(a.comentarioPronostico())).append("</p>");
-            h.append("<p style='color:#888; font-size:9px'>Los números provienen de los hallazgos calculados por "
-                    + "AMPADMIN (pestaña Calidad de datos y método); la IA solo redacta y cada dato fue verificado. "
-                    + "Revisalo antes de tomar decisiones.</p>");
-        }
-        return h.append("</body></html>").toString();
-    }
-
-    private static String htmlCalidad(InformeIA inf) {
-        StringBuilder h = new StringBuilder("<html><body style='font-family:sans-serif; font-size:11px; padding:8px'>");
-        h.append("<h2 style='color:#265a8e'>Calidad de datos</h2>");
-        var cal = inf.calidad();
-        if (cal.problemas().isEmpty() && cal.ticketsAtipicos() == 0 && cal.periodosAtipicos().isEmpty()) {
-            h.append("<p>No se detectaron problemas.</p>");
-        } else {
-            h.append("<table border='0' cellpadding='4'><tr style='background:#265a8e; color:white'>"
-                    + "<th>Problema</th><th>Cantidad</th><th>Tratamiento</th><th>Detalle</th></tr>");
-            for (var p : cal.problemas()) {
-                h.append("<tr><td>").append(esc(p.tipo())).append("</td><td align='right'>").append(p.cantidad())
-                        .append("</td><td>").append(p.excluido() ? "Excluido" : "Para revisar")
-                        .append("</td><td>").append(esc(p.detalle())).append("</td></tr>");
-            }
-            if (cal.ticketsAtipicos() > 0) {
-                h.append("<tr><td>Ticket atípico</td><td align='right'>").append(cal.ticketsAtipicos())
-                        .append("</td><td>Para revisar</td><td>Ventas con importe muy distinto al resto "
-                        + "(z robusto &gt; 3,5 sobre el logaritmo del total)</td></tr>");
-            }
-            for (var p : cal.periodosAtipicos()) {
-                h.append("<tr><td>Período atípico</td><td align='right'>1</td><td>")
-                        .append(cal.serieCorregida() ? "Corregido para el pronóstico" : "Solo informado")
-                        .append("</td><td>").append(esc(p.inicio().toString())).append(": ")
-                        .append(FormatoAR.pesos(p.valor())).append("</td></tr>");
-            }
-            h.append("</table>");
-        }
-
-        h.append("<h2 style='color:#265a8e'>Hallazgos calculados (base de la interpretación)</h2><ul>");
-        for (var x : inf.hallazgos()) {
-            h.append("<li><b>").append(x.id()).append("</b> ").append(esc(x.texto())).append("</li>");
-        }
-        h.append("</ul>");
-
-        var p = inf.pronostico();
-        if (p != null && !p.evaluados().isEmpty()) {
-            h.append("<h2 style='color:#265a8e'>Selección del modelo de pronóstico</h2>"
-                    + "<p>Validación cruzada temporal: se simularon pronósticos en el pasado y se compararon con lo "
-                    + "realmente vendido. Gana el de menor error medio.</p>"
-                    + "<table border='0' cellpadding='4'><tr style='background:#265a8e; color:white'>"
-                    + "<th>Modelo</th><th>Error medio por período</th><th>Error %</th></tr>");
-            for (var e : p.evaluados()) {
-                boolean elegido = e.nombre().equals(p.metodo());
-                h.append("<tr").append(elegido ? " style='font-weight:bold'" : "").append("><td>")
-                        .append(esc(e.nombre())).append(elegido ? " ✓" : "").append("</td><td align='right'>")
-                        .append(FormatoAR.pesos(e.errorMedio())).append("</td><td align='right'>")
-                        .append(Double.isNaN(e.mape()) ? "-" : FormatoAR.pct(e.mape())).append("</td></tr>");
-            }
-            h.append("</table>");
-        }
-        return h.append("</body></html>").toString();
-    }
-
-    private static String lista(List<String> items) {
-        StringBuilder sb = new StringBuilder("<ul>");
-        items.forEach(i -> sb.append("<li>").append(esc(i)).append("</li>"));
-        return sb.append("</ul>").toString();
     }
 
     private static String esc(String s) {

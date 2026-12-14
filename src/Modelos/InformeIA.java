@@ -100,7 +100,10 @@ public record InformeIA(
     public record ProductoCritico(int codigo, String descripcion, int stockActual,
                                   int stockMinimo, double ventaDiariaPromedio) {
 
-        /** Días que alcanza el stock al ritmo de venta de los últimos 30 días. Infinito si no se vende. */
+        /**
+         * Días HÁBILES que alcanza el stock al ritmo de venta de los últimos 30 días
+         * (ventaDiariaPromedio es por día hábil). Infinito si no se vende.
+         */
         public double diasCobertura() {
             return ventaDiariaPromedio <= 0 ? Double.POSITIVE_INFINITY : stockActual / ventaDiariaPromedio;
         }

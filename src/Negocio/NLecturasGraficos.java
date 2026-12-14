@@ -82,7 +82,11 @@ public final class NLecturasGraficos {
     }
 
     public static String dias(InformeIA inf) {
-        List<ItemRanking> dias = inf.promedioPorDiaSemana();
+        // Domingo cerrado (no viene en la lista); el sábado se atiende medio día y se comenta aparte
+        ItemRanking sabado = inf.promedioPorDiaSemana().stream()
+                .filter(d -> d.nombre().startsWith("Sábado")).findFirst().orElse(null);
+        List<ItemRanking> dias = inf.promedioPorDiaSemana().stream()
+                .filter(d -> !d.nombre().startsWith("Sábado")).toList();
         if (dias.isEmpty()) {
             return "No hay datos por día de la semana.";
         }
@@ -103,7 +107,8 @@ public final class NLecturasGraficos {
                 sinVentas.add(d.nombre().toLowerCase());
             }
         }
-        StringBuilder sb = new StringBuilder("En promedio se venden ").append(pesos(promedio)).append(" por día. ");
+        StringBuilder sb = new StringBuilder("De lunes a viernes se venden en promedio ").append(pesos(promedio))
+                .append(" por día. ");
         sb.append("El mejor día es el ").append(mejor.nombre().toLowerCase()).append(" (")
                 .append(pesos(mejor.importe())).append(", ").append(pct(100 * (mejor.importe() / promedio - 1)))
                 .append(" sobre el promedio)");
@@ -119,6 +124,10 @@ public final class NLecturasGraficos {
         if (peor != mejor && peor.importe() < promedio * 0.75) {
             sb.append(" El ").append(peor.nombre().toLowerCase())
                     .append(" es un buen candidato para promociones que atraigan clientes.");
+        }
+        if (sabado != null) {
+            sb.append(" Los sábados se atiende hasta las 12: promedian ").append(pesos(sabado.importe()))
+                    .append(" y se muestran aparte (en gris). Los domingos el negocio está cerrado.");
         }
         return sb.toString();
     }
@@ -180,7 +189,7 @@ public final class NLecturasGraficos {
     public static String stock(InformeIA inf) {
         List<ProductoCritico> stock = inf.stockCritico();
         if (stock.isEmpty()) {
-            return "No hay productos en stock crítico: todos están sobre su mínimo y alcanzan para más de 15 días.";
+            return "No hay productos en stock crítico: todos están sobre su mínimo y alcanzan para más de 15 días hábiles.";
         }
         long sinStock = stock.stream().filter(p -> p.stockActual() <= 0).count();
         long urgentes = stock.stream().filter(p -> p.stockActual() > 0 && p.diasCobertura() < 7).count();
@@ -192,7 +201,7 @@ public final class NLecturasGraficos {
         }
         if (urgentes > 0) {
             sb.append(" y ").append(urgentes).append(urgentes == 1 ? " se agota" : " se agotan")
-                    .append(" en menos de una semana al ritmo actual");
+                    .append(" en menos de 7 días hábiles al ritmo actual");
         }
         sb.append(". La tabla está ordenada por urgencia: reponer primero los de arriba.");
         return sb.toString();

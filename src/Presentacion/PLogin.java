@@ -133,31 +133,8 @@ public class PLogin extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnIngresarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnIngresarActionPerformed
-        try {
-            String usuario = txtUsuario.getText().trim();
-            String contrasenia = new String(txtContrasenia.getPassword()).trim();
-
-            NUsuario negocio = new NUsuario();
-            Usuario u = negocio.login(usuario, contrasenia);
-
-            // NUEVO: Valida que tenga rol y permisos antes de abrir el sistema
-            NAccesosRol nAccesos = new NAccesosRol();
-            Integer idRol = (u.getIdRol() != null) ? u.getIdRol().getIdRol() : null;
-            nAccesos.accesosParaIngreso(idRol, u.getId());
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Bienvenido " + u.getUsuario()
-            );
-
-            PPanelAMP ventana = new PPanelAMP(u);
-            ventana.setVisible(true);
-            this.dispose();
-
-        } catch (IllegalStateException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Acceso denegado", JOptionPane.WARNING_MESSAGE);
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, e.getMessage());
+        if (!btnIngresar.isEnabled()) {
+            return;
         }
         String usuario = txtUsuario.getText().trim();
         char[] clave = txtContrasenia.getPassword();
@@ -166,11 +143,16 @@ public class PLogin extends javax.swing.JFrame {
         new javax.swing.SwingWorker<Usuario, Void>() {
             @Override
             protected Usuario doInBackground() throws Exception {
+                Usuario u;
                 try {
-                    return new NUsuario().login(usuario, new String(clave));
+                    u = new NUsuario().login(usuario, new String(clave));
                 } finally {
                     java.util.Arrays.fill(clave, '\0');
                 }
+                // Valida que tenga rol y permisos antes de abrir el sistema
+                Integer idRol = (u.getIdRol() != null) ? u.getIdRol().getIdRol() : null;
+                new NAccesosRol().accesosParaIngreso(idRol, u.getId());
+                return u;
             }
 
             @Override
@@ -181,7 +163,13 @@ public class PLogin extends javax.swing.JFrame {
                     new PPanelAMP(autenticado).setVisible(true);
                     dispose();
                 } catch (java.util.concurrent.ExecutionException ex) {
-                    JOptionPane.showMessageDialog(PLogin.this, ex.getCause().getMessage());
+                    Throwable causa = ex.getCause();
+                    if (causa instanceof IllegalStateException) {
+                        JOptionPane.showMessageDialog(PLogin.this, causa.getMessage(),
+                                "Acceso denegado", JOptionPane.WARNING_MESSAGE);
+                    } else {
+                        JOptionPane.showMessageDialog(PLogin.this, causa.getMessage());
+                    }
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                 } finally {

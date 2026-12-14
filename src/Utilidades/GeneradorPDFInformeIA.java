@@ -164,7 +164,7 @@ public final class GeneradorPDFInformeIA {
         NumberFormat pesos = GraficosInformeIA.formatoPesos();
         PdfPTable t = new PdfPTable(3);
         t.setWidthPercentage(100);
-        t.addCell(kpi("Total de ventas", pesos.format(k.ingresos()), k.variacionIngresos()));
+        t.addCell(kpi("Ingreso total de ventas", pesos.format(k.ingresos()), k.variacionIngresos()));
         t.addCell(kpi("Cantidad de ventas", String.valueOf(k.cantidadVentas()), k.variacionCantidad()));
         t.addCell(kpi("Ticket promedio", pesos.format(k.ticketPromedio()), k.variacionTicket()));
         doc.add(t);
@@ -306,7 +306,7 @@ public final class GeneradorPDFInformeIA {
     private static PdfPTable tablaStock(InformeIA inf) {
         PdfPTable t = new PdfPTable(new float[]{1.2f, 4, 1.4f, 1.4f, 1.6f});
         t.setWidthPercentage(100);
-        for (String h : new String[]{"Código", "Producto", "Stock", "Mínimo", "Días cobertura"}) {
+        for (String h : new String[]{"Código", "Producto", "Stock", "Mínimo", "Días hábiles"}) {
             t.addCell(encabezado(h));
         }
         for (ProductoCritico p : inf.stockCritico()) {

@@ -1,5 +1,7 @@
 package Negocio;
 
+import Utilidades.CalendarioNegocio;
+
 import Modelos.InformeIA.AnalisisIA;
 import Modelos.InformeIA.CalidadDatos;
 import Modelos.InformeIA.Granularidad;
@@ -51,7 +53,7 @@ public final class NHallazgos {
         String unidad = e.granularidad() == Granularidad.MENSUAL ? "mes" : "semana";
 
         // ---- Ventas del período
-        String hVentas = agregar(h, "ventas", 3, "Total de ventas del período: " + pesos(k.ingresos()) + " en "
+        String hVentas = agregar(h, "ventas", 3, "Ingreso total de ventas del período: " + pesos(k.ingresos()) + " en "
                 + k.cantidadVentas() + " ventas, con un ticket promedio de " + pesos(k.ticketPromedio()) + ".");
 
         // ---- Variación contra el período anterior + significancia
@@ -65,8 +67,19 @@ public final class NHallazgos {
                     + " → " + pesos(k.ingresos()) + ").";
             boolean significativa = false;
 
-            int dias1 = e.ventasDiariasActual().length;
-            int dias2 = e.ventasDiariasAnterior().length;
+            // Días hábiles de cada período (domingo cerrado, sábado medio día): dos períodos de igual
+            // duración pueden tener distinta cantidad de días de atención.
+            long largo = java.time.temporal.ChronoUnit.DAYS.between(e.desde(), e.hasta()) + 1;
+            java.time.LocalDate antHasta = e.desde().minusDays(1);
+            double dias1 = CalendarioNegocio.diasHabiles(e.desde(), e.hasta());
+            double dias2 = CalendarioNegocio.diasHabiles(antHasta.minusDays(largo - 1), antHasta);
+            if (dias1 > 0 && dias2 > 0 && Math.abs(dias1 - dias2) >= 0.5) {
+                double porDia1 = k.ingresos() / dias1;
+                double porDia2 = k.ingresosAnterior() / dias2;
+                texto += " El período actual tuvo " + CalendarioNegocio.texto(dias1) + " días hábiles y el anterior "
+                        + CalendarioNegocio.texto(dias2) + "; por día hábil se vendió " + pesos(porDia1) + " contra "
+                        + pesos(porDia2) + " (" + signo(100 * (porDia1 / porDia2 - 1)) + ").";
+            }
             NEstadistica.Comparacion cant = NEstadistica.poissonDosPeriodos(
                     k.cantidadVentas(), dias1, k.cantidadVentasAnterior(), dias2);
             if (k.cantidadVentas() + k.cantidadVentasAnterior() > 0) {
@@ -196,20 +209,27 @@ public final class NHallazgos {
             agregar(h, "pagos", 1, texto);
         }
 
-        // ---- Día de la semana
-        long dias = e.ventasDiariasActual().length;
-        if (dias >= 14 && e.porDiaSemana().size() >= 2) {
-            double promedio = e.porDiaSemana().stream().mapToDouble(ItemRanking::importe).average().orElse(0);
-            ItemRanking mejor = e.porDiaSemana().stream().max(Comparator.comparingDouble(ItemRanking::importe)).orElseThrow();
-            ItemRanking peor = e.porDiaSemana().stream().filter(d -> d.importe() > 0)
+        // ---- Día de la semana (domingo cerrado; el sábado se informa aparte porque se atiende medio día)
+        long dias = e.ventasDiariasActual().length; // días abiertos del período
+        List<ItemRanking> completos = e.porDiaSemana().stream()
+                .filter(d -> !d.nombre().startsWith("Sábado")).toList();
+        ItemRanking sabado = e.porDiaSemana().stream()
+                .filter(d -> d.nombre().startsWith("Sábado")).findFirst().orElse(null);
+        if (dias >= 12 && completos.size() >= 2) {
+            double promedio = completos.stream().mapToDouble(ItemRanking::importe).average().orElse(0);
+            ItemRanking mejor = completos.stream().max(Comparator.comparingDouble(ItemRanking::importe)).orElseThrow();
+            ItemRanking peor = completos.stream().filter(d -> d.importe() > 0)
                     .min(Comparator.comparingDouble(ItemRanking::importe)).orElse(null);
             if (promedio > 0 && peor != null && peor != mejor) {
                 double pMejor = 100 * (mejor.importe() / promedio - 1);
                 double pPeor = 100 * (1 - peor.importe() / promedio);
-                String id = agregar(h, "dias", 2, "Los " + mejor.nombre().toLowerCase() + " son el día de mayor venta promedio ("
-                        + pesos(mejor.importe()) + ", " + pct(pMejor) + " sobre el promedio diario) y los "
-                        + peor.nombre().toLowerCase() + " el de menor (" + pesos(peor.importe()) + ", " + pct(pPeor)
-                        + " debajo del promedio, sin contar días sin ventas).");
+                String textoSabado = sabado == null || sabado.importe() <= 0 ? ""
+                        : " Los sábados, que se atiende hasta las 12, promedian " + pesos(sabado.importe()) + ".";
+                String id = agregar(h, "dias", 2, "De lunes a viernes, los " + mejor.nombre().toLowerCase()
+                        + " son el día de mayor venta promedio (" + pesos(mejor.importe()) + ", " + pct(pMejor)
+                        + " sobre el promedio de esos días) y los " + peor.nombre().toLowerCase() + " el de menor ("
+                        + pesos(peor.importe()) + ", " + pct(pPeor) + " debajo del promedio)." + textoSabado
+                        + " Los domingos no se cuentan porque el negocio está cerrado.");
                 if (pPeor >= 25) {
                     recs.add(new Recomendacion("Promoción para los " + peor.nombre().toLowerCase(),
                             "Es el día más flojo de la semana. Probar una oferta o descuento ese día y comparar "
@@ -229,7 +249,7 @@ public final class NHallazgos {
                 if (p.stockActual() <= 0) {
                     sb.append(", sin stock");
                 } else if (!Double.isInfinite(p.diasCobertura())) {
-                    sb.append(", alcanza para ").append(Math.round(p.diasCobertura())).append(" días");
+                    sb.append(", alcanza para ").append(Math.round(p.diasCobertura())).append(" días hábiles");
                 }
                 sb.append(")");
             }
