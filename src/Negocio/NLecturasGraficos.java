@@ -10,12 +10,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * "Lectura" de cada gráfico del PDF: qué se ve y qué significa, en lenguaje simple.
- *
- * Se calcula en Java a partir de los mismos datos del gráfico (no usa IA), así que los
- * números del texto siempre coinciden con los del gráfico.
- */
 public final class NLecturasGraficos {
 
     public static final String TITULO_RUBROS = "Ventas por rubro (sin IVA)";
@@ -82,7 +76,6 @@ public final class NLecturasGraficos {
     }
 
     public static String dias(InformeIA inf) {
-        // Domingo cerrado (no viene en la lista); el sábado se atiende medio día y se comenta aparte
         ItemRanking sabado = inf.promedioPorDiaSemana().stream()
                 .filter(d -> d.nombre().startsWith("Sábado")).findFirst().orElse(null);
         List<ItemRanking> dias = inf.promedioPorDiaSemana().stream()
@@ -207,7 +200,6 @@ public final class NLecturasGraficos {
         return sb.toString();
     }
 
-    /** Lectura genérica de participación para rubros y medios de pago. */
     private static String participacion(List<ItemRanking> items, String singular, String plural, String alertaConcentracion) {
         List<ItemRanking> conVentas = items.stream().filter(i -> i.importe() > 0)
                 .sorted(Comparator.comparingDouble(ItemRanking::importe).reversed()).toList();

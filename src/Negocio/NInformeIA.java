@@ -26,18 +26,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Arma el Informe con IA en este orden:
- * <ol>
- *   <li><b>Limpieza</b>: validaciones de calidad (DCalidadDatos) y detección robusta de atípicos (NLimpiezaDatos).</li>
- *   <li><b>Estadística</b>: KPIs, rankings, stock (DAnalisisVentas).</li>
- *   <li><b>Predicción</b>: el mejor de 5 modelos elegido por validación cruzada temporal (NPronosticoVentas).</li>
- *   <li><b>Hallazgos</b>: frases con números y pruebas de significancia, calculadas en Java (NHallazgos).</li>
- *   <li><b>IA</b>: solo redacta a partir de los hallazgos; su respuesta se verifica (NVerificadorIA).
- *       Si inventa datos se le pide que corrija, y si sigue fallando se usa el análisis automático.</li>
- * </ol>
- * Privacidad: a la IA no se le envían nombres de clientes, CUIT ni datos personales.
- */
 public class NInformeIA {
 
     private static final int TOP_PRODUCTOS = 10;
@@ -57,7 +45,6 @@ public class NInformeIA {
         this(configuracion.servicio(), configuracion.motivo());
     }
 
-    /** Permite inyectar otro servicio (útil para pruebas). */
     public NInformeIA(ServicioIA ia) {
         this(ia, "IA no configurada.");
     }
@@ -84,7 +71,6 @@ public class NInformeIA {
         LocalDate antHasta = desde.minusDays(1);
         LocalDate antDesde = antHasta.minusDays(dias - 1);
 
-        // 1) Estadística básica
         double[] actual = datos.totales(desde, hasta);
         double[] anterior = datos.totales(antDesde, antHasta);
         Kpis kpis = new Kpis(actual[0], (long) actual[1], anterior[0], (long) anterior[1]);
@@ -94,7 +80,6 @@ public class NInformeIA {
         List<ItemRanking> pagos = datos.ventasPorMetodoPago(desde, hasta);
         List<ProductoCritico> stock = datos.stockCritico(LocalDate.now(), DIAS_ALERTA_STOCK);
 
-        // 2) Serie histórica (hasta 3 años / 2 años de semanas)
         LocalDate inicioHistoria = g == Granularidad.MENSUAL
                 ? g.inicioDePeriodo(hasta).minusMonths(36)
                 : g.inicioDePeriodo(hasta).minusWeeks(104);
@@ -104,22 +89,18 @@ public class NInformeIA {
         Map<LocalDate, Double> diarias = datos.ventasDiarias(inicioHistoria, hasta);
         List<PuntoSerie> historico = agruparEnPeriodos(diarias, inicioHistoria, hasta, g);
 
-        // 3) Limpieza: validaciones + atípicos
         NLimpiezaDatos.SerieLimpia limpia = NLimpiezaDatos.limpiarSerie(historico, g.periodoEstacional);
         int ticketsAtipicos = NLimpiezaDatos.contarTicketsAtipicos(calidadDatos.totalesDeVentas(desde, hasta));
         CalidadDatos calidad = new CalidadDatos(calidadDatos.validar(desde, hasta), limpia.atipicos(),
                 ticketsAtipicos, limpia.corregida());
 
-        // 4) Pronóstico sobre la serie limpia
         Pronostico pronostico = NPronosticoVentas.pronosticar(limpia.serie(), horizonte, g);
         List<ItemRanking> porDia = promedioPorDiaSemana(diarias, desde, hasta);
 
-        // 5) Hallazgos (números + interpretación estadística, sin IA)
         NHallazgos.Resultado hallazgos = NHallazgos.calcular(new NHallazgos.Entrada(desde, hasta, g, kpis,
                 ventasPorDia(diarias, desde, hasta), ventasPorDia(diarias, antDesde, antHasta),
                 limpia.serie(), calidad, pronostico, productos, rubros, pagos, porDia, stock));
 
-        // 6) Redacción con IA + verificación
         Redaccion redaccion = redactar(hallazgos.hallazgos(), hallazgos.analisisAutomatico(), usarIA);
 
         List<VentasVendedor> vendedores = ventasPorVendedor(desde, hasta, g);
@@ -149,8 +130,6 @@ public class NInformeIA {
         }
         return new Redaccion(automatico, motivo + " Se muestra el análisis automático.");
     }
-
-    // ------------------------------------------------------------------ IA
 
     private static final String INSTRUCCIONES = """
             Sos un analista comercial que asesora al dueño de un pequeño comercio minorista de Argentina.
@@ -201,7 +180,6 @@ public class NInformeIA {
             if (v.problemas().isEmpty()) {
                 break;
             }
-            // Autocorrección: se le devuelven los errores concretos para que los arregle
             mensaje = "HALLAZGOS:\n" + Json.escribir(lista)
                     + "\n\nTu respuesta anterior fue:\n" + respuesta
                     + "\n\nTenía estos problemas, corregilos respetando las reglas:\n- "
@@ -210,13 +188,6 @@ public class NInformeIA {
         return NVerificadorIA.completar(v.analisis(), automatico);
     }
 
-    // ------------------------------------------------------------------ vendedores
-
-    /**
-     * Ventas de cada usuario del sistema dentro del período, agrupadas por mes o semana.
-     * Aparecen todos los usuarios (aunque no hayan vendido) y, si hay ventas sin vendedor
-     * o con un vendedor inexistente, una fila "Sin vendedor asignado".
-     */
     private List<VentasVendedor> ventasPorVendedor(LocalDate desde, LocalDate hasta, Granularidad g)
             throws Exception {
         List<DAnalisisVentas.VentaDiariaVendedor> ventas = datos.ventasDiariasPorVendedor(desde, hasta);
@@ -229,7 +200,6 @@ public class NInformeIA {
             lista.add(armarVendedor(u.id(), u.usuario(), u.rol(), u.estado(),
                     porUsuario.remove(u.id()), desde, hasta, g));
         }
-        // Lo que quedó: ventas sin vendedor (null) o con un id que no existe en Usuario
         List<DAnalisisVentas.VentaDiariaVendedor> sinVendedor = new ArrayList<>();
         porUsuario.values().forEach(sinVendedor::addAll);
         if (!sinVendedor.isEmpty()) {
@@ -241,7 +211,7 @@ public class NInformeIA {
     static VentasVendedor armarVendedor(Integer id, String usuario, String rol, String estado,
                                         List<DAnalisisVentas.VentaDiariaVendedor> ventas,
                                         LocalDate desde, LocalDate hasta, Granularidad g) {
-        Map<LocalDate, double[]> periodos = new LinkedHashMap<>(); // inicio → {ingresos, cantidad}
+        Map<LocalDate, double[]> periodos = new LinkedHashMap<>();
         for (LocalDate p = g.inicioDePeriodo(desde); !p.isAfter(hasta); p = g.siguiente(p)) {
             periodos.put(p, new double[2]);
         }
@@ -267,18 +237,11 @@ public class NInformeIA {
         return new VentasVendedor(id, usuario, rol, estado, ingresos, cantidad, montos, cantidades);
     }
 
-    // ------------------------------------------------------------------ estadística
-
-    /**
-     * Agrupa ventas diarias en meses/semanas, rellena con 0 los períodos sin ventas,
-     * descarta los períodos anteriores a la primera venta y el último período si está
-     * incompleto (p. ej. el mes en curso), porque bajaría artificialmente el pronóstico.
-     */
     static List<PuntoSerie> agruparEnPeriodos(Map<LocalDate, Double> diarias, LocalDate desde,
                                               LocalDate hasta, Granularidad g) {
         Map<LocalDate, Double> porPeriodo = new LinkedHashMap<>();
         for (LocalDate p = g.inicioDePeriodo(desde); !p.isAfter(hasta); p = g.siguiente(p)) {
-            if (!g.siguiente(p).minusDays(1).isAfter(hasta)) { // solo períodos completos
+            if (!g.siguiente(p).minusDays(1).isAfter(hasta)) {
                 porPeriodo.put(p, 0.0);
             }
         }
@@ -296,10 +259,6 @@ public class NInformeIA {
         return serie;
     }
 
-    /**
-     * Ventas de cada día ABIERTO del rango (sin domingos), con 0 los días abiertos sin ventas.
-     * Los domingos no se trabaja: si se incluyeran, sumarían ceros que no son "días flojos".
-     */
     static double[] ventasPorDia(Map<LocalDate, Double> diarias, LocalDate desde, LocalDate hasta) {
         List<Double> v = new ArrayList<>();
         for (LocalDate d = desde; !d.isAfter(hasta); d = d.plusDays(1)) {
@@ -316,7 +275,7 @@ public class NInformeIA {
         int[] cuenta = new int[7];
         for (LocalDate d = desde; !d.isAfter(hasta); d = d.plusDays(1)) {
             if (!Utilidades.CalendarioNegocio.abierto(d)) {
-                continue; // domingo: cerrado
+                continue;
             }
             int i = d.getDayOfWeek().getValue() - 1;
             suma[i] += diarias.getOrDefault(d, 0.0);

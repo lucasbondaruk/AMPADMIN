@@ -14,7 +14,7 @@ public class Oferta {
 
     private int idOferta;
     private int idProducto;
-    private String nombreProducto; // Campo aux para mostrar en JTable
+    private String nombreProducto;
     private double descuentoPorcentaje;
     private double precioPromocional;
     private Date fechaInicio;

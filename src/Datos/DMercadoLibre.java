@@ -14,7 +14,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Acceso a las tablas de la integración con MercadoLibre (ver sql/migraciones/005_mercadolibre.sql). */
 public class DMercadoLibre {
 
     public record Cuenta(Long userId, String nickname, String accessToken, String refreshToken,
@@ -39,14 +38,11 @@ public class DMercadoLibre {
             String detalle, LocalDateTime cuando) {
     }
 
-    /** Acción que se ejecuta con la fila de la cuenta bloqueada (para renovar tokens sin pisarse). */
     public interface AccionConCuenta<T> {
         T ejecutar(Cuenta cuenta, Connection cn) throws Exception;
     }
 
     private final SqlConection conexion = new SqlConection();
-
-    // ------------------------------------------------------------------ cuenta
 
     public Cuenta leerCuenta() throws SQLException {
         try (Connection cn = conexion.getConexion();
@@ -57,10 +53,6 @@ public class DMercadoLibre {
         }
     }
 
-    /**
-     * Ejecuta la acción con la fila de la cuenta bloqueada hasta terminar (UPDLOCK). Así, si dos
-     * PCs necesitan renovar el token al mismo tiempo, la segunda espera y usa el token nuevo.
-     */
     public <T> T conCuentaBloqueada(AccionConCuenta<T> accion) throws Exception {
         try (Connection cn = conexion.getConexion()) {
             cn.setAutoCommit(false);
@@ -84,7 +76,6 @@ public class DMercadoLibre {
         }
     }
 
-    /** Guarda (o reemplaza) los tokens de la cuenta, dentro de la conexión dada. */
     public void guardarCuenta(Connection cn, Long userId, String nickname, String accessToken,
             String refreshToken, LocalDateTime venceAccess) throws SQLException {
         int filas;
@@ -104,7 +95,6 @@ public class DMercadoLibre {
         }
     }
 
-    /** Guarda los tokens en su propia transacción (al vincular la cuenta). */
     public void guardarCuenta(Long userId, String nickname, String accessToken, String refreshToken,
             LocalDateTime venceAccess) throws SQLException {
         try (Connection cn = conexion.getConexion()) {
@@ -112,7 +102,6 @@ public class DMercadoLibre {
         }
     }
 
-    /** Borra los tokens (la cuenta queda desvinculada); conserva el nombre para mostrarlo. */
     public void desvincular(Connection cn) throws SQLException {
         try (PreparedStatement ps = cn.prepareStatement(
                 "UPDATE dbo.MLCuenta SET accessToken = NULL, refreshToken = NULL, venceAccess = NULL, "
@@ -142,8 +131,6 @@ public class DMercadoLibre {
                 rs.getString("refreshToken"), vence == null ? null : vence.toLocalDateTime());
     }
 
-    // ------------------------------------------------------------------ categorías y datos del día
-
     public List<Categoria> categorias() throws SQLException {
         List<Categoria> lista = new ArrayList<>();
         try (Connection cn = conexion.getConexion();
@@ -157,7 +144,6 @@ public class DMercadoLibre {
         return lista;
     }
 
-    /** Reemplaza todo lo guardado de una categoría para esa fecha, en una sola transacción. */
     public void guardarResultado(LocalDate fecha, String idCategoria, List<Tendencia> tendencias,
             List<MasVendido> masVendidos, boolean tendenciasOk, boolean masVendidosOk, String detalle)
             throws SQLException {
@@ -218,7 +204,6 @@ public class DMercadoLibre {
         }
     }
 
-    /** Fecha más reciente con datos guardados, o null si nunca se actualizó. */
     public LocalDate ultimaFecha() throws SQLException {
         try (Connection cn = conexion.getConexion();
                 PreparedStatement ps = cn.prepareStatement("SELECT MAX(fecha) AS fecha FROM dbo.MLActualizacion");

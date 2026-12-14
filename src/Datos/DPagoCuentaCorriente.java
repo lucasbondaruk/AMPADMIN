@@ -26,7 +26,6 @@ public class DPagoCuentaCorriente {
 
     private final SqlConection sqlCon = new SqlConection();
 
-    /** Busca cuentas corrientes activas por razón social o CUIT/CUIL (también sin guiones). */
     public List<Object[]> buscarClientes(String razonSocial, String cuit) throws Exception {
         String rs = razonSocial == null ? "" : razonSocial.trim();
         String cu = cuit == null ? "" : cuit.replaceAll("[^0-9]", "");
@@ -75,7 +74,6 @@ public class DPagoCuentaCorriente {
         return lista;
     }
 
-    /** Descripción de la condición frente al IVA de un cliente. */
     public String condicionIva(int idCondIva) {
         String sql = "SELECT descripcion FROM CondIva WHERE idCondIva = ?";
         try (Connection con = sqlCon.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {

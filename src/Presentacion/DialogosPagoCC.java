@@ -29,10 +29,6 @@ import javax.swing.KeyStroke;
 import javax.swing.ListCellRenderer;
 import javax.swing.SwingUtilities;
 
-/**
- * Ventanas emergentes de la gestión de pagos con el estilo de AMPADMIN
- * (encabezado azul, fondo blanco, Segoe UI y botones planos).
- */
 final class DialogosPagoCC {
 
     static final Color AZUL = new Color(20, 52, 83);
@@ -46,15 +42,11 @@ final class DialogosPagoCC {
     private DialogosPagoCC() {
     }
 
-    // ------------------------------------------------------------------ elegir cliente
-
-    /** Lista de cuentas corrientes encontradas. Devuelve la elegida o null si se canceló. */
     static ClienteCC elegirCliente(Component padre, List<ClienteCC> clientes) {
         return elegirCliente(padre, clientes, "Cuentas corrientes encontradas",
                 "Se encontraron " + clientes.size() + " coincidencias. Eleg\u00ed la cuenta que va a pagar:");
     }
 
-    /** Lista de clientes encontrados con título y aclaración propios. Devuelve el elegido o null. */
     static ClienteCC elegirCliente(Component padre, List<ClienteCC> clientes, String titulo, String aclaracion) {
         return elegir(padre, clientes, titulo, aclaracion, c -> c.cliente.getRazonSocial(), c -> {
             String dom = c.cliente.getDomicilio();
@@ -62,10 +54,6 @@ final class DialogosPagoCC {
         });
     }
 
-    /**
-     * Ventana para elegir una opción de una lista (clientes, productos...). Cada fila muestra
-     * un texto principal en negrita y un detalle en gris. Devuelve la elegida o null si se canceló.
-     */
     static <T> T elegir(Component padre, List<T> opciones, String titulo, String aclaracion,
             java.util.function.Function<T, String> principal, java.util.function.Function<T, String> detalle) {
         JDialog d = crearDialogo(padre, titulo);
@@ -242,8 +230,6 @@ final class DialogosPagoCC {
         return p;
     }
 
-    // ------------------------------------------------------------------ comunes
-
     private static JDialog crearDialogo(Component padre, String titulo) {
         Window w = padre == null ? null : SwingUtilities.getWindowAncestor(padre);
         if (padre instanceof Window) {
@@ -264,7 +250,6 @@ final class DialogosPagoCC {
         encabezado.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
         raiz.add(encabezado, BorderLayout.NORTH);
         d.setContentPane(raiz);
-        // Escape cierra
         raiz.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "cerrar");
         raiz.getActionMap().put("cerrar", accion(d::dispose));
         return d;

@@ -14,18 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Reglas de negocio del cobro de cuentas corrientes.
- *
- * Intereses (como se financia con tarjeta en Argentina): sistema francés, cuota fija.
- *   tasa mensual i = TNA / 12
- *   cuota = monto * i / (1 - (1 + i)^-n)
- *   intereses = cuota * n - monto
- * En 1 cuota no hay interés.
- */
 public class NPagoCuentaCorriente {
 
-    /** Tasa Nominal Anual usada para financiar en cuotas. Ajustala a la que cobre el negocio. */
     public static final double TNA_FINANCIACION = 0.60;
     public static final int CUOTAS_MAXIMAS = 12;
 
@@ -33,7 +23,6 @@ public class NPagoCuentaCorriente {
     private final DProducto dProducto = new DProducto();
     private final NDetalleVenta nDetalle = new NDetalleVenta();
 
-    /** Cliente encontrado + descripción de su condición frente al IVA. */
     public static final class ClienteCC {
 
         public final Cliente cliente;
@@ -50,14 +39,13 @@ public class NPagoCuentaCorriente {
         }
     }
 
-    /** Una línea de producto de una venta, lista para mostrar. */
     public static final class LineaProducto {
 
         public final String producto;
         public final int cantidad;
         public final double precioUnitario;
-        public final double descuento;   // descuento total de la línea
-        public final double importe;     // con descuento
+        public final double descuento;
+        public final double importe;
 
         LineaProducto(String producto, int cantidad, double precioUnitario, double descuento, double importe) {
             this.producto = producto;
@@ -68,7 +56,6 @@ public class NPagoCuentaCorriente {
         }
     }
 
-    /** Una venta pendiente con sus productos. */
     public static final class VentaPendiente {
 
         public final Venta venta;
@@ -90,10 +77,9 @@ public class NPagoCuentaCorriente {
         }
     }
 
-    /** Resultado del cálculo del pago. */
     public static final class Calculo {
 
-        public final double base;        // subtotal (+ descuentos si no se aplican)
+        public final double base;
         public final int cuotas;
         public final double tasaMensual;
         public final double intereses;
@@ -109,7 +95,6 @@ public class NPagoCuentaCorriente {
             this.total = total;
         }
 
-        /** Porcentaje de recargo total sobre el monto. */
         public double recargo() {
             return base <= 0 ? 0 : intereses / base;
         }
@@ -127,7 +112,6 @@ public class NPagoCuentaCorriente {
         return datos.condicionIva(c.getIdCondIva());
     }
 
-    /** Ventas sin pagar del cliente, con sus productos y descuentos. */
     public List<VentaPendiente> ventasPendientes(int idCliente) throws Exception {
         Map<Integer, String> nombres = new LinkedHashMap<>();
         List<VentaPendiente> out = new ArrayList<>();
@@ -136,7 +120,7 @@ public class NPagoCuentaCorriente {
             double descVenta = 0;
             for (DetalleVenta d : nDetalle.listarPorVenta(v.getIdVenta())) {
                 String nombre = nombres.computeIfAbsent(d.getIdProducto(), this::nombreProducto);
-                double desc = (double) d.getDescuento() * d.getCantidad(); // descuento guardado por unidad
+                double desc = (double) d.getDescuento() * d.getCantidad();
                 double importe = d.getImporte() > 0 ? d.getImporte()
                         : (double) d.getPrecioUnitario() * d.getCantidad() - desc;
                 lineas.add(new LineaProducto(nombre, d.getCantidad(), d.getPrecioUnitario(), desc, importe));
@@ -174,7 +158,6 @@ public class NPagoCuentaCorriente {
         return s;
     }
 
-    /** Solo crédito y QR se pueden pagar en cuotas. */
     public static boolean permiteCuotas(String metodoPago) {
         if (metodoPago == null) {
             return false;
@@ -184,11 +167,6 @@ public class NPagoCuentaCorriente {
         return m.contains("credito") || m.matches(".*\\bqr\\b.*");
     }
 
-    /**
-     * Calcula el pago.
-     *
-     * @param aplicarDescuento si es false, al subtotal se le suman los descuentos de las ventas
-     */
     public static Calculo calcular(double subtotal, double descuentos, boolean aplicarDescuento,
             boolean enCuotas, int cuotas) {
         double base = redondear(aplicarDescuento ? subtotal : subtotal + descuentos);
@@ -202,7 +180,6 @@ public class NPagoCuentaCorriente {
         return new Calculo(base, n, i, redondear(total - base), cuota, total);
     }
 
-    /** Registra el pago y marca las ventas como pagadas. */
     public int registrar(Cliente cliente, int idMetodoPago, List<VentaPendiente> ventas,
             Calculo calculo, boolean aplicarDescuento) throws Exception {
         if (cliente == null || cliente.getIdCliente() <= 0) {

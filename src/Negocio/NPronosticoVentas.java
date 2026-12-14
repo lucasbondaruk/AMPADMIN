@@ -10,25 +10,6 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Pronóstico de ventas con selección automática de modelo (sin librerías externas).
- *
- * <b>Técnica:</b> validación cruzada temporal con origen móvil ("rolling-origin" / backtesting).
- * Se simula varias veces el pasado: se entrena con los datos hasta un mes, se pronostican los
- * meses siguientes y se compara contra lo que realmente se vendió. Gana el modelo con menor
- * error absoluto medio (MAE). Nunca se usa información "del futuro" para entrenar.
- *
- * Candidatos, de más simple a más complejo:
- * <ol>
- *   <li>Ingenuo: igual que el último período (referencia mínima a superar).</li>
- *   <li>Media móvil de 3 períodos.</li>
- *   <li>Ingenuo estacional: igual que el mismo período del año anterior.</li>
- *   <li>Holt con tendencia amortiguada.</li>
- *   <li>Holt-Winters aditivo (tendencia + estacionalidad anual), con 2 años de historia o más.</li>
- * </ol>
- * La banda del 95 % sale de los errores reales de la validación para cada distancia (1, 2, 3...
- * períodos adelante), no de una fórmula teórica.
- */
 public final class NPronosticoVentas {
 
     public static final int MINIMO_PERIODOS = 4;
@@ -40,7 +21,6 @@ public final class NPronosticoVentas {
     private NPronosticoVentas() {
     }
 
-    /** Un modelo candidato. */
     private interface Modelo {
         String nombre();
 
@@ -92,11 +72,6 @@ public final class NPronosticoVentas {
                 public double[] pronosticar(double[] y, int h, int m) { return mejorHoltWinters(y, h, m).pronostico; }
             });
 
-    /**
-     * @param historico serie de períodos completos, ordenada, sin huecos y ya limpia de atípicos
-     * @param horizonte cuántos períodos hacia adelante pronosticar
-     * @return el pronóstico, o null si hay menos de {@link #MINIMO_PERIODOS} períodos
-     */
     public static Pronostico pronosticar(List<PuntoSerie> historico, int horizonte, Granularidad g) {
         int n = historico.size();
         if (n < MINIMO_PERIODOS || horizonte < 1) {
@@ -105,8 +80,6 @@ public final class NPronosticoVentas {
         double[] y = historico.stream().mapToDouble(PuntoSerie::valor).toArray();
         int m = g.periodoEstacional;
 
-        // ---- Validación cruzada temporal
-        // Si alcanza, se valida desde 2 ciclos completos para que Holt-Winters también compita
         int origenes = n - 2 * m >= 3
                 ? Math.min(MAX_ORIGENES, n - 2 * m)
                 : Math.min(MAX_ORIGENES, n - MINIMO_PERIODOS);
@@ -122,7 +95,7 @@ public final class NPronosticoVentas {
 
         Modelo elegido;
         Resultado res;
-        if (resultados.isEmpty()) { // sin datos para validar: Holt por defecto
+        if (resultados.isEmpty()) {
             elegido = CANDIDATOS.get(3);
             res = null;
         } else {
@@ -170,8 +143,6 @@ public final class NPronosticoVentas {
                 evaluados, avisos.isEmpty() ? null : String.join(" ", avisos));
     }
 
-    // ------------------------------------------------------------------ validación
-
     private static final class Resultado {
         Modelo modelo;
         double mae;
@@ -180,7 +151,6 @@ public final class NPronosticoVentas {
         int[] cuenta;
     }
 
-    /** Origen móvil: entrena con y[0..L), pronostica y[L..L+h) para L = primero..n-1. */
     private static Resultado validar(Modelo modelo, double[] y, int primero, int horizonte, int m) {
         Resultado r = new Resultado();
         r.modelo = modelo;
@@ -211,14 +181,13 @@ public final class NPronosticoVentas {
         return r;
     }
 
-    /** Desvío del error para cada distancia de pronóstico; nunca decrece con la distancia. */
     private static double[] sigmasPorHorizonte(Resultado r, int horizonte, double[] y) {
         double[] s = new double[horizonte];
         double base;
         if (r != null && r.cuenta[0] > 0) {
             base = Math.sqrt(r.sumaCuadrados[0] / r.cuenta[0]);
         } else {
-            base = mejorHolt(y, 1).sigma(); // error dentro de la muestra
+            base = mejorHolt(y, 1).sigma();
         }
         for (int h = 0; h < horizonte; h++) {
             double sh = (r != null && r.cuenta[h] >= 2)
@@ -228,8 +197,6 @@ public final class NPronosticoVentas {
         }
         return s;
     }
-
-    // ------------------------------------------------------------------ suavizado exponencial
 
     private record Ajuste(double[] pronostico, double sse, int errores) {
         double sigma() {
@@ -242,7 +209,7 @@ public final class NPronosticoVentas {
         for (double a : GRILLA) {
             for (double b : GRILLA) {
                 for (double phi : GRILLA_PHI) {
-                    Ajuste aj = holtAmortiguado(y, a, b * 0.5, phi, h); // beta chico = tendencia estable
+                    Ajuste aj = holtAmortiguado(y, a, b * 0.5, phi, h);
                     if (mejor == null || aj.sse() < mejor.sse()) {
                         mejor = aj;
                     }
@@ -267,7 +234,6 @@ public final class NPronosticoVentas {
         return mejor;
     }
 
-    /** Holt con tendencia amortiguada (damped trend). */
     private static Ajuste holtAmortiguado(double[] y, double alfa, double beta, double phi, int horizonte) {
         double nivel = y[0];
         double tendencia = y[1] - y[0];
@@ -275,7 +241,7 @@ public final class NPronosticoVentas {
         int errores = 0;
         for (int t = 1; t < y.length; t++) {
             double prediccion = nivel + phi * tendencia;
-            if (t >= 2) { // en t=1 la predicción es exacta por la inicialización
+            if (t >= 2) {
                 double e = y[t] - prediccion;
                 sse += e * e;
                 errores++;
@@ -293,7 +259,6 @@ public final class NPronosticoVentas {
         return new Ajuste(f, sse, errores);
     }
 
-    /** Holt-Winters aditivo con estacionalidad de período m. */
     private static Ajuste holtWinters(double[] y, double alfa, double beta, double gamma, int m, int horizonte) {
         int n = y.length;
         double media1 = promedio(y, 0, m);

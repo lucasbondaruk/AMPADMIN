@@ -1,10 +1,5 @@
 package Presentacion;
 
-/**
- * Pantalla del Informe con IA. Es un JFrame (no un Dialog) para que tenga los botones de
- * minimizar y maximizar. El parámetro "modal" se mantiene para no romper las llamadas
- * existentes, pero un JFrame no es modal: la ventana principal sigue disponible.
- */
 public class PInformeIADiseno extends javax.swing.JFrame {
 
     public PInformeIADiseno(java.awt.Frame parent, boolean modal) {
@@ -14,33 +9,30 @@ public class PInformeIADiseno extends javax.swing.JFrame {
         }
         panelIngresosInforme.setToolTipText("Importe comercial por fecha de venta. Incluye ventas pendientes.");
         if (parent != null) {
-            setIconImage(parent.getIconImage()); // mismo ícono que la ventana principal
+            setIconImage(parent.getIconImage());
         }
         setLocationRelativeTo(parent);
         ControladorInformeIA controlador = new ControladorInformeIA(new ControladorInformeIA.Componentes(
                 this,
                 fechaDesde, fechaHasta,
-                jComboBox1, // agrupar
-                jSpinner1, // pronosticar
-                jCheckBox1, // analizar con IA
-                btnGenerarInforme, // generar informe
-                btnDescargarInforme, // exportar PDF
-                jLabel1, // estado
+                jComboBox1,
+                jSpinner1,
+                jCheckBox1,
+                btnGenerarInforme,
+                btnDescargarInforme,
+                jLabel1,
                 lblIngresos, lblIngresosVar,
                 lblVentas, lblVentasVar,
                 lblTicket, lblTicketVar,
-                jEditorPane1, // análisis y recomendaciones
+                jEditorPane1,
                 panelPronostico, panelProductos,
                 panelDias, panelTortaRubros, panelTortaPagos,
                 tablaStock, txtCalidad));
                 controlador.agregarVendedores(cmbVendedor, new javax.swing.JLabel(),
                 panelVendedorBarras, panelVendedorTorta);
-        // Pestaña Mercado: tendencias y más vendidos de MercadoLibre (consulta al abrirla)
         jTabbedPane1.addTab("Mercado", new PanelMercado());
-        // Mi negocio frente al mercado: la IA compara tus ventas y stock con MercadoLibre (consulta al abrirla)
         jTabbedPane1.addTab("Mi negocio y el mercado", new PanelNegocioMercado());
     }
-
 
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -287,7 +279,6 @@ public class PInformeIADiseno extends javax.swing.JFrame {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-
     private void closeDialog(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_closeDialog
         setVisible(false);
         dispose();
@@ -306,7 +297,6 @@ public class PInformeIADiseno extends javax.swing.JFrame {
             }
         });
     }
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnDescargarInforme;

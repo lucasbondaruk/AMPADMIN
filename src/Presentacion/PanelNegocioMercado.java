@@ -42,18 +42,8 @@ import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
 import javax.swing.border.Border;
 
-/**
- * Pestaña "Mi negocio y el mercado" de Informes: compara lo que busca la gente en MercadoLibre
- * con lo que vende y tiene el negocio, y la IA lo explica y recomienda qué hacer.
- *
- * El encabezado está en PanelNegocioMercado.form (editable en el diseñador). El contenido
- * (tarjetas, listas y chips de estado) se arma por código porque depende de los datos.
- * Las tarjetas son interactivas: los indicadores filtran la lista del mercado y las
- * recomendaciones, búsquedas y productos abren su detalle al tocarlos.
- */
 public class PanelNegocioMercado extends javax.swing.JPanel {
 
-    // Paleta (la del resto de AMPADMIN)
     private static final Color NAVY = new Color(20, 52, 83);
     private static final Color FONDO = new Color(238, 241, 245);
     private static final Color TEXTO = new Color(43, 43, 43);
@@ -69,7 +59,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
     private static final Color AZUL = new Color(31, 78, 121);
     private static final Color AZUL_CLARO = new Color(234, 241, 248);
     private static final Color GRIS_CLARO = new Color(238, 241, 245);
-    /** Celeste más usado en AMPADMIN (textos de Administración); acompaña al azul para no cargar todo de azul. */
     private static final Color CELESTE = new Color(0, 102, 153);
     private static final Color CELESTE_CLARO = new Color(228, 242, 248);
     private static final String FUENTE = "Segoe UI";
@@ -78,12 +67,9 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
 
     private final Supplier<NNegocioMercado> negocio;
     private boolean ocupado;
-    /** Motor de IA usado en el último análisis (por ejemplo "Ollama local (llama3.1)"). */
     private volatile String motorIA;
-    /** Barra de avance de la IA (una por análisis, sobrevive a los filtros). */
     private BarraIA barraIA;
     private Comparacion comparacion;
-    /** Filtro de la lista del mercado (null = todas). */
     private Estado filtro;
     private boolean verTodas;
     private final List<Tarjeta> tarjetasIndicadores = new ArrayList<>();
@@ -92,7 +78,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         this(NNegocioMercado::new);
     }
 
-    /** Para pruebas: permite usar datos e IA simulados. */
     PanelNegocioMercado(Supplier<NNegocioMercado> negocio) {
         this.negocio = negocio;
         initComponents();
@@ -105,13 +90,9 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         scrollNM.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         btnAnalizarNM.addActionListener(e -> analizar());
         btnAnalizarNM.setEnabled(false);
-        // La IA empieza apenas se abre Informes y estadísticas: cuando se llega a la pestaña ya está avanzada
         analizar();
     }
 
-    // ------------------------------------------------------------------ carga
-
-    /** Calcula la comparación (rápido) y después la IA la redacta (puede tardar). */
     private void analizar() {
         if (ocupado) {
             return;
@@ -157,7 +138,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
                 btnAnalizarNM.setEnabled(true);
                 try {
                     Comparacion lista = get();
-                    // La barra termina de llenarse (verde) y recién ahí aparece el análisis
                     barraIA.completar(() -> {
                         comparacion = lista;
                         mostrar(false);
@@ -212,13 +192,8 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         panelContenidoNM.repaint();
     }
 
-    /** Último aviso mostrado (para pruebas). */
     private String ultimaNotificacion;
 
-    /**
-     * Aviso flotante abajo a la derecha de la ventana durante unos segundos. Al tocarlo lleva
-     * al análisis de la IA.
-     */
     private void notificar(String texto, Color color) {
         ultimaNotificacion = texto;
         java.awt.Window ventana = javax.swing.SwingUtilities.getWindowAncestor(this);
@@ -259,7 +234,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         cierre.start();
     }
 
-    /** Muestra la pestaña (si estaba en otra) y desplaza hasta la sección "Análisis de la IA". */
     private void irAlAnalisis() {
         if (javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JTabbedPane.class, this)
                 instanceof javax.swing.JTabbedPane tabs) {
@@ -282,8 +256,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         panelContenidoNM.revalidate();
         panelContenidoNM.repaint();
     }
-
-    // ------------------------------------------------------------------ indicadores (filtran la lista)
 
     private JComponent indicadores(Indicadores i) {
         JPanel fila = new JPanel(new GridLayout(1, 5, 12, 0));
@@ -321,9 +293,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         return t;
     }
 
-    // ------------------------------------------------------------------ análisis de la IA
-
-    /** Tarjeta vacía con una línea de texto gris (mientras la IA trabaja). */
     private static JComponent textoVacio(String texto) {
         JPanel caja = tarjetaBase(CELESTE);
         caja.setBackground(new Color(250, 251, 253));
@@ -334,7 +303,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         return caja;
     }
 
-    /** Tarjeta del análisis mientras la IA trabaja: solo la barra de avance. */
     private JComponent tarjetaProgreso() {
         JPanel caja = tarjetaBase(CELESTE);
         caja.setBackground(new Color(250, 251, 253));
@@ -356,7 +324,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         cabecera.add(chip(a.fuente().toUpperCase(), conIA ? (corregida ? AMBAR : VERDE) : GRIS,
                 conIA ? (corregida ? AMBAR_CLARO : VERDE_CLARO) : GRIS_CLARO));
         if (conIA && motorIA != null) {
-            // Con qué IA se verificó (con el ícono de Ollama cuando corresponde)
             JLabel motor = etiqueta("Verificado con " + motorIA, 13, Font.PLAIN, GRIS);
             if (motorIA.toLowerCase().contains("ollama")) {
                 motor.setIcon(iconoOllama(22));
@@ -393,8 +360,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         return caja;
     }
 
-    // ------------------------------------------------------------------ recomendaciones
-
     private JComponent recomendaciones(Comparacion c) {
         List<Recomendacion> recs = new ArrayList<>(c.analisis().recomendaciones());
         recs.sort(Comparator.comparingInt(r -> orden(r.prioridad())));
@@ -418,7 +383,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
             t.alTocar(() -> detalleRecomendacion(r));
             grilla.add(t);
         }
-        // completar la fila para que las tarjetas no se estiren
         while (grilla.getComponentCount() % 3 != 0) {
             JPanel vacio = new JPanel();
             vacio.setOpaque(false);
@@ -448,13 +412,10 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         dialogo("Recomendación", h.append("</td></tr></table></body></html>").toString(), null);
     }
 
-    // ------------------------------------------------------------------ listas comparadas
-
     private JComponent listas(Comparacion c) {
         JPanel dos = new JPanel(new GridLayout(1, 2, 12, 0));
         dos.setOpaque(false);
 
-        // Mercado (filtrable)
         JPanel mercado = tarjetaBase(CELESTE);
         JPanel cuerpo = vertical();
         JPanel cab = new JPanel(new BorderLayout());
@@ -501,7 +462,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         mercado.add(cuerpo, BorderLayout.NORTH);
         dos.add(mercado);
 
-        // Negocio
         JPanel propio = tarjetaBase(CELESTE);
         JPanel cuerpo2 = vertical();
         cuerpo2.add(etiqueta("Lo que más vendés vos (últimos " + NNegocioMercado.DIAS_VENTAS + " días)", 18,
@@ -585,8 +545,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         dialogo("Producto de tu negocio", h.append("</td></tr></table></body></html>").toString(), null);
     }
 
-    // ------------------------------------------------------------------ precios
-
     private JComponent precios(Comparacion c) {
         JPanel caja = tarjetaBase(CELESTE);
         JPanel cuerpo = vertical();
@@ -624,9 +582,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         return caja;
     }
 
-    // ------------------------------------------------------------------ piezas visuales
-
-    /** Tarjeta blanca con franja superior de color; con hover y clic opcionales. */
     private static class Tarjeta extends JPanel {
 
         private final Color color;
@@ -682,7 +637,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         }
     }
 
-    /** Renglón de lista: puesto, texto principal, detalle chico y chip de estado a la derecha. */
     private static class Fila extends JPanel {
 
         Fila(String puesto, String principal, String detalle, JLabel chip) {
@@ -737,7 +691,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         }
     }
 
-    /** El mouse sobre un hijo también cuenta como sobre la tarjeta. */
     private static void escuchar(Component c, MouseAdapter m) {
         c.addMouseListener(m);
         if (c instanceof JComponent j) {
@@ -771,7 +724,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         return seccion(titulo, false);
     }
 
-    /** Título de sección en azul, con una línea celeste debajo. */
     private static JComponent seccion(String titulo, boolean centrado) {
         JLabel l = etiqueta(titulo, 20, Font.BOLD, NAVY);
         l.setHorizontalAlignment(centrado ? JLabel.CENTER : JLabel.LEFT);
@@ -790,7 +742,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         panelContenidoNM.add(c);
     }
 
-    /** Columna vertical: todo lo que se agrega queda alineado a la izquierda y ocupa el ancho. */
     private static JPanel vertical() {
         JPanel p = new JPanel() {
             @Override
@@ -821,7 +772,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         return l;
     }
 
-    /** Texto de varias líneas que se acomoda al ancho disponible. */
     private static JTextArea areaTexto(String texto, int tam, int estilo, Color color) {
         JTextArea t = new JTextArea(texto == null ? "" : texto);
         t.setFont(new Font(FUENTE, estilo, tam));
@@ -894,17 +844,11 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         return new javax.swing.ImageIcon(img.getScaledInstance(tam, tam, java.awt.Image.SCALE_SMOOTH));
     }
 
-    /**
-     * Barra de avance de la IA: redondeada, se llena con un color que pasa de rojo a naranja,
-     * amarillo y verde según el avance, con un brillo que la recorre. El avance sigue las etapas
-     * reales (comparación, consulta, verificación, corrección) y, mientras se espera la
-     * respuesta, se acerca de a poco al 85 % sin pasarse.
-     */
     static final class BarraIA extends JComponent {
 
         private static final int ALTO_BARRA = 14;
-        private double valor;      // lo que se dibuja (0..1)
-        private double objetivo;   // hacia donde va
+        private double valor;
+        private double objetivo;
         private double techo = 0.10;
         private long inicioEspera = System.currentTimeMillis();
         private double base = 0;
@@ -922,7 +866,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
             reloj.start();
         }
 
-        /** Cambia de etapa (null = ya está la comparación, falta la IA). */
         void etapa(NNegocioMercado.EtapaIA e) {
             base = Math.max(valor, objetivo);
             inicioEspera = System.currentTimeMillis();
@@ -947,7 +890,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
             }
         }
 
-        /** Llena hasta el 100 % y después ejecuta la acción. */
         void completar(Runnable accion) {
             texto = "¡Listo!";
             techo = 1;
@@ -972,7 +914,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
 
         private void paso() {
             if (alCompletar == null) {
-                // se acerca al techo de la etapa cada vez más despacio (nunca lo alcanza)
                 double t = (System.currentTimeMillis() - inicioEspera) / 1000.0;
                 double tau = techo >= 0.85 ? 18 : 1.5;
                 objetivo = Math.max(objetivo, base + (techo - base) * (1 - Math.exp(-t / tau)));
@@ -993,9 +934,8 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
             repaint();
         }
 
-        /** Rojo (0 %) → naranja → amarillo → verde (100 %). */
         static Color colorDe(double v) {
-            float tono = (float) (Math.max(0, Math.min(1, v)) * 0.33); // 0 = rojo, 0,33 = verde
+            float tono = (float) (Math.max(0, Math.min(1, v)) * 0.33);
             return Color.getHSBColor(tono, 0.78f, v > 0.55 && v < 0.8 ? 0.88f : 0.9f);
         }
 
@@ -1007,25 +947,21 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
                     java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             int w = getWidth();
             Color color = colorDe(valor);
-            // texto de la etapa y porcentaje
             g.setFont(new Font(FUENTE, Font.BOLD, 15));
             g.setColor(TEXTO);
             g.drawString(texto, 0, 18);
             String pct = Math.round(valor * 100) + " %";
             g.setColor(color.darker());
             g.drawString(pct, w - g.getFontMetrics().stringWidth(pct), 18);
-            // pista
             int y = 30;
             g.setColor(new Color(230, 234, 240));
             g.fillRoundRect(0, y, w, ALTO_BARRA, ALTO_BARRA, ALTO_BARRA);
-            // relleno con degradé suave del mismo tono
             int lleno = (int) Math.round(w * valor);
             if (lleno > 0) {
                 java.awt.Shape forma = new java.awt.geom.RoundRectangle2D.Double(0, y, Math.max(lleno, ALTO_BARRA),
                         ALTO_BARRA, ALTO_BARRA, ALTO_BARRA);
                 g.setPaint(new java.awt.GradientPaint(0, y, colorDe(Math.max(0, valor - 0.25)), lleno, y, color));
                 g.fill(forma);
-                // brillo que recorre la parte llena
                 java.awt.Shape clip = g.getClip();
                 g.clip(forma);
                 int x = (int) ((brillo - 0.2) * lleno);
@@ -1033,15 +969,12 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
                         new Color(255, 255, 255, 110), true));
                 g.fillRect(x, y, 120, ALTO_BARRA);
                 g.setClip(clip);
-                // reflejo superior
                 g.setColor(new Color(255, 255, 255, 60));
                 g.fillRoundRect(2, y + 1, Math.max(0, lleno - 4), ALTO_BARRA / 2 - 1, ALTO_BARRA / 2, ALTO_BARRA / 2);
             }
             g.dispose();
         }
     }
-
-    // ------------------------------------------------------------------ diálogos
 
     private static String cabeceraHtml() {
         return "<html><head><style>body{font-family:'Segoe UI'; font-size:16pt; color:#2b2b2b; margin:0px;}"
@@ -1084,7 +1017,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
                 java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
             }
         } catch (Exception ignorada) {
-            // sin navegador
         }
     }
 
@@ -1108,7 +1040,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         return (v > 0 ? "+" : "") + FormatoAR.pct(v);
     }
 
-    /** El contenido ocupa el ancho visible (sin scroll horizontal) y crece hacia abajo. */
     private static final class Ajustado extends JPanel implements javax.swing.Scrollable {
 
         Ajustado(JPanel contenido) {
@@ -1209,7 +1140,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
 
         add(scrollNM, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAnalizarNM;

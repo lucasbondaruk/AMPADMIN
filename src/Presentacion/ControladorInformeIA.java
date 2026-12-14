@@ -45,55 +45,11 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import org.jfree.chart.ChartPanel;
 
-/**
- * Lógica de la pantalla "Informe con IA", separada del diseño.
- *
- * La pantalla se diseña en el diseñador de NetBeans (PInformeIADiseno.form) y este
- * controlador solo la llena: le pasás los componentes del diseño y él se encarga de
- * los eventos de los botones, generar el informe, dibujar los gráficos y exportar el PDF.
- *
- * Uso, en el constructor del JDialog diseñado, después de initComponents():
- * <pre>
- * new ControladorInformeIA(new ControladorInformeIA.Componentes(
- *         this, fechaDesde, fechaHasta, cmbAgrupar, spnPronosticar, chkIA, btnGenerar, btnPDF, lblEstado,
- *         lblIngresos, lblIngresosVar, lblVentas, lblVentasVar, lblTicket, lblTicketVar,
- *         txtAnalisis, panelPronostico, panelProductos, panelDias, panelTortaRubros, panelTortaPagos,
- *         tablaStock, txtCalidad));
- * </pre>
- * Los nombres de tus variables pueden ser otros: lo que importa es el orden y el tipo.
- */
 public class ControladorInformeIA {
     private static final Logger LOG = Logger.getLogger(ControladorInformeIA.class.getName());
 
     private record ResultadoInforme(InformeIA informe, ResumenDevoluciones devoluciones) {}
 
-    /**
-     * Componentes del diseño que usa el controlador.
-     *
-     * @param ventana          el JDialog (this)
-     * @param fechaDesde       JDateChooser de la fecha inicial
-     * @param fechaHasta       JDateChooser de la fecha final
-     * @param cmbAgrupar       JComboBox de agrupación (los ítems los carga el controlador)
-     * @param spnPronosticar   JSpinner de cantidad de períodos a pronosticar
-     * @param chkIA            JCheckBox "Analizar con IA"
-     * @param btnGenerar       botón "Generar informe"
-     * @param btnPDF           botón "Exportar PDF"
-     * @param lblEstado        label de la barra de estado (abajo)
-     * @param lblIngresos      tarjeta Ingresos: label del valor grande
-     * @param lblIngresosVar   tarjeta Ingresos: label de la variación vs. período anterior
-     * @param lblVentas        tarjeta Cantidad de ventas: valor
-     * @param lblVentasVar     tarjeta Cantidad de ventas: variación
-     * @param lblTicket        tarjeta Ticket promedio: valor
-     * @param lblTicketVar     tarjeta Ticket promedio: variación
-     * @param txtAnalisis      JEditorPane de "Análisis y recomendaciones" (dentro de un JScrollPane)
-     * @param panelPronostico  JPanel vacío para el gráfico de ventas y pronóstico
-     * @param panelProductos   JPanel vacío para el gráfico de productos
-     * @param panelDias        JPanel vacío para el gráfico de promedio por día
-     * @param panelTortaRubros JPanel vacío para la torta de rubros
-     * @param panelTortaPagos  JPanel vacío para la torta de medios de pago
-     * @param tablaStock       JTable de stock crítico (dentro de un JScrollPane)
-     * @param txtCalidad       JEditorPane de "Calidad de datos y método" (dentro de un JScrollPane)
-     */
     public record Componentes(
             Window ventana,
             JDateChooser fechaDesde, JDateChooser fechaHasta,
@@ -118,7 +74,6 @@ public class ControladorInformeIA {
     };
     private ResultadoInforme resultadoActual;
 
-    // Pestaña Vendedores (opcional: se conecta con agregarVendedores)
     private JComboBox<Object> cmbVendedor;
     private JLabel lblTotalVendedor;
     private JPanel panelVendedorBarras;
@@ -136,14 +91,13 @@ public class ControladorInformeIA {
         ((JComboBox) c.cmbAgrupar()).setModel(new DefaultComboBoxModel(Granularidad.values()));
         c.spnPronosticar().setModel(new SpinnerNumberModel(3, 1, 12, 1));
         c.btnPDF().setEnabled(false);
-        c.chkIA().setSelected(false); // por defecto, sin IA (es instantáneo)
+        c.chkIA().setSelected(false);
         if (!negocio.iaDisponible()) {
             c.chkIA().setSelected(false);
             c.chkIA().setEnabled(false);
             c.chkIA().setToolTipText(negocio.descripcionIA());
         }
 
-        // Contenido HTML y layouts que necesitan los gráficos (pisan lo que tenga el diseño)
         for (JEditorPane t : new JEditorPane[]{c.txtAnalisis(), c.txtCalidad()}) {
             t.setContentType("text/html");
             t.setEditable(false);
@@ -159,23 +113,9 @@ public class ControladorInformeIA {
         c.btnPDF().addActionListener(e -> exportarPDF());
         mostrarHtml("<html><body style='font-family:Segoe UI; font-size:12pt; color:#6b7280; padding:20px'>"
                 + "Generando el informe...</body></html>");
-        // Al abrir Informes y estadísticas el informe se genera solo (sin IA), con el período por defecto.
-        // invokeLater: espera a que la ventana termine de armarse (pestaña Vendedores incluida).
         javax.swing.SwingUtilities.invokeLater(this::generar);
     }
 
-    /**
-     * Conecta la pestaña Vendedores. Llamar después de crear el controlador:
-     * <pre>
-     * ControladorInformeIA ctrl = new ControladorInformeIA(...);
-     * ctrl.agregarVendedores(cmbVendedor, lblTotalVendedor, panelVendedorBarras, panelVendedorTorta);
-     * </pre>
-     *
-     * @param cmbVendedor         JComboBox con todos los usuarios (los ítems los carga el controlador)
-     * @param lblTotalVendedor    JLabel con el total de ingresos del usuario elegido
-     * @param panelVendedorBarras JPanel vacío para las barras por mes/semana del usuario elegido
-     * @param panelVendedorTorta  JPanel vacío para la torta de cantidad de ventas por usuario
-     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public ControladorInformeIA agregarVendedores(JComboBox<?> cmbVendedor, JLabel lblTotalVendedor,
                                                   JPanel panelVendedorBarras, JPanel panelVendedorTorta) {
@@ -187,7 +127,6 @@ public class ControladorInformeIA {
         this.lblTotalVendedor.setText("Generá el informe para ver las ventas por usuario.");
         panelVendedorBarras.setLayout(new BorderLayout());
         panelVendedorTorta.setLayout(new BorderLayout());
-        // El gráfico cambia apenas se elige otro usuario (los datos ya están en memoria, no consulta la BD)
         this.cmbVendedor.addActionListener(e -> {
             if (!cargandoVendedores) {
                 mostrarVendedorSeleccionado();
@@ -214,11 +153,10 @@ public class ControladorInformeIA {
         }
         cmbVendedor.setModel(modelo);
         if (mejor != null) {
-            cmbVendedor.setSelectedItem(mejor); // arranca mostrando al que más vendió
+            cmbVendedor.setSelectedItem(mejor);
         }
         cargandoVendedores = false;
 
-        // Torta: cantidad de ventas de cada usuario en el período
         List<ItemRanking> cantidades = inf.vendedores().stream()
                 .filter(v -> v.cantidad() > 0)
                 .map(v -> new ItemRanking(v.usuario(), v.cantidad(), v.cantidad()))
@@ -257,7 +195,6 @@ public class ControladorInformeIA {
                 ? "Calculando estadísticas y redactando con la IA (con Ollama puede tardar un par de minutos)..."
                 : "Calculando estadísticas...");
 
-        // SwingWorker: la consulta a la BD y a la IA no congela la pantalla
         new SwingWorker<ResultadoInforme, Void>() {
             @Override
             protected ResultadoInforme doInBackground() throws Exception {
@@ -337,12 +274,11 @@ public class ControladorInformeIA {
         }
     }
 
-    /** Anchos, alto de fila y contenido centrado en la tabla de stock crítico. */
     private void formatearTablaStock(JTable tabla) {
         tabla.setModel(modeloStock);
         tabla.setDefaultEditor(Object.class, null);
         tabla.setRowSorter(null);
-        int[] anchos = {100, 405, 100, 100, 150, 150}; // Código, Producto, Stock, Mínimo, Venta diaria, Días
+        int[] anchos = {100, 405, 100, 100, 150, 150};
         DefaultTableCellRenderer centro = new DefaultTableCellRenderer();
         centro.setHorizontalAlignment(SwingConstants.CENTER);
         for (int i = 0; i < anchos.length; i++) {
@@ -363,7 +299,6 @@ public class ControladorInformeIA {
     private static final java.awt.Color ROJO_BAJA = new java.awt.Color(0xc62828);
     private static final java.awt.Color GRIS_NEUTRO = new java.awt.Color(0x52514e);
 
-    /** Verde si la variación es positiva, rojo si es negativa, gris si es 0 o no hay datos. */
     private static void colorear(JLabel etiqueta, double variacion) {
         if (Double.isNaN(variacion) || variacion == 0) {
             etiqueta.setForeground(GRIS_NEUTRO);
@@ -405,8 +340,6 @@ public class ControladorInformeIA {
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
-
-    // ------------------------------------------------------------------ HTML y helpers
 
     private static String textoPronostico(InformeIA inf) {
         String alcance = NLecturasGraficos.historialPronostico(inf.historico(), inf.granularidad());

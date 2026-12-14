@@ -15,23 +15,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * Comunicación HTTP con la API de MercadoLibre: autorización (OAuth) y consultas de lectura.
- * No guarda nada: los tokens los administra Negocio.NMercado (en la base, compartidos).
- */
 public final class ClienteMercadoLibre {
 
-    /** Qué salió mal, para que la pantalla pueda explicarlo. */
     public enum Problema {
-        /** El token venció o fue revocado: hay que renovarlo o volver a vincular la cuenta. */
         TOKEN_INVALIDO,
-        /** MercadoLibre no habilitó ese recurso para esta aplicación (403). */
         SIN_PERMISO,
-        /** El recurso no existe (404), por ejemplo una categoría sin ranking. */
         NO_ENCONTRADO,
-        /** No hubo conexión, se agotó el tiempo o MercadoLibre falló (5xx). */
         RED,
-        /** La respuesta no tiene el formato esperado. */
         RESPUESTA
     }
 
@@ -55,7 +45,6 @@ public final class ClienteMercadoLibre {
         }
     }
 
-    /** Tokens recibidos al autorizar o renovar. */
     public record Tokens(String accessToken, String refreshToken, long venceEnSegundos, Long userId) {
     }
 
@@ -74,16 +63,11 @@ public final class ClienteMercadoLibre {
         return config;
     }
 
-    /** URL que el usuario abre en el navegador para autorizar a AMPADMIN. */
     public String urlAutorizacion() {
         return config.authBase() + "/authorization?response_type=code&client_id=" + config.clientId()
                 + "&redirect_uri=" + config.redirectUri();
     }
 
-    /**
-     * Saca el código de autorización de lo que pegó el usuario: puede ser la URL completa
-     * a la que lo llevó MercadoLibre (…?code=TG-…&…) o solo el código.
-     */
     public static String extraerCodigo(String entrada) {
         if (entrada == null) {
             return "";
@@ -105,7 +89,6 @@ public final class ClienteMercadoLibre {
         return texto.strip();
     }
 
-    /** Cambia el código de autorización (TG-…) por tokens. */
     public Tokens canjearCodigo(String codigo) throws Fallo, InterruptedException {
         Map<String, String> datos = new LinkedHashMap<>();
         datos.put("grant_type", "authorization_code");
@@ -116,7 +99,6 @@ public final class ClienteMercadoLibre {
         return pedirTokens(datos);
     }
 
-    /** Pide un access token nuevo con el refresh token (devuelve también un refresh token nuevo). */
     public Tokens renovar(String refreshToken) throws Fallo, InterruptedException {
         Map<String, String> datos = new LinkedHashMap<>();
         datos.put("grant_type", "refresh_token");
@@ -126,11 +108,6 @@ public final class ClienteMercadoLibre {
         return pedirTokens(datos);
     }
 
-    /**
-     * Token de la aplicación (grant client_credentials): sirve para consultar información pública
-     * del mercado sin que nadie tenga que vincular una cuenta. No trae refresh token; cuando vence
-     * se pide otro.
-     */
     public Tokens tokenAplicacion() throws Fallo, InterruptedException {
         Map<String, String> datos = new LinkedHashMap<>();
         datos.put("grant_type", "client_credentials");
@@ -152,7 +129,6 @@ public final class ClienteMercadoLibre {
                 .build();
         HttpResponse<String> r = enviar(pedido);
         if (r.statusCode() == 400 || r.statusCode() == 401) {
-            // invalid_grant: código vencido o ya usado, o refresh token inválido/revocado
             throw new Fallo(Problema.TOKEN_INVALIDO, r.statusCode(),
                     "MercadoLibre rechazó la autorización (" + mensajeDe(r.body()) + ").");
         }
@@ -169,7 +145,6 @@ public final class ClienteMercadoLibre {
         return new Tokens(a, rf, vence, userId);
     }
 
-    /** GET a la API con el access token. Devuelve el JSON ya leído (Map o List). */
     public Object get(String ruta, String accessToken) throws Fallo, InterruptedException {
         HttpRequest pedido = HttpRequest.newBuilder(URI.create(config.apiBase() + ruta))
                 .timeout(Duration.ofSeconds(config.timeoutSegundos()))
@@ -185,8 +160,6 @@ public final class ClienteMercadoLibre {
             throw new Fallo(Problema.RESPUESTA, r.statusCode(), "MercadoLibre devolvió una respuesta inválida.");
         }
     }
-
-    // ------------------------------------------------------------------ auxiliares
 
     private HttpResponse<String> enviar(HttpRequest pedido) throws Fallo, InterruptedException {
         try {
@@ -216,12 +189,10 @@ public final class ClienteMercadoLibre {
                 return m;
             }
         } catch (IllegalArgumentException ignorada) {
-            // se informa abajo
         }
         throw new Fallo(Problema.RESPUESTA, 0, "MercadoLibre devolvió una respuesta inválida.");
     }
 
-    /** Código o mensaje corto del error de MercadoLibre, sin repetir datos sensibles. */
     private static String mensajeDe(String cuerpo) {
         try {
             if (Json.leer(cuerpo) instanceof Map<?, ?> m) {
@@ -232,7 +203,6 @@ public final class ClienteMercadoLibre {
                 }
             }
         } catch (IllegalArgumentException ignorada) {
-            // cuerpo no JSON
         }
         return "sin detalle";
     }

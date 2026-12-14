@@ -26,23 +26,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * Pestaña "Mi negocio y el mercado": cruza lo que busca y compra la gente en MercadoLibre
- * (en los rubros del negocio) con lo que el negocio vende y tiene en stock.
- *
- * Igual que el informe de ventas: AMPADMIN calcula todos los números (hallazgos H1, H2...) y
- * la IA solo redacta, prioriza y recomienda. Cada número que escribe la IA se verifica contra
- * los hallazgos; lo que no se puede verificar se descarta y se completa con el análisis automático.
- */
 public class NNegocioMercado {
 
-    /** Días de ventas del negocio que se comparan con el mercado. */
     public static final int DIAS_VENTAS = 90;
-    /** Cuántos de los productos más vendidos del negocio se comparan. */
     public static final int TOP_PROPIOS = 10;
     private static final int INTENTOS_IA = 2;
 
-    /** Situación del negocio frente a una búsqueda en tendencia del mercado. */
     public enum Estado {
         VENDES_BIEN("Lo vendés bien"),
         SE_VENDE_POCO("Lo tenés, se vende poco"),
@@ -56,17 +45,14 @@ public class NNegocioMercado {
         }
     }
 
-    /** Un producto del negocio con sus ventas del período y su stock. */
     public record ProductoNegocio(int codigo, String descripcion, double unidades, double importe,
             int stock, boolean stockBajo, int puestoVentas, Float precio) {
     }
 
-    /** Una búsqueda en tendencia del mercado y cómo está el negocio frente a ella. */
     public record FilaMercado(String categoria, int posicion, String busqueda, String url, Estado estado,
             List<ProductoNegocio> productos) {
     }
 
-    /** Un producto top del negocio y si coincide con lo que busca el mercado. */
     public record FilaPropia(ProductoNegocio producto, List<String> busquedas) {
 
         public boolean enTendencia() {
@@ -74,7 +60,6 @@ public class NNegocioMercado {
         }
     }
 
-    /** Un más vendido de MercadoLibre comparado con el producto parecido del negocio (si hay). */
     public record PrecioComparado(String categoria, int posicion, String titulo, Double precioML,
             ProductoNegocio propio, Double diferenciaPct, String url) {
     }
@@ -98,7 +83,6 @@ public class NNegocioMercado {
     private final ServicioIA ia;
     private final String motivoSinIA;
 
-    /** Fuente de las ventas por producto (inyectable para pruebas). */
     public interface VentasPorProducto {
         List<VentaProducto> leer(LocalDate desde, LocalDate hasta) throws Exception;
     }
@@ -130,8 +114,6 @@ public class NNegocioMercado {
         return ia == null ? motivoSinIA : ia.descripcion();
     }
 
-    // ================================================================== cálculo
-
     public Comparacion generar() throws Exception {
         NMercado nm = mercado.get();
         Resumen resumen;
@@ -153,7 +135,6 @@ public class NNegocioMercado {
         if (resumen == null || resumen.vacio()) {
             throw new NMercado.Aviso("Todavía no hay información del mercado para comparar.");
         }
-        // Productos del negocio: ventas del período + stock + precio
         Map<Integer, Producto> porCodigo = new HashMap<>();
         catalogo.forEach(p -> porCodigo.put(p.getCodigo(), p));
         Map<Integer, ProductoNegocio> propios = new LinkedHashMap<>();
@@ -164,7 +145,6 @@ public class NNegocioMercado {
         }
         double totalVendido = vendidos.stream().mapToDouble(VentaProducto::importe).sum();
 
-        // 1) Cada búsqueda en tendencia frente al negocio
         List<FilaMercado> filas = new ArrayList<>();
         for (Seccion s : resumen.secciones()) {
             for (FilaTendencia f : s.tendencias()) {
@@ -180,7 +160,6 @@ public class NNegocioMercado {
             }
         }
 
-        // 2) Los más vendidos del negocio y si coinciden con lo que se busca
         List<FilaPropia> top = new ArrayList<>();
         for (ProductoNegocio pn : propios.values()) {
             if (top.size() >= TOP_PROPIOS) {
@@ -199,7 +178,6 @@ public class NNegocioMercado {
             top.add(new FilaPropia(pn, busquedas));
         }
 
-        // 3) Más vendidos de MercadoLibre contra el precio del negocio
         boolean masVendidosDisponible = false;
         List<PrecioComparado> precios = new ArrayList<>();
         for (Seccion s : resumen.secciones()) {
@@ -245,10 +223,6 @@ public class NNegocioMercado {
         return new ProductoNegocio(codigo, descripcion, unidades, importe, stock, bajo, puesto, precio);
     }
 
-    /**
-     * Hasta qué puesto de ventas un producto se considera "de los que más vende": el 30 % de los
-     * productos vendidos, con un mínimo de 3 y un máximo de 20 puestos.
-     */
     static int puestoBuenaVenta(int productosVendidos) {
         return Math.min(20, Math.max(3, (int) Math.ceil(productosVendidos * 0.3)));
     }
@@ -268,8 +242,6 @@ public class NNegocioMercado {
     private static int contar(List<FilaMercado> filas, Estado e) {
         return (int) filas.stream().filter(f -> f.estado() == e).count();
     }
-
-    // ================================================================== hallazgos y análisis automático
 
     private static AnalisisIA hallazgosYAnalisis(Resumen resumen, Indicadores ind, List<FilaMercado> filas,
             List<FilaPropia> top, List<PrecioComparado> precios, double totalVendido, List<Hallazgo> h) {
@@ -429,7 +401,7 @@ public class NNegocioMercado {
     }
 
     private static String agregar(List<Hallazgo> h, String categoria, int importancia, String texto) {
-        String id = "H" + (h.size() + 1); // mismo formato que el informe: lo exige el verificador
+        String id = "H" + (h.size() + 1);
         h.add(new Hallazgo(id, categoria, texto, importancia));
         return id;
     }
@@ -437,8 +409,6 @@ public class NNegocioMercado {
     private static String texto(List<Hallazgo> h, String id) {
         return h.stream().filter(x -> x.id().equals(id)).findFirst().map(Hallazgo::texto).orElse("");
     }
-
-    // ================================================================== IA
 
     private static final String INSTRUCCIONES = """
             Sos un asesor comercial de un comercio de materiales eléctricos de Argentina.
@@ -465,21 +435,13 @@ public class NNegocioMercado {
             Entre 3 y 6 interpretaciones y entre 2 y 5 recomendaciones. "alertas" puede estar vacío.
             """;
 
-    /**
-     * Redacta el análisis con la IA y lo verifica. Si la IA no está o falla, devuelve la
-     * comparación con el análisis automático y un aviso.
-     */
     public Comparacion conIA(Comparacion c) {
         return conIA(c, etapa -> { });
     }
 
-    /** Etapas de la consulta a la IA, para mostrar el avance en pantalla. */
     public enum EtapaIA {
-        /** Se envió la consulta y se espera la respuesta. */
         CONSULTANDO,
-        /** Llegó la respuesta y se verifican los números contra los hallazgos. */
         VERIFICANDO,
-        /** La respuesta tenía errores: se le pide a la IA que los corrija. */
         CORRIGIENDO
     }
 
@@ -526,8 +488,6 @@ public class NNegocioMercado {
         return new Comparacion(c.fechaMercado(), c.desde(), c.hasta(), c.indicadores(), c.mercado(), c.propios(),
                 c.precios(), c.hallazgos(), a, aviso);
     }
-
-    // ================================================================== formato
 
     private static String unidades(double v) {
         return v == Math.rint(v) ? String.format(FormatoAR.ES_AR, "%,d", (long) v) : FormatoAR.num(v);

@@ -6,14 +6,6 @@ import java.net.URI;
 import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
 
-/**
- * Herramienta de instalación (NO es parte de la interfaz): vincula UNA sola vez la cuenta de
- * MercadoLibre del negocio y guarda el acceso en la base. Después AMPADMIN renueva el acceso
- * solo y la pestaña Informes > Mercado funciona sin intervención.
- *
- * Uso: en NetBeans, clic derecho sobre este archivo > Run File (Shift+F6), y seguir los pasos
- * en la ventana Output. Requiere ml.properties y la migración 005_mercadolibre.sql aplicada.
- */
 public final class VincularMercadoLibre {
 
     private VincularMercadoLibre() {
@@ -37,7 +29,6 @@ public final class VincularMercadoLibre {
                 System.out.println("   (se abrió en el navegador)\n");
             }
         } catch (Exception ignorada) {
-            // se copia a mano
         }
         System.out.println("2) MercadoLibre te lleva a otra página. Copiá la dirección completa de la barra");
         System.out.println("   del navegador (tiene code=TG-...), pegala acá abajo y apretá Enter.");

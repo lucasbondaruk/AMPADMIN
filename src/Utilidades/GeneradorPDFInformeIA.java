@@ -33,7 +33,6 @@ import java.util.Locale;
 import Negocio.NLecturasGraficos;
 import org.jfree.chart.JFreeChart;
 
-/** Exporta el Informe con IA a PDF con iText 5 (misma librería y estilo que GeneradorPDF). */
 public final class GeneradorPDFInformeIA {
 
     private static final BaseColor COLOR_PRINCIPAL = new BaseColor(38, 90, 142);
@@ -102,7 +101,6 @@ public final class GeneradorPDFInformeIA {
                 doc.add(new Paragraph(inf.errorIA(), CHICO));
             }
 
-            // ---- Una sección por pestaña: gráfico + lectura
             doc.newPage();
             seccion(doc, "Productos más facturados");
             if (!inf.topProductos().isEmpty()) {
@@ -271,7 +269,6 @@ public final class GeneradorPDFInformeIA {
         }
     }
 
-    /** Recuadro gris con la lectura del gráfico. */
     private static void lectura(Document doc, String texto) throws DocumentException {
         PdfPTable t = new PdfPTable(1);
         t.setWidthPercentage(100);
@@ -351,7 +348,6 @@ public final class GeneradorPDFInformeIA {
 
     private static Image imagen(JFreeChart chart, int ancho, int alto) throws IOException, DocumentException {
         ByteArrayOutputStream png = new ByteArrayOutputStream();
-        // Se renderiza al doble de resolución para que se vea nítido al imprimir
         javax.imageio.ImageIO.write(chart.createBufferedImage(ancho * 2, alto * 2, ancho, alto, null), "png", png);
         Image img = Image.getInstance(png.toByteArray());
         img.scaleToFit(PageSize.A4.getWidth() - 72, alto * (PageSize.A4.getWidth() - 72) / ancho);

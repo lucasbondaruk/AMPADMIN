@@ -18,21 +18,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Arma las pestañas "Análisis y Recomendaciones" y "Calidad de datos y método" del informe
- * como un documento: encabezado, secciones numeradas, recuadros y tablas.
- *
- * Usa solo el HTML/CSS que entiende JEditorPane (tablas, bgcolor, colores y tamaños de
- * letra), por eso los recuadros y las barras de color se arman con celdas de tabla.
- */
 final class DocumentoInformeHtml {
 
-    // Paleta (la misma familia de azules del resto de AMPADMIN)
     private static final String AZUL = "#1f4e79";
     private static final String AZUL_CLARO = "#eaf1f8";
-    /** Celeste más usado en AMPADMIN: acompaña al azul para no cargar todo de azul. */
     private static final String CELESTE = "#006699";
-    /** Azul más usado en AMPADMIN (barras y encabezados): títulos de primer nivel. */
     private static final String AZUL_SISTEMA = "#143453";
     private static final String CELESTE_CLARO = "#e4f2f8";
     private static final String TEXTO = "#2b2b2b";
@@ -69,13 +59,10 @@ final class DocumentoInformeHtml {
     private DocumentoInformeHtml() {
     }
 
-    // ================================================================== Análisis y recomendaciones
-
     static String analisis(InformeIA inf, ResumenDevoluciones devoluciones, LocalDateTime generado) {
         return analisis(inf, devoluciones, generado, null);
     }
 
-    /** @param motorIA descripción de la IA usada (por ejemplo "Ollama local (llama3.1)"), o null */
     static String analisis(InformeIA inf, ResumenDevoluciones devoluciones, LocalDateTime generado, String motorIA) {
         AnalisisIA a = inf.analisis();
         StringBuilder h = inicio();
@@ -145,7 +132,6 @@ final class DocumentoInformeHtml {
                     + "Incluye devoluciones en dinero y vales. El balance de Caja se consulta en Cierre de Caja.</p>");
         }
 
-        // Notas al pie
         h.append(linea());
         h.append("<p class='nota'><b>Notas.</b> ").append(esc(NLecturasGraficos.TITULO_RUBROS)).append(": ")
                 .append(esc(NLecturasGraficos.BASE_RUBROS)).append(" ")
@@ -163,7 +149,6 @@ final class DocumentoInformeHtml {
         return fin(h);
     }
 
-    /** Fichas con lo que no está en las tarjetas de arriba: pronóstico, stock y devoluciones. */
     private static void panorama(StringBuilder h, InformeIA inf, ResumenDevoluciones devoluciones) {
         List<String[]> fichas = new ArrayList<>();
         if (inf.pronostico() != null) {
@@ -206,8 +191,6 @@ final class DocumentoInformeHtml {
         h.append("</div>");
     }
 
-    // ================================================================== Calidad de datos y método
-
     static String calidad(InformeIA inf, LocalDateTime generado) {
         StringBuilder h = inicio();
         encabezado(h, "INFORME DE VENTAS", "Calidad de datos y método", meta(inf, generado), null, false);
@@ -223,7 +206,6 @@ final class DocumentoInformeHtml {
                     + "revisarlas, pero no impiden generar el informe.</div>");
         }
 
-        // 1. Calidad de datos
         seccion(h, 1, "Revisión de los datos");
         if (observaciones == 0) {
             h.append("<p class='suave'>Sin observaciones.</p>");
@@ -250,7 +232,6 @@ final class DocumentoInformeHtml {
             h.append("</table>");
         }
 
-        // 2. Hallazgos agrupados por tema
         seccion(h, 2, "Hallazgos calculados");
         h.append("<p class='suave'>Son los números en los que se basan el análisis y las recomendaciones. "
                 + "Los calcula AMPADMIN directamente desde las ventas.</p>");
@@ -276,7 +257,6 @@ final class DocumentoInformeHtml {
         h.append("<p class='nota'>Color del código: <font color='").append(ROJO).append("'><b>rojo</b></font> importancia alta, ")
                 .append("<font color='").append(CELESTE).append("'><b>celeste</b></font> media, gris baja.</p>");
 
-        // 3. Selección del modelo
         seccion(h, 3, "Cómo se eligió el modelo de pronóstico");
         var p = inf.pronostico();
         if (p == null) {
@@ -304,7 +284,6 @@ final class DocumentoInformeHtml {
             }
         }
 
-        // 4. Definiciones
         seccion(h, 4, "Definiciones");
         h.append(tablaDatos(new String[][]{
             {"Ingreso total de ventas", "Suma del importe de las ventas válidas del período, por fecha de venta. "
@@ -327,8 +306,6 @@ final class DocumentoInformeHtml {
                 + "(z robusto mayor a 3,5 y más de 25 % de diferencia)."}}));
         return fin(h);
     }
-
-    // ================================================================== piezas
 
     private static StringBuilder inicio() {
         StringBuilder h = new StringBuilder(8192);
@@ -354,7 +331,6 @@ final class DocumentoInformeHtml {
                 .append(".ficha-texto{font-size:18pt; color:").append(CELESTE).append("; font-weight:bold;}")
                 .append(".th{font-size:16pt; color:").append(CELESTE).append("; font-weight:bold;}")
                 .append("</style></head><body>")
-                // Hoja blanca centrada sobre fondo gris
                 .append("<table width='100%' cellspacing='0' cellpadding='14'><tr><td>")
                 .append("<table width='100%' cellspacing='0' cellpadding='26' bgcolor='#ffffff'><tr><td>");
         return h;
@@ -364,10 +340,8 @@ final class DocumentoInformeHtml {
         return h.append("</td></tr></table></td></tr></table></body></html>").toString();
     }
 
-    /** IA usada para el encabezado que se está armando (solo en el hilo de la pantalla). */
     private static String motorEncabezado;
 
-    /** Título 1: banda azul del sistema con letras blancas. */
     private static void encabezado(StringBuilder h, String antetitulo, String titulo, String meta,
             String fuente, boolean conIA) {
         h.append("<table width='100%' cellspacing='0' cellpadding='0' bgcolor='").append(AZUL_SISTEMA).append("'>")
@@ -376,7 +350,6 @@ final class DocumentoInformeHtml {
                 .append("<div class='h1'>").append(esc(titulo)).append("</div>")
                 .append("<div class='meta'>").append(meta).append("</div>");
         if (conIA && motorEncabezado != null) {
-            // Con qué IA se verificó (con el ícono de Ollama cuando corresponde)
             h.append("<table cellspacing='0' cellpadding='0' style='margin-top:8px'><tr>");
             java.net.URL icono = DocumentoInformeHtml.class.getResource("/img/ollama_48.png");
             if (icono != null && motorEncabezado.toLowerCase().contains("ollama")) {
@@ -404,7 +377,6 @@ final class DocumentoInformeHtml {
                 + " &nbsp;·&nbsp; Generado el " + generado.format(FECHA_HORA);
     }
 
-    /** Título 2: número sobre azul y título sobre celeste, letras blancas. */
     private static void seccion(StringBuilder h, int numero, String titulo) {
         h.append("<table width='100%' cellspacing='0' cellpadding='0' style='margin-top:24px; margin-bottom:12px'><tr>")
                 .append("<td width='62' align='center' bgcolor='").append(AZUL_SISTEMA)
@@ -413,7 +385,6 @@ final class DocumentoInformeHtml {
                 .append(esc(titulo)).append("</td></tr></table>");
     }
 
-    /** Recuadro con barra de color a la izquierda. */
     private static void recuadro(StringBuilder h, String color, String fondo, String titulo, String contenido) {
         h.append("<div style='border-left:4px solid ").append(color).append("; background-color:").append(fondo)
                 .append("; padding:10px 16px 10px 16px; margin-top:8px; margin-bottom:4px'>");
@@ -424,7 +395,6 @@ final class DocumentoInformeHtml {
         h.append(contenido).append("</div>");
     }
 
-    /** Fichas de indicadores en una fila: {etiqueta, valor, subtítulo}. */
     private static String fichas(String[][] datos) {
         StringBuilder s = new StringBuilder("<table width='100%' cellspacing='8' cellpadding='14'><tr>");
         int ancho = 100 / Math.max(1, datos.length);
@@ -442,7 +412,6 @@ final class DocumentoInformeHtml {
         return s.append("</tr></table>").toString();
     }
 
-    /** Tabla de dos columnas: concepto en negrita y descripción (el contenido ya viene escapado). */
     private static String tablaDatos(String[][] filas) {
         StringBuilder s = new StringBuilder("<table width='100%' cellspacing='0' cellpadding='9'>");
         int i = 0;
@@ -462,7 +431,6 @@ final class DocumentoInformeHtml {
         return s.append("</tr>").toString();
     }
 
-    /** Fila con fondo alternado; índice -1 = fila resaltada (verde suave). */
     private static String filaTabla(int indice, String... celdas) {
         String fondo = indice < 0 ? VERDE_CLARO : indice % 2 == 1 ? "#f6f8fb" : "#ffffff";
         StringBuilder s = new StringBuilder("<tr bgcolor='").append(fondo).append("'>");

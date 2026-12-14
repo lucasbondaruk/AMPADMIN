@@ -21,11 +21,6 @@ import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 
-/**
- * Versión de la pantalla armada en código (sin .form). Usa la misma lógica que la versión
- * diseñada en NetBeans (ControladorInformeIA), así que las dos se comportan igual.
- * Cuando PInformeIADiseno esté terminada, esta clase se puede borrar.
- */
 public class PInformeIA extends JDialog {
 
     private static final Color AZUL_AMP = new Color(38, 90, 142);
@@ -89,7 +84,6 @@ public class PInformeIA extends JDialog {
         JTable tablaStock = new JTable();
         tablaStock.setRowHeight(24);
 
-        // Rubros, pagos y días: arriba las barras por día (más bajas), abajo las dos tortas (más grandes)
         JPanel tortas = new JPanel(new GridLayout(1, 2, 6, 0));
         tortas.add(panelTortaRubros);
         tortas.add(panelTortaPagos);
@@ -103,7 +97,6 @@ public class PInformeIA extends JDialog {
         pestanas.addTab("Ventas y pronóstico", panelPronostico);
         pestanas.addTab("Productos", panelProductos);
         pestanas.addTab("Rubros, pagos y días", distribucion);
-        // Vendedores: arriba combo + total, después barras por período y abajo la torta
         JComboBox<Object> cmbVendedor = new JComboBox<>();
         JLabel lblTotalVendedor = new JLabel(" ");
         JPanel filtroVendedor = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));

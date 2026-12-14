@@ -9,23 +9,8 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Hace responsive una pantalla diseñada con AbsoluteLayout en NetBeans, sin tocar el .form.
- *
- * Cada posición y tamaño que se diseñó en el diseñador (x, y, ancho, alto) se escala en
- * proporción al tamaño real del panel. Si la ventana es un 40 % más ancha que la diseñada,
- * todo se ubica y se estira un 40 % más a lo ancho; lo mismo en alto.
- *
- * Uso, al final del constructor del JFrame (después de initComponents()):
- * <pre>
- * LayoutProporcional.aplicar(getContentPane());
- * </pre>
- * Recorre todos los paneles anidados y reemplaza cada AbsoluteLayout por esta versión
- * proporcional. Los paneles con otros layouts (BorderLayout, GroupLayout...) no se tocan.
- */
 public final class LayoutProporcional implements LayoutManager2 {
 
-    /** x, y, ancho, alto tal como se diseñaron (-1 = tamaño preferido). */
     private final Map<Component, int[]> diseno = new HashMap<>();
     private final Dimension tamanoDiseno;
 
@@ -34,9 +19,6 @@ public final class LayoutProporcional implements LayoutManager2 {
         this.diseno.putAll(restricciones);
     }
 
-    // ------------------------------------------------------------------ aplicar
-
-    /** Convierte en proporcionales todos los AbsoluteLayout de este contenedor y sus hijos. */
     public static void aplicar(Container raiz) {
         aplicar(raiz, -1, -1);
     }
@@ -48,13 +30,8 @@ public final class LayoutProporcional implements LayoutManager2 {
             restricciones = leerRestricciones(layout);
         }
         if (restricciones != null) {
-            // Tamaño de diseño: el que le dio su panel padre en el diseñador o, si no tenía,
-            // el espacio que ocupan sus componentes (igual que calcula AbsoluteLayout).
             int ancho = anchoDiseno;
             int alto = altoDiseno;
-            // Si en el diseñador se le fijó un tamaño al panel (preferredSize), ese es su tamaño
-            // de diseño. Si no, se mediría hasta el componente más bajo y todo se estiraría
-            // hasta pegarse al borde (los botones de abajo quedarían cortados).
             if ((ancho <= 0 || alto <= 0) && contenedor instanceof javax.swing.JComponent jc && jc.isPreferredSizeSet()) {
                 Dimension fijado = jc.getPreferredSize();
                 ancho = ancho > 0 ? ancho : fijado.width;
@@ -83,7 +60,6 @@ public final class LayoutProporcional implements LayoutManager2 {
         }
     }
 
-    /** Lee las AbsoluteConstraints de un AbsoluteLayout de NetBeans (campo protegido "constraints"). */
     private static Map<Component, int[]> leerRestricciones(LayoutManager absoluteLayout) {
         try {
             Map<?, ?> tabla = null;
@@ -122,8 +98,6 @@ public final class LayoutProporcional implements LayoutManager2 {
         }
     }
 
-    // ------------------------------------------------------------------ LayoutManager2
-
     @Override
     public void addLayoutComponent(Component comp, Object restriccion) {
         if (restriccion == null) {
@@ -133,7 +107,6 @@ public final class LayoutProporcional implements LayoutManager2 {
             diseno.put(comp, r.clone());
             return;
         }
-        // Componentes agregados por código con new AbsoluteConstraints(x, y, ancho, alto)
         try {
             diseno.put(comp, new int[]{entero(restriccion, "x"), entero(restriccion, "y"),
                 entero(restriccion, "width"), entero(restriccion, "height")});
@@ -144,7 +117,6 @@ public final class LayoutProporcional implements LayoutManager2 {
 
     @Override
     public void addLayoutComponent(String name, Component comp) {
-        // sin restricción: no se ubica (igual que AbsoluteLayout)
     }
 
     @Override
@@ -183,7 +155,6 @@ public final class LayoutProporcional implements LayoutManager2 {
 
     @Override
     public void layoutContainer(Container parent) {
-        // Nunca se achica por debajo de lo diseñado: así nada se encima ni se corta.
         double sx = Math.max(1.0, parent.getWidth() / (double) tamanoDiseno.width);
         double sy = Math.max(1.0, parent.getHeight() / (double) tamanoDiseno.height);
         for (Component c : parent.getComponents()) {
@@ -194,8 +165,6 @@ public final class LayoutProporcional implements LayoutManager2 {
             Dimension pref = c.getPreferredSize();
             int x = (int) Math.round(r[0] * sx);
             int y = (int) Math.round(r[1] * sy);
-            // Si en el diseño se usó el tamaño preferido (-1): los paneles se escalan,
-            // y labels, íconos y botones mantienen su tamaño natural.
             boolean escalar = c instanceof javax.swing.JPanel || c instanceof javax.swing.JScrollPane;
             int ancho = r[2] >= 0 ? (int) Math.round(r[2] * sx) : (escalar ? (int) Math.round(pref.width * sx) : pref.width);
             int alto = r[3] >= 0 ? (int) Math.round(r[3] * sy) : (escalar ? (int) Math.round(pref.height * sy) : pref.height);

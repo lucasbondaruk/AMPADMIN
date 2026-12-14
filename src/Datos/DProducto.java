@@ -225,10 +225,6 @@ public class DProducto {
         }
     }
 
-    /**
-     * Productos cuya descripción contiene todas las palabras indicadas (en cualquier orden).
-     * Devuelve como máximo 50, ordenados por descripción.
-     */
     public List<Producto> buscarPorDescripcion(List<String> palabras) throws Exception {
         List<Producto> lista = new ArrayList<>();
         if (palabras == null || palabras.isEmpty()) {

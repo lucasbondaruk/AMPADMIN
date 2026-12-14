@@ -147,11 +147,6 @@ public class DCliente {
         }
     }
 
-    /**
-     * Clientes activos cuyo nombre/razón social contiene todas las palabras indicadas
-     * (en cualquier orden) o cuyo CUIT/CUIL contiene los dígitos indicados.
-     * Devuelve como máximo 50, ordenados por razón social.
-     */
     public List<Cliente> buscar(List<String> palabras, String digitosCuit) throws Exception {
         List<String> condiciones = new ArrayList<>();
         List<String> parametros = new ArrayList<>();
@@ -198,7 +193,6 @@ public class DCliente {
         return lista;
     }
 
-    /** Escapa los comodines de LIKE para que %, _ y [ se busquen como texto. */
     private static String escaparLike(String texto) {
         return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("[", "\\[");
     }

@@ -4,34 +4,23 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Pruebas estadísticas no paramétricas (no suponen distribución normal, que en ventas
- * de un comercio casi nunca se cumple). Sirven para que el informe no "interprete" como
- * cambio real algo que es solo variación normal.
- */
 public final class NEstadistica {
 
     private NEstadistica() {
     }
 
-    /** Resultado de Mann-Kendall: z, p-valor bilateral y pendiente de Sen (unidades por período). */
     public record Tendencia(double z, double p, double pendienteSen) {
         public boolean significativa() {
             return p < 0.05;
         }
     }
 
-    /** Resultado de Mann-Whitney: z y p-valor bilateral. */
     public record Comparacion(double z, double p) {
         public boolean significativa() {
             return p < 0.05;
         }
     }
 
-    /**
-     * Prueba de tendencia de Mann-Kendall con pendiente de Sen.
-     * Detecta si la serie sube o baja de forma sostenida, sin dejarse engañar por un pico aislado.
-     */
     public static Tendencia mannKendall(double[] y) {
         int n = y.length;
         long s = 0;
@@ -59,15 +48,11 @@ public final class NEstadistica {
         return new Tendencia(z, pBilateral(z), sen);
     }
 
-    /**
-     * Prueba U de Mann-Whitney (con corrección por empates y de continuidad).
-     * Compara las ventas diarias de dos períodos: ¿la diferencia es real o puede ser azar?
-     */
     public static Comparacion mannWhitney(double[] a, double[] b) {
         int n1 = a.length;
         int n2 = b.length;
         int n = n1 + n2;
-        double[][] todos = new double[n][2]; // valor, grupo
+        double[][] todos = new double[n][2];
         for (int i = 0; i < n1; i++) {
             todos[i] = new double[]{a[i], 0};
         }
@@ -104,18 +89,6 @@ public final class NEstadistica {
         return new Comparacion(z, pBilateral(z));
     }
 
-    /**
-     * Prueba exacta de Poisson para comparar dos conteos (cantidad de ventas en dos períodos).
-     *
-     * Si las ventas llegan al azar a un ritmo constante, dado el total n = n1 + n2, la cantidad
-     * del primer período sigue una binomial con p = t1 / (t1 + t2). Se calcula el p-valor exacto
-     * bilateral (suma de los resultados tan o menos probables que el observado).
-     *
-     * @param n1 ventas del período 1
-     * @param t1 duración del período 1 (días)
-     * @param n2 ventas del período 2
-     * @param t2 duración del período 2 (días)
-     */
     public static Comparacion poissonDosPeriodos(long n1, double t1, long n2, double t2) {
         long n = n1 + n2;
         if (n == 0 || t1 <= 0 || t2 <= 0) {
@@ -144,12 +117,10 @@ public final class NEstadistica {
         return new Comparacion(z, Math.min(1, p));
     }
 
-    /** p-valor bilateral de una normal estándar. */
     static double pBilateral(double z) {
         return Math.min(1, 2 * (1 - phi(Math.abs(z))));
     }
 
-    /** Función de distribución normal estándar (aproximación de Abramowitz y Stegun 7.1.26). */
     static double phi(double x) {
         double t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.sqrt(2));
         double erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t

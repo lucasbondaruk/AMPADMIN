@@ -7,23 +7,14 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/**
- * Configuración local de la integración con MercadoLibre (archivo ml.properties).
- * El Client Secret vive solo en ese archivo, que git ignora.
- */
 public final class ConfigMercadoLibre {
 
     private static final String PROPIEDAD_RUTA = "ampadmin.ml.config";
 
-    /**
-     * @param apiBase  URL base de la API (se puede cambiar solo para pruebas)
-     * @param authBase URL base de la pantalla de autorización
-     */
     public record Configuracion(String clientId, String clientSecret, String redirectUri,
             String sitio, String apiBase, String authBase, int timeoutSegundos) {
     }
 
-    /** Resultado de cargar: la configuración, o el motivo por el que no se pudo. */
     public record Carga(Configuracion config, String motivo) {
     }
 
@@ -59,7 +50,6 @@ public final class ConfigMercadoLibre {
         try {
             timeout = Math.max(5, Math.min(120, Integer.parseInt(p.getProperty("timeout.segundos", "20").strip())));
         } catch (NumberFormatException ignorada) {
-            // se usa el valor por defecto
         }
         return new Carga(new Configuracion(clientId, secret, redirect,
                 p.getProperty("sitio", "MLA").strip(),

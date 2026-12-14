@@ -10,14 +10,6 @@ import javax.swing.event.TableColumnModelEvent;
 import javax.swing.event.TableColumnModelListener;
 import javax.swing.table.TableColumn;
 
-/**
- * Hace que una JTable ocupe todo el ancho de su JScrollPane cuando la ventana crece:
- * las columnas se estiran manteniendo las proporciones de sus anchos preferidos
- * (los que se configuran con setPreferredWidth). Si la ventana es más angosta que la
- * suma de esos anchos, vuelve a la barra de desplazamiento horizontal.
- *
- * Funciona aunque después el código vuelva a llamar a setAutoResizeMode(AUTO_RESIZE_OFF).
- */
 public class TablaResponsive {
 
     private TablaResponsive() {

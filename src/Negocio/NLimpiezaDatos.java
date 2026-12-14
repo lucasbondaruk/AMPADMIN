@@ -5,32 +5,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Detección robusta de valores atípicos (outliers).
- *
- * Se usa la mediana y la MAD (desviación absoluta mediana) en lugar de media y desvío,
- * porque justamente los atípicos inflan la media y el desvío y se "esconden" solos.
- * El criterio es el puntaje z modificado de Iglewicz y Hoaglin: |z| > 3,5 es atípico.
- *
- * - Tickets: z robusto sobre el logaritmo del total de cada venta (los montos son asimétricos).
- * - Serie de períodos: filtro de Hampel sobre los residuos de una descomposición robusta
- *   (tendencia = mediana móvil, estacionalidad = mediana por mes del año). Un diciembre alto
- *   NO es atípico si todos los diciembres son altos. Además tiene que apartarse más de un 25 %
- *   de lo esperado, para no marcar variaciones chicas como atípicas.
- */
 public final class NLimpiezaDatos {
 
     static final double UMBRAL_Z = 3.5;
     static final double DESVIO_MINIMO = 0.25;
-    private static final double K_MAD = 0.6745; // hace la MAD comparable con el desvío estándar
+    private static final double K_MAD = 0.6745;
 
     private NLimpiezaDatos() {
     }
 
-    /** Resultado de limpiar la serie de períodos. */
     public record SerieLimpia(List<PuntoSerie> serie, List<PuntoSerie> atipicos, boolean corregida) {}
 
-    /** Cantidad de ventas cuyo total es atípico (muy alto o muy bajo) respecto del resto. */
     public static int contarTicketsAtipicos(List<Double> totales) {
         if (totales.size() < 10) {
             return 0;
@@ -46,19 +31,13 @@ public final class NLimpiezaDatos {
         return cuenta;
     }
 
-    /**
-     * Marca los períodos atípicos. Si hay al menos dos ciclos (2 años) se puede separar
-     * la estacionalidad con confianza, y entonces los atípicos se reemplazan por el valor
-     * esperado en la serie que se usa para entrenar el pronóstico. Con menos historia solo
-     * se informan, para no "borrar" un pico de temporada real.
-     */
     public static SerieLimpia limpiarSerie(List<PuntoSerie> serie, int periodoEstacional) {
         int n = serie.size();
         if (n < 6) {
             return new SerieLimpia(serie, List.of(), false);
         }
         double[] y = serie.stream().mapToDouble(PuntoSerie::valor).toArray();
-        int k = periodoEstacional >= 52 ? 3 : 2; // ventana de 5 meses o 7 semanas
+        int k = periodoEstacional >= 52 ? 3 : 2;
 
         double[] tendencia = new double[n];
         for (int t = 0; t < n; t++) {
@@ -88,8 +67,6 @@ public final class NLimpiezaDatos {
         List<PuntoSerie> atipicos = new ArrayList<>();
         for (int t = 0; t < n; t++) {
             PuntoSerie p = serie.get(t);
-            // Atípico = estadísticamente raro (|z| > 3,5) Y relevante (se aparta más de 25 % de lo esperado).
-            // La segunda condición evita marcar ruido chico cuando la serie es muy regular.
             double esperado = Math.max(1, Math.abs(tendencia[t] + estacional[t]));
             if (Math.abs(z[t]) > UMBRAL_Z && Math.abs(residuo[t]) > DESVIO_MINIMO * esperado) {
                 atipicos.add(p);
@@ -103,7 +80,6 @@ public final class NLimpiezaDatos {
         return new SerieLimpia(limpia, atipicos, conEstacionalidad && !atipicos.isEmpty());
     }
 
-    /** z modificado = 0,6745 · (x − mediana) / MAD. Devuelve ceros si los datos no varían. */
     static double[] puntajesZRobustos(double[] x) {
         double[] z = new double[x.length];
         if (x.length == 0) {
@@ -116,8 +92,6 @@ public final class NLimpiezaDatos {
         }
         double mad = mediana(desvios);
         if (mad == 0) {
-            // Más de la mitad de los valores son iguales (p. ej. muchos meses en cero):
-            // se usa la desviación absoluta media, z = (x − mediana) / (1,2533 · MeanAD).
             double meanAD = Arrays.stream(desvios).average().orElse(0);
             if (meanAD == 0) {
                 return z;

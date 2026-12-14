@@ -26,17 +26,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
-/**
- * Información del mercado (MercadoLibre) para la pestaña "Mercado" de Informes.
- *
- * Una vez por día, en forma automática, consulta para cada categoría seguida las
- * búsquedas en tendencia y los más vendidos, y lo guarda en la base. La pantalla lee
- * siempre de la base, así que abre al instante. Los datos se cruzan con los productos
- * del negocio para mostrar qué se vende y con cuánto stock.
- */
 public class NMercado {
 
-    /** Aviso para la pantalla cuando no se puede seguir (sin configuración, sin cuenta, sin conexión). */
     public static final class Aviso extends Exception {
 
         public Aviso(String mensaje) {
@@ -47,7 +38,6 @@ public class NMercado {
     public record EstadoCuenta(boolean configurada, String motivo, boolean vinculada, String nickname) {
     }
 
-    /** Un producto del negocio que coincide con una búsqueda o un más vendido. */
     public record Coincidencia(int codigo, String descripcion, int stock, boolean stockBajo) {
     }
 
@@ -61,7 +51,6 @@ public class NMercado {
             List<FilaMasVendido> masVendidos) {
     }
 
-    /** Todo lo que muestra la pantalla para una fecha. */
     public record Resumen(LocalDate fecha, List<Seccion> secciones) {
 
         public boolean vacio() {
@@ -86,8 +75,6 @@ public class NMercado {
         this.carga = carga;
     }
 
-    // ------------------------------------------------------------------ cuenta
-
     public EstadoCuenta estado() throws Exception {
         if (carga.config() == null) {
             return new EstadoCuenta(false, carga.motivo(), false, null);
@@ -100,10 +87,6 @@ public class NMercado {
         return cliente().urlAutorizacion();
     }
 
-    /**
-     * Vincula la cuenta con lo que pegó el usuario después de autorizar (la URL a la que lo
-     * llevó MercadoLibre o solo el código TG-…). Devuelve el nombre de usuario de MercadoLibre.
-     */
     public String vincular(String urlOCodigo) throws Exception {
         String codigo = ClienteMercadoLibre.extraerCodigo(urlOCodigo);
         if (!codigo.startsWith("TG-")) {
@@ -127,28 +110,15 @@ public class NMercado {
                 nickname = n;
             }
         } catch (Fallo ignorada) {
-            // el nombre es solo para mostrar
         }
         datos.guardarCuenta(t.userId(), nickname, t.accessToken(), t.refreshToken(),
                 LocalDateTime.now().plusSeconds(t.venceEnSegundos()));
         return nickname == null ? "tu cuenta" : nickname;
     }
 
-    /** Mensaje para el personal cuando MercadoLibre no da acceso (lo resuelve el administrador). */
     static final String SIN_ACCESO = "La información de MercadoLibre todavía no está disponible: "
             + "falta habilitar el acceso (lo configura el administrador del sistema).";
 
-    /**
-     * Access token vigente, sin intervención del usuario:
-     * <ol>
-     *   <li>si el guardado sigue vigente, se usa;</li>
-     *   <li>si hay una cuenta vinculada (la vincula una sola vez el administrador), se renueva con
-     *       el refresh token;</li>
-     *   <li>si no, se pide un token de la aplicación (client_credentials).</li>
-     * </ol>
-     * Todo con la fila bloqueada para que dos PCs no renueven a la vez (cada renovación invalida
-     * el refresh token anterior).
-     */
     String tokenValido(ClienteMercadoLibre cliente, boolean forzarRenovacion) throws Exception {
         String[] resultado = datos.conCuentaBloqueada((cuenta, cn) -> {
             boolean vigente = cuenta != null && cuenta.accessToken() != null && cuenta.venceAccess() != null
@@ -166,7 +136,6 @@ public class NMercado {
                     if (f.problema() != Problema.TOKEN_INVALIDO) {
                         return new String[]{null, f.getMessage()};
                     }
-                    // autorización revocada o vencida: se intenta con el token de la aplicación
                     datos.desvincular(cn);
                 }
             }
@@ -193,12 +162,6 @@ public class NMercado {
         return new ClienteMercadoLibre(carga.config());
     }
 
-    // ------------------------------------------------------------------ actualización
-
-    /**
-     * Devuelve la información del día. Si ya se consultó hoy (y no se pide forzar), la toma de
-     * la base sin ir a MercadoLibre.
-     */
     public Resumen actualizar(boolean forzar) throws Exception {
         LocalDate hoy = LocalDate.now();
         List<Categoria> categorias = datos.categorias();
@@ -265,7 +228,6 @@ public class NMercado {
         return resumen(hoy);
     }
 
-    /** Lo último guardado, sin consultar a MercadoLibre (por ejemplo, si no hay conexión). */
     public Resumen ultimoResumen() throws Exception {
         LocalDate fecha = datos.ultimaFecha();
         return fecha == null ? new Resumen(null, List.of()) : resumen(fecha);
@@ -297,7 +259,6 @@ public class NMercado {
             if (f.problema() == Problema.RED) {
                 throw f;
             }
-            // sin detalle: se muestra el código de MercadoLibre
         }
         return new MasVendido(idCategoria, posicion, id, tipo, titulo, precio, url);
     }
@@ -314,7 +275,6 @@ public class NMercado {
         return o instanceof String s && !s.isBlank() ? s.strip() : null;
     }
 
-    /** Hace los GET con el token; si MercadoLibre lo rechaza (401), lo renueva una vez y reintenta. */
     private final class Consulta {
 
         private final ClienteMercadoLibre cliente;
@@ -339,8 +299,6 @@ public class NMercado {
             }
         }
     }
-
-    // ------------------------------------------------------------------ armado y cruce con el stock
 
     private Resumen resumen(LocalDate fecha) throws Exception {
         List<Categoria> categorias = datos.categorias();
@@ -369,14 +327,8 @@ public class NMercado {
         return new Resumen(fecha, secciones);
     }
 
-    /**
-     * Cruce aproximado entre una búsqueda de MercadoLibre y la descripción de los productos:
-     * compara palabras (sin tildes, mayúsculas ni plurales) e ignora palabras genéricas.
-     * Coincide si aparece al menos el 60 % de las palabras importantes de la búsqueda.
-     */
     static final class Buscador {
 
-        /** Palabras que no distinguen un producto de otro (se comparan ya normalizadas). */
         private static final Set<String> GENERICAS = normalizar(
                 "de del la las el los y o a en con sin para por x un una al precio metro metros mayor kit "
                 + "electricidad electrico electrica electricos electricas material materiales original nuevo "
@@ -399,8 +351,6 @@ public class NMercado {
                 return List.of();
             }
             int necesarias = Math.max(1, (int) Math.ceil(buscadas.size() * 0.6));
-            // Si la búsqueda tiene medidas (2.5, 32, 125...), el producto tiene que tener alguna:
-            // un cable de 1.5 no es lo mismo que uno de 2.5
             Set<String> medidas = new HashSet<>();
             for (String b : buscadas) {
                 if (b.matches("[0-9.]+")) {
@@ -437,7 +387,6 @@ public class NMercado {
             return lista;
         }
 
-        /** Una palabra "importante" es una palabra real (no solo un número o una unidad). */
         private static boolean esImportante(String palabra) {
             return palabra.length() >= 4 && !palabra.matches("[0-9.]+");
         }
@@ -453,18 +402,16 @@ public class NMercado {
             }
             String t = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
                     .toLowerCase(Locale.ROOT)
-                    .replaceAll("(\\d),(\\d)", "$1.$2") // 2,5 -> 2.5
+                    .replaceAll("(\\d),(\\d)", "$1.$2")
                     .replaceAll("[^a-z0-9.]+", " ")
-                    .replaceAll("(\\d)([a-z])", "$1 $2") // 2.5mm -> 2.5 mm, 32a -> 32 a
+                    .replaceAll("(\\d)([a-z])", "$1 $2")
                     .replaceAll("([a-z])(\\d)", "$1 $2");
             for (String palabra : t.trim().split("\\s+")) {
                 String p = palabra.replaceAll("^\\.+|\\.+$", "");
                 if (p.length() < 2 && !p.matches("[0-9]")) {
-                    continue; // letras sueltas (la "a" de 32a, la "x" de 2x40)
+                    continue;
                 }
                 if (!p.matches(".*[0-9].*")) {
-                    // Singular y plural quedan en la misma raíz:
-                    // cable/cables -> cabl, interruptor/interruptores -> interruptor, termica/termicas -> termica
                     if (p.length() > 3 && p.endsWith("s")) {
                         p = p.substring(0, p.length() - 1);
                     }

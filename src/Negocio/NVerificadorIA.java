@@ -12,18 +12,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/**
- * Verifica que la respuesta de la IA esté "anclada" a los hallazgos (grounding):
- * <ul>
- *   <li>cada interpretación, alerta y recomendación cita hallazgos que existen;</li>
- *   <li>cada número que escribe la IA aparece en algún hallazgo (con tolerancia por redondeo).</li>
- * </ul>
- * Lo que no pasa la verificación se descarta. Así un modelo local chico no puede meter
- * en el informe un porcentaje inventado o una cuenta mal hecha.
- */
 public final class NVerificadorIA {
 
-    /** Números argentinos (1.234.567,89 · 12,5 · 0,012) o con punto decimal (12.5), con "mil"/"millones" opcional. */
     private static final Pattern NUMERO = Pattern.compile(
             "(?<![\\p{L}\\d])(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?)(\\s*(?:millones|millón|mil)\\b)?",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -37,10 +27,8 @@ public final class NVerificadorIA {
     private NVerificadorIA() {
     }
 
-    /** Resultado de la verificación: el análisis depurado y la lista de problemas encontrados. */
     public record Verificacion(AnalisisIA analisis, List<String> problemas) {}
 
-    /** Esquema JSON que se le exige al modelo (Ollama lo aplica con decodificación restringida). */
     public static Map<String, Object> esquema() {
         Map<String, Object> textoConFuentes = Map.of(
                 "type", "object",
@@ -67,10 +55,6 @@ public final class NVerificadorIA {
                 "required", List.of("resumen", "interpretacion", "recomendaciones", "alertas", "comentarioPronostico"));
     }
 
-    /**
-     * Lee y verifica la respuesta. Las partes inválidas se descartan; si el resumen o el
-     * comentario del pronóstico tienen números inventados, se reemplazan por los automáticos.
-     */
     public static Verificacion verificar(String respuesta, List<Hallazgo> hallazgos, AnalisisIA automatico) {
         List<String> problemas = new ArrayList<>();
         Map<?, ?> j;
@@ -152,7 +136,6 @@ public final class NVerificadorIA {
                 sinIds(comentario), problemas.isEmpty() ? "IA verificada" : "IA con correcciones"), problemas);
     }
 
-    /** Completa con el análisis automático lo que haya quedado vacío después de descartar. */
     public static AnalisisIA completar(AnalisisIA ia, AnalisisIA automatico) {
         if (ia == null) {
             return automatico;
@@ -160,15 +143,12 @@ public final class NVerificadorIA {
         List<String> interp = ia.interpretacion().size() >= 2 ? ia.interpretacion() : automatico.interpretacion();
         List<Recomendacion> recs = new ArrayList<>(
                 !ia.recomendaciones().isEmpty() ? ia.recomendaciones() : automatico.recomendaciones());
-        // Las recomendaciones automáticas de prioridad Alta (stock crítico, caídas significativas)
-        // se agregan si la IA no cubrió ese hallazgo: lo importante nunca se pierde.
         Set<String> citados = recs.stream().flatMap(r -> r.basadoEn().stream()).collect(Collectors.toSet());
         for (Recomendacion r : automatico.recomendaciones()) {
             if (r.prioridad().equals("Alta") && r.basadoEn().stream().noneMatch(citados::contains)) {
                 recs.add(r);
             }
         }
-        // Si la IA no dejó alertas válidas, se usan las automáticas (las de stock nunca se pierden)
         List<String> alertas = ia.alertas().isEmpty() ? automatico.alertas() : ia.alertas();
         return new AnalisisIA(ia.resumen(), interp, recs, alertas, ia.comentarioPronostico(), ia.fuente());
     }
@@ -199,7 +179,6 @@ public final class NVerificadorIA {
         return false;
     }
 
-    /** Números del texto que no coinciden con ningún número de los hallazgos. */
     static List<String> numerosNoVerificados(String texto, List<Double> permitidos) {
         List<String> malos = new ArrayList<>();
         Matcher m = NUMERO.matcher(sinIds(texto));
@@ -225,13 +204,11 @@ public final class NVerificadorIA {
         return nums;
     }
 
-    /** Enteros chicos ("3 meses", "2 productos") y años no se verifican. */
     private static boolean esTrivial(double v) {
         boolean entero = v == Math.rint(v);
         return entero && (v <= 12 || (v >= 2000 && v <= 2100));
     }
 
-    /** Tolerancia por redondeo: ±0,5 para valores chicos (porcentajes), ±3 % para montos. */
     private static boolean coincide(double v, List<Double> permitidos) {
         for (double p : permitidos) {
             double tolerancia = Math.abs(p) < 100 ? 0.5 : Math.abs(p) * 0.03;
@@ -244,11 +221,11 @@ public final class NVerificadorIA {
 
     static double valor(String numero, String multiplicador) {
         String n = numero;
-        if (n.matches("\\d{1,3}(\\.\\d{3})+(,\\d+)?")) {   // 1.234.567,89
+        if (n.matches("\\d{1,3}(\\.\\d{3})+(,\\d+)?")) {
             n = n.replace(".", "").replace(',', '.');
-        } else if (n.contains(",")) {                         // 12,5
+        } else if (n.contains(",")) {
             n = n.replace(',', '.');
-        }                                                     // 12.5 queda igual
+        }
         double v;
         try {
             v = Double.parseDouble(n);

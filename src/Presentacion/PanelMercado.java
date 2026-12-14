@@ -31,12 +31,6 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 
-/**
- * Pestaña "Mercado" de Informes: búsquedas en tendencia y más vendidos de MercadoLibre en
- * las categorías del rubro, cruzados con los productos del negocio y su stock.
- * El diseño está en PanelMercado.form (editable en el diseñador); las filas de las listas
- * se arman por código porque dependen de los datos.
- */
 public class PanelMercado extends javax.swing.JPanel {
 
     private static final Color NAVY = new Color(20, 52, 83);
@@ -46,24 +40,20 @@ public class PanelMercado extends javax.swing.JPanel {
     private static final Color NARANJA = new Color(190, 110, 20);
     private static final Color LINEA = new Color(230, 230, 230);
     private static final Color FONDO_SECCION = new Color(228, 242, 248);
-    /** Celeste más usado en AMPADMIN: acompaña al azul del encabezado. */
     private static final Color CELESTE = new Color(0, 102, 153);
     private static final String TODAS = "Todas las categorías";
-    /** Textos de la barra superior (fondo azul): blanco normal, ámbar claro para avisos. */
     private static final Color BLANCO = Color.WHITE;
     private static final Color AVISO_CLARO = new Color(255, 205, 120);
 
     private final Supplier<NMercado> negocio;
     private boolean ocupado;
     private Resumen resumen;
-    /** Mensaje para la lista cuando no hay datos que mostrar. */
     private String mensajeGeneral;
 
     public PanelMercado() {
         this(NMercado::new);
     }
 
-    /** Para pruebas: permite usar un NMercado con datos simulados. */
     PanelMercado(Supplier<NMercado> negocio) {
         this.negocio = negocio;
         initComponents();
@@ -75,9 +65,7 @@ public class PanelMercado extends javax.swing.JPanel {
         ajustarAlAncho(scrollMasVendidosMercado, panelListaMasVendidos);
         cbCategoriaMercado.addItem(TODAS);
         cbCategoriaMercado.addActionListener(e -> mostrarListas());
-        // Precarga: se consulta apenas se crea la pantalla (al abrir Informes), no al tocar la pestaña
         cargar(false);
-        // Si la pantalla queda abierta de un día para otro, al volver a mostrarla se actualiza sola
         addHierarchyListener(e -> {
             if (isShowing() && !ocupado && resumen != null && !resumen.vacio()
                     && !LocalDate.now().equals(resumen.fecha())) {
@@ -86,10 +74,6 @@ public class PanelMercado extends javax.swing.JPanel {
         });
     }
 
-    /**
-     * La lista ocupa exactamente el ancho visible (sin scroll horizontal): los textos largos
-     * se recortan con "..." y el botón Ver queda siempre a la vista.
-     */
     private static void ajustarAlAncho(javax.swing.JScrollPane scroll, JPanel lista) {
         JPanel envoltorio = new ListaAjustada();
         envoltorio.add(lista, BorderLayout.CENTER);
@@ -132,15 +116,9 @@ public class PanelMercado extends javax.swing.JPanel {
         }
     }
 
-    // ------------------------------------------------------------------ carga
-
     private record Carga(Resumen resumen, String aviso) {
     }
 
-    /**
-     * Consulta en segundo plano. Primero muestra lo último guardado (abre al instante) y después,
-     * si no es de hoy, trae la información del día. Si MercadoLibre no responde, queda lo guardado.
-     */
     private void cargar(boolean forzar) {
         if (ocupado) {
             return;
@@ -163,7 +141,6 @@ public class PanelMercado extends javax.swing.JPanel {
                 try {
                     return new Carga(n.actualizar(forzar), null);
                 } catch (NMercado.Aviso aviso) {
-                    // Sin conexión o sin acceso: se muestra lo último guardado
                     return new Carga(n.ultimoResumen(), aviso.getMessage());
                 }
             }
@@ -240,8 +217,6 @@ public class PanelMercado extends javax.swing.JPanel {
                 .max(String::compareTo).orElse(null);
     }
 
-    // ------------------------------------------------------------------ listas
-
     private void mostrarListas() {
         panelListaTendencias.removeAll();
         panelListaMasVendidos.removeAll();
@@ -310,7 +285,6 @@ public class PanelMercado extends javax.swing.JPanel {
         }
     }
 
-    /** Una fila: posición, texto principal (y precio), coincidencias con el stock y botón Ver. */
     private JPanel fila(int posicion, String principal, String precio, List<Coincidencia> coincidencias, String url) {
         JPanel fila = new JPanel(new BorderLayout(10, 0));
         fila.setBackground(Color.WHITE);
@@ -403,7 +377,6 @@ public class PanelMercado extends javax.swing.JPanel {
         lista.add(c);
     }
 
-    /** "cable unipolar 2.5" → "Cable unipolar 2.5" */
     static String capitalizar(String t) {
         if (t == null || t.isBlank()) {
             return t;
@@ -416,7 +389,6 @@ public class PanelMercado extends javax.swing.JPanel {
         return t == null ? "" : t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    /** Abre la dirección en el navegador; si no se puede, la muestra para copiarla. */
     private void abrir(String url) {
         try {
             if (java.awt.Desktop.isDesktopSupported()
@@ -425,7 +397,6 @@ public class PanelMercado extends javax.swing.JPanel {
                 return;
             }
         } catch (Exception ignorada) {
-            // se muestra la dirección
         }
         JTextField copiar = new JTextField(url);
         copiar.setEditable(false);
@@ -491,7 +462,6 @@ public class PanelMercado extends javax.swing.JPanel {
         cbCategoriaMercado.setPreferredSize(new java.awt.Dimension(230, 34));
         panelAccionesMercado.add(cbCategoriaMercado);
 
-
         panelBarraMercado.add(panelAccionesMercado, java.awt.BorderLayout.EAST);
 
         add(panelBarraMercado, java.awt.BorderLayout.NORTH);
@@ -530,7 +500,6 @@ public class PanelMercado extends javax.swing.JPanel {
 
         add(panelListasMercado, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
-
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JComboBox<String> cbCategoriaMercado;

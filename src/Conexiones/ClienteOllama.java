@@ -14,19 +14,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Cliente para Ollama (https://ollama.com): corre un modelo en la propia PC, gratis y sin
- * internet. Instalar Ollama y ejecutar una vez, por ejemplo: {@code ollama pull qwen3:8b}
- *
- * Configuración pensada para que un modelo chico no se equivoque:
- * <ul>
- *   <li>{@code format} = esquema JSON: Ollama restringe la generación para que la respuesta
- *       siempre tenga la estructura pedida (decodificación restringida).</li>
- *   <li>{@code temperature} baja: respuestas estables, sin "creatividad" con los números.</li>
- *   <li>{@code num_ctx} amplio: si el contexto es chico, Ollama corta el prompt sin avisar y
- *       el modelo no ve parte de los datos.</li>
- * </ul>
- */
 public class ClienteOllama implements ServicioIA {
 
     private final URI url;
@@ -41,10 +28,6 @@ public class ClienteOllama implements ServicioIA {
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
-    /**
-     * @param pensar para modelos con razonamiento (qwen3, etc.): false lo desactiva y responde más
-     *               rápido; null no envía el parámetro (para modelos que no lo soportan)
-     */
     ClienteOllama(URI urlBase, String modelo, double temperatura, int contexto, Boolean pensar, Duration timeout) {
         this.url = endpointLocal(urlBase);
         this.modelo = modelo;
@@ -89,7 +72,7 @@ public class ClienteOllama implements ServicioIA {
                 "temperature", temperatura,
                 "num_ctx", contexto,
                 "num_predict", 2500,
-                "seed", 42)); // misma entrada → misma respuesta, útil para probar
+                "seed", 42));
         cuerpo.put("messages", List.of(
                 Map.of("role", "system", "content", instrucciones),
                 Map.of("role", "user", "content", mensaje)));
