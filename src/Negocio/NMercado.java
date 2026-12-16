@@ -116,6 +116,8 @@ public class NMercado {
         return nickname == null ? "tu cuenta" : nickname;
     }
 
+    static final int MINUTOS_ENTRE_REINTENTOS = 10;
+
     static final String SIN_ACCESO = "La información de MercadoLibre todavía no está disponible: "
             + "falta habilitar el acceso (lo configura el administrador del sistema).";
 
@@ -165,9 +167,15 @@ public class NMercado {
     public Resumen actualizar(boolean forzar) throws Exception {
         LocalDate hoy = LocalDate.now();
         List<Categoria> categorias = datos.categorias();
-        if (!forzar && LocalDate.now().equals(datos.ultimaFecha())) {
-            Set<String> hechas = new HashSet<>();
-            datos.actualizaciones(hoy).forEach(a -> hechas.add(a.idCategoria()));
+        Set<String> hechas = new HashSet<>();
+        if (!forzar) {
+            LocalDateTime reintento = LocalDateTime.now().minusMinutes(MINUTOS_ENTRE_REINTENTOS);
+            for (Actualizacion a : datos.actualizaciones(hoy)) {
+                boolean completa = a.tendenciasOk() && a.masVendidosOk();
+                if (completa || (a.cuando() != null && a.cuando().isAfter(reintento))) {
+                    hechas.add(a.idCategoria());
+                }
+            }
             if (categorias.stream().allMatch(c -> hechas.contains(c.id()))) {
                 return resumen(hoy);
             }
@@ -176,6 +184,9 @@ public class NMercado {
         Consulta consulta = new Consulta(cliente, tokenValido(cliente, false));
         String sitio = cliente.config().sitio();
         for (Categoria cat : categorias) {
+            if (hechas.contains(cat.id())) {
+                continue;
+            }
             List<Tendencia> tendencias = new ArrayList<>();
             List<MasVendido> masVendidos = new ArrayList<>();
             List<String> detalle = new ArrayList<>();
@@ -290,7 +301,7 @@ public class NMercado {
             try {
                 return cliente.get(ruta, token);
             } catch (Fallo f) {
-                if (f.problema() != Problema.TOKEN_INVALIDO || renovado) {
+                if ((f.problema() != Problema.TOKEN_INVALIDO && f.problema() != Problema.SIN_PERMISO) || renovado) {
                     throw f;
                 }
                 renovado = true;
