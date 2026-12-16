@@ -16,34 +16,46 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/** Reglas de negocio de los permisos guardados como String separado por comas. */
+/**
+ * Reglas de negocio de los permisos guardados como String separado por comas.
+ */
 public class NAccesosRol {
-    
-    /** Tamaño de AccesosRol.descripcion (varchar(100)). */
+
+    /**
+     * Tamaño de AccesosRol.descripcion (varchar(100)).
+     */
     public static final int MAX_LONGITUD = 100;
 
-    public static final String MSG_SIN_PERMISOS =
-            "Su usuario no tiene un rol o permisos asignados. Contacte al Gerente.";
+    public static final String MSG_SIN_PERMISOS
+            = "Su usuario no tiene un rol o permisos asignados. Contacte al Gerente.";
 
     private final DAccesosRol dAccesos = new DAccesosRol();
+    private final Datos.DAccesosUsuario dAccesosUsuario = new Datos.DAccesosUsuario();
 
     // ------------------------------------------------------------------ lectura
-
     public Set<String> obtenerPorRol(int idRol) throws SQLException {
         return normalizar(parsear(dAccesos.obtenerPorRol(idRol)));
     }
 
-    /** String crudo de accesos del usuario (vía su rol). */
+    /**
+     * String crudo de accesos del usuario (vía su rol).
+     */
     public String obtenerPorUsuario(int idUsuario) throws SQLException {
+        String propios = dAccesosUsuario.obtenerPorUsuario(idUsuario);
+        if (propios != null) {
+            return propios;
+        }
         return dAccesos.obtenerPorUsuario(idUsuario);
     }
 
     /**
-     * Validación de ingreso (Login): el usuario debe tener rol y al menos un permiso válido.
-     * Acepta int o Integer en 'idRol' (autoboxing), así que sirve con cualquier Usuario.getIdRol().
+     * Validación de ingreso (Login): el usuario debe tener rol y al menos un
+     * permiso válido. Acepta int o Integer en 'idRol' (autoboxing), así que
+     * sirve con cualquier Usuario.getIdRol().
      *
      * @return el String de accesos del usuario
-     * @throws IllegalStateException con el mensaje listo para mostrar si no puede ingresar
+     * @throws IllegalStateException con el mensaje listo para mostrar si no
+     * puede ingresar
      */
     public String accesosParaIngreso(Integer idRol, int idUsuario) throws SQLException {
         if (idRol == null || idRol <= 0) {
@@ -56,12 +68,43 @@ public class NAccesosRol {
         return accesos;
     }
 
-    // ---------------------------------------------------------------- escritura
+    public boolean tienePermisosPersonalizados(int idUsuario) throws SQLException {
+        return dAccesosUsuario.tienePersonalizados(idUsuario);
+    }
 
+    public int contarUsuariosPersonalizadosEnRol(int idRol) throws SQLException {
+        return dAccesosUsuario.contarPersonalizadosPorRol(idRol);
+    }
+
+    public void guardarParaUsuario(int idUsuario, int idRolUsuario, Collection<String> codigosTildados) throws SQLException {
+        Set<String> codigos = normalizar(codigosTildados);
+        if (codigos.isEmpty()) {
+            throw new IllegalArgumentException("El usuario debe tener al menos un permiso seleccionado.");
+        }
+        String accesos = armar(codigos);
+        if (accesos.length() > MAX_LONGITUD) {
+            throw new IllegalArgumentException("Los permisos superan el máximo de " + MAX_LONGITUD
+                    + " caracteres de la base de datos (" + accesos.length() + ").");
+        }
+
+        Set<String> delRol = obtenerPorRol(idRolUsuario);
+        if (codigos.equals(delRol)) {
+            dAccesosUsuario.eliminarPorUsuario(idUsuario);
+        } else {
+            dAccesosUsuario.guardar(idUsuario, accesos);
+        }
+    }
+
+    public void restablecerPermisosUsuario(int idUsuario) throws SQLException {
+        dAccesosUsuario.eliminarPorUsuario(idUsuario);
+    }
+
+    // ---------------------------------------------------------------- escritura
     /**
      * Valida y guarda los permisos de un rol.
      *
-     * @throws IllegalArgumentException si se rompe una regla (mensaje listo para mostrar)
+     * @throws IllegalArgumentException si se rompe una regla (mensaje listo
+     * para mostrar)
      */
     public void guardar(int idRol, Collection<String> codigosTildados, int idRolLogueado) throws SQLException {
         Set<String> codigos = normalizar(codigosTildados);
@@ -82,8 +125,10 @@ public class NAccesosRol {
     }
 
     // ----------------------------------------------------------------- utilidades
-
-    /** Deja solo códigos válidos, agrega el padre de cada hijo y ordena como Modulos.TODOS. */
+    /**
+     * Deja solo códigos válidos, agrega el padre de cada hijo y ordena como
+     * Modulos.TODOS.
+     */
     public static Set<String> normalizar(Collection<String> codigos) {
         Set<String> ordenado = new LinkedHashSet<>();
         if (codigos == null) {
@@ -107,12 +152,16 @@ public class NAccesosRol {
         return ordenado;
     }
 
-    /** ["INF","VEN"] -> "INF,VEN" */
+    /**
+     * ["INF","VEN"] -> "INF,VEN"
+     */
     public static String armar(Collection<String> codigos) {
         return String.join(",", codigos);
     }
 
-    /** "INF, VEN" -> {"INF","VEN"} (tolera espacios, vacíos y null). */
+    /**
+     * "INF, VEN" -> {"INF","VEN"} (tolera espacios, vacíos y null).
+     */
     public static Set<String> parsear(String accesos) {
         Set<String> set = new LinkedHashSet<>();
         if (accesos != null) {
@@ -134,7 +183,10 @@ public class NAccesosRol {
         return parsear(accesos).contains(codigo);
     }
 
-    /** Verdadero si tiene AL MENOS UNO de los códigos (para botones que agrupan módulos). */
+    /**
+     * Verdadero si tiene AL MENOS UNO de los códigos (para botones que agrupan
+     * módulos).
+     */
     public static boolean tienePermisoAlguno(String accesos, String... codigos) {
         Set<String> permisos = parsear(accesos);
         for (String codigo : codigos) {
