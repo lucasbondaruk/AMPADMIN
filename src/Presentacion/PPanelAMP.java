@@ -293,10 +293,8 @@ public class PPanelAMP extends javax.swing.JFrame {
         InicioPanel = new javax.swing.JPanel();
         barritaEncabezado = new javax.swing.JPanel();
         PanelInicioPresentacion = new javax.swing.JPanel();
-        imgAmp1 = new javax.swing.JLabel();
-        LeyendaAMPinicio = new javax.swing.JLabel();
-        AmpLogo2 = new javax.swing.JLabel();
         btnConfiguracion = new javax.swing.JButton();
+        imgAmp1 = new javax.swing.JLabel();
         PanelConfiguracion = new javax.swing.JPanel();
         PanelConfigSeleccion = new javax.swing.JPanel();
         btnAccesos = new javax.swing.JButton();
@@ -1185,30 +1183,20 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelInicioPresentacion.setPreferredSize(new java.awt.Dimension(980, 680));
         PanelInicioPresentacion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        imgAmp1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/inicio-img.jpg"))); // NOI18N
-        PanelInicioPresentacion.add(imgAmp1, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 120, 540, 380));
-
-        LeyendaAMPinicio.setFont(new java.awt.Font("Georgia", 0, 24)); // NOI18N
-        LeyendaAMPinicio.setForeground(new java.awt.Color(1, 31, 51));
-        LeyendaAMPinicio.setText("Tu software de gestión comercial");
-        PanelInicioPresentacion.add(LeyendaAMPinicio, new org.netbeans.lib.awtextra.AbsoluteConstraints(570, 350, -1, -1));
-
-        AmpLogo2.setBackground(new java.awt.Color(255, 255, 255));
-        AmpLogo2.setFont(new java.awt.Font("Georgia", 0, 70)); // NOI18N
-        AmpLogo2.setText("AMPADMIN");
-        PanelInicioPresentacion.add(AmpLogo2, new org.netbeans.lib.awtextra.AbsoluteConstraints(540, 270, -1, -1));
-
         btnConfiguracion.setBackground(new java.awt.Color(204, 204, 204));
         btnConfiguracion.setFont(new java.awt.Font("Segoe UI", 0, 20)); // NOI18N
-        btnConfiguracion.setForeground(new java.awt.Color(0, 0, 76));
+        btnConfiguracion.setForeground(new java.awt.Color(51, 51, 51));
         btnConfiguracion.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/modificar.png"))); // NOI18N
         btnConfiguracion.setText("Configuración");
         btnConfiguracion.setBorder(null);
         btnConfiguracion.setBorderPainted(false);
         btnConfiguracion.setContentAreaFilled(false);
-        btnConfiguracion.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnConfiguracion.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnConfiguracion.addActionListener(this::btnConfiguracionActionPerformed);
-        PanelInicioPresentacion.add(btnConfiguracion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 640, -1, -1));
+        PanelInicioPresentacion.add(btnConfiguracion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 640, -1, 40));
+
+        imgAmp1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/imgPanelInicio.jpeg"))); // NOI18N
+        PanelInicioPresentacion.add(imgAmp1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 680));
 
         InicioPanel.add(PanelInicioPresentacion, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 60, 980, 680));
 
@@ -1332,22 +1320,24 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnGuardarEmpresa.setBackground(new java.awt.Color(32, 143, 61));
         btnGuardarEmpresa.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         btnGuardarEmpresa.setForeground(new java.awt.Color(255, 255, 255));
+        btnGuardarEmpresa.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/tick.png"))); // NOI18N
         btnGuardarEmpresa.setText("Guardar");
         btnGuardarEmpresa.setBorderPainted(false);
-        btnGuardarEmpresa.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnGuardarEmpresa.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnGuardarEmpresa.setFocusPainted(false);
         btnGuardarEmpresa.addActionListener(this::btnGuardarEmpresaActionPerformed);
-        PanelConfigMiNegocio.add(btnGuardarEmpresa, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 600, 120, 40));
+        PanelConfigMiNegocio.add(btnGuardarEmpresa, new org.netbeans.lib.awtextra.AbsoluteConstraints(790, 590, 130, 50));
 
         btnVolverASeleccionC.setBackground(new java.awt.Color(117, 41, 27));
         btnVolverASeleccionC.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         btnVolverASeleccionC.setForeground(new java.awt.Color(255, 255, 255));
+        btnVolverASeleccionC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
         btnVolverASeleccionC.setText("Volver");
         btnVolverASeleccionC.setBorderPainted(false);
-        btnVolverASeleccionC.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnVolverASeleccionC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnVolverASeleccionC.setFocusPainted(false);
         btnVolverASeleccionC.addActionListener(this::btnVolverASeleccionCActionPerformed);
-        PanelConfigMiNegocio.add(btnVolverASeleccionC, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 613, 120, 40));
+        PanelConfigMiNegocio.add(btnVolverASeleccionC, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 590, 130, 50));
 
         PanelConfiguracion.add(PanelConfigMiNegocio, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 690));
 
@@ -1369,12 +1359,13 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnVolverASeleccionC1.setBackground(new java.awt.Color(117, 41, 27));
         btnVolverASeleccionC1.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         btnVolverASeleccionC1.setForeground(new java.awt.Color(255, 255, 255));
+        btnVolverASeleccionC1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
         btnVolverASeleccionC1.setText("Volver");
         btnVolverASeleccionC1.setBorderPainted(false);
-        btnVolverASeleccionC1.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnVolverASeleccionC1.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnVolverASeleccionC1.setFocusPainted(false);
         btnVolverASeleccionC1.addActionListener(this::btnVolverASeleccionC1ActionPerformed);
-        PanelConfigPersonal.add(btnVolverASeleccionC1, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 613, 120, 40));
+        PanelConfigPersonal.add(btnVolverASeleccionC1, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 613, 130, 50));
 
         DatosEmpleado.setBackground(new java.awt.Color(255, 255, 255));
         DatosEmpleado.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.darkGray, java.awt.Color.darkGray), "DATOS DE LA PERSONA", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.TOP, new java.awt.Font("Segoe UI", 1, 14))); // NOI18N
@@ -1415,7 +1406,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnGuardarUsuario.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
         btnGuardarUsuario.setText("Agregar");
         btnGuardarUsuario.setBorderPainted(false);
-        btnGuardarUsuario.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnGuardarUsuario.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnGuardarUsuario.setFocusPainted(false);
         btnGuardarUsuario.addActionListener(this::btnGuardarUsuarioActionPerformed);
         DatosEmpleado.add(btnGuardarUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 465, 130, 40));
@@ -1426,7 +1417,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnModificarUsuario.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-modificar.png"))); // NOI18N
         btnModificarUsuario.setText("Modificar");
         btnModificarUsuario.setBorderPainted(false);
-        btnModificarUsuario.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnModificarUsuario.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnModificarUsuario.setFocusPainted(false);
         btnModificarUsuario.addActionListener(this::btnModificarUsuarioActionPerformed);
         DatosEmpleado.add(btnModificarUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 465, 130, 40));
@@ -1442,7 +1433,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnLimpiarCamposP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/rehacer_1.png"))); // NOI18N
         btnLimpiarCamposP.setText("Limpiar");
         btnLimpiarCamposP.setBorderPainted(false);
-        btnLimpiarCamposP.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnLimpiarCamposP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnLimpiarCamposP.setFocusPainted(false);
         btnLimpiarCamposP.addActionListener(this::btnLimpiarCamposPActionPerformed);
         DatosEmpleado.add(btnLimpiarCamposP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 465, 130, 40));
@@ -1464,6 +1455,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 "Nombre", "Rol"
             }
         ));
+        tablaMiPersonal.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         tablaMiPersonal.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 tablaMiPersonalMouseClicked(evt);
@@ -1476,10 +1468,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnEliminarPersonal.setBackground(new java.awt.Color(255, 102, 102));
         btnEliminarPersonal.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         btnEliminarPersonal.setForeground(new java.awt.Color(255, 255, 255));
-        btnEliminarPersonal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
+        btnEliminarPersonal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/basura.png"))); // NOI18N
         btnEliminarPersonal.setText("Borrar");
         btnEliminarPersonal.setBorderPainted(false);
-        btnEliminarPersonal.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnEliminarPersonal.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnEliminarPersonal.setFocusPainted(false);
         btnEliminarPersonal.addActionListener(this::btnEliminarPersonalActionPerformed);
         HistorialEmpleados.add(btnEliminarPersonal, new org.netbeans.lib.awtextra.AbsoluteConstraints(166, 465, 130, 40));
@@ -10868,25 +10860,23 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private void configurarInicioResponsive() {
-        if (imgAmp1.getIcon() instanceof ImageIcon original) {
-            imgAmp1.setIcon(new ImagenBienvenidaCaja(imgAmp1, original, anchoEnDiseno(imgAmp1)));
+        btnConfiguracion.setOpaque(false);
+        btnConfiguracion.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 14));
+        btnConfiguracion.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        if (!(imgAmp1.getIcon() instanceof ImageIcon original)) {
+            return;
         }
-        final java.awt.Font fuenteLogo = AmpLogo2.getFont();
-        final java.awt.Font fuenteLeyenda = LeyendaAMPinicio.getFont();
-        final Dimension diseno = PanelInicioPresentacion.getPreferredSize();
+        ImagenFondo fondo = new ImagenFondo(imgAmp1, original);
+        imgAmp1.setIcon(fondo);
+        Runnable colorBoton = () -> btnConfiguracion.setForeground(
+                fondo.esOscuro(btnConfiguracion.getBounds()) ? Color.WHITE : new Color(20, 52, 83));
         PanelInicioPresentacion.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
-                if (PanelInicioPresentacion.getWidth() <= 0 || PanelInicioPresentacion.getHeight() <= 0) {
-                    return;
-                }
-                double escala = Math.max(1.0, Math.min(PanelInicioPresentacion.getWidth() / (double) diseno.width,
-                        PanelInicioPresentacion.getHeight() / (double) diseno.height));
-                cambiarTamanoFuente(AmpLogo2, fuenteLogo, escala);
-                cambiarTamanoFuente(LeyendaAMPinicio, fuenteLeyenda, escala);
-                PanelInicioPresentacion.revalidate();
+                javax.swing.SwingUtilities.invokeLater(colorBoton);
             }
         });
+        colorBoton.run();
     }
 
     private static int anchoEnDiseno(Component control) {
@@ -11001,6 +10991,116 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         @Override
         public void removeLayoutComponent(Component componente) {
+        }
+    }
+
+    static final class ImagenFondo implements javax.swing.Icon {
+
+        private static final int DIFUMINADO = 60;
+        private final JLabel etiqueta;
+        private final java.awt.image.BufferedImage imagen;
+        private final Color fondo;
+
+        ImagenFondo(JLabel etiqueta, ImageIcon original) {
+            this.etiqueta = etiqueta;
+            int ancho = Math.max(1, original.getIconWidth());
+            int alto = Math.max(1, original.getIconHeight());
+            imagen = new java.awt.image.BufferedImage(ancho, alto, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D g = imagen.createGraphics();
+            g.drawImage(original.getImage(), 0, 0, null);
+            g.dispose();
+            fondo = new Color(imagen.getRGB(ancho / 2, 2));
+        }
+
+        @Override
+        public int getIconWidth() {
+            return Math.max(0, etiqueta.getWidth());
+        }
+
+        @Override
+        public int getIconHeight() {
+            return Math.max(0, etiqueta.getHeight());
+        }
+
+        private java.awt.Rectangle area() {
+            int ancho = etiqueta.getWidth();
+            int alto = etiqueta.getHeight();
+            double escala = Math.min(ancho / (double) imagen.getWidth(), alto / (double) imagen.getHeight());
+            int anchoFinal = (int) Math.round(imagen.getWidth() * escala);
+            int altoFinal = (int) Math.round(imagen.getHeight() * escala);
+            return new java.awt.Rectangle((ancho - anchoFinal) / 2, (alto - altoFinal) / 2, anchoFinal, altoFinal);
+        }
+
+        private int difuminado(java.awt.Rectangle r) {
+            return (int) Math.round(DIFUMINADO * r.getWidth() / imagen.getWidth());
+        }
+
+        @Override
+        public void paintIcon(Component componente, java.awt.Graphics grafico, int x, int y) {
+            int ancho = etiqueta.getWidth();
+            int alto = etiqueta.getHeight();
+            if (ancho <= 0 || alto <= 0) {
+                return;
+            }
+            java.awt.Rectangle r = area();
+            int d = difuminado(r);
+            java.awt.Graphics2D dibujo = (java.awt.Graphics2D) grafico.create();
+            try {
+                dibujo.setColor(fondo);
+                dibujo.fillRect(0, 0, ancho, alto);
+                dibujo.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                        java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                dibujo.drawImage(imagen, r.x, r.y, r.width, r.height, componente);
+                Color transparente = new Color(fondo.getRed(), fondo.getGreen(), fondo.getBlue(), 0);
+                if (r.x > 0) {
+                    dibujo.setPaint(new java.awt.GradientPaint(r.x, 0, fondo, r.x + d, 0, transparente));
+                    dibujo.fillRect(r.x, r.y, d, r.height);
+                    dibujo.setPaint(new java.awt.GradientPaint(r.x + r.width - d, 0, transparente, r.x + r.width, 0, fondo));
+                    dibujo.fillRect(r.x + r.width - d, r.y, d, r.height);
+                }
+                if (r.y > 0) {
+                    dibujo.setPaint(new java.awt.GradientPaint(0, r.y, fondo, 0, r.y + d, transparente));
+                    dibujo.fillRect(r.x, r.y, r.width, d);
+                    dibujo.setPaint(new java.awt.GradientPaint(0, r.y + r.height - d, transparente, 0, r.y + r.height, fondo));
+                    dibujo.fillRect(r.x, r.y + r.height - d, r.width, d);
+                }
+            } finally {
+                dibujo.dispose();
+            }
+        }
+
+        boolean esOscuro(java.awt.Rectangle zona) {
+            if (etiqueta.getWidth() <= 0 || etiqueta.getHeight() <= 0 || zona.width <= 0 || zona.height <= 0) {
+                return false;
+            }
+            java.awt.Rectangle r = area();
+            int d = Math.max(1, difuminado(r));
+            double suma = 0;
+            int puntos = 0;
+            for (int py = zona.y; py < zona.y + zona.height; py += 3) {
+                for (int px = zona.x; px < zona.x + zona.width; px += 3) {
+                    Color c = fondo;
+                    if (r.contains(px, py)) {
+                        int sx = Math.min(imagen.getWidth() - 1, (int) ((px - r.x) * imagen.getWidth() / (double) r.width));
+                        int sy = Math.min(imagen.getHeight() - 1, (int) ((py - r.y) * imagen.getHeight() / (double) r.height));
+                        Color img = new Color(imagen.getRGB(sx, sy));
+                        double opaco = 1;
+                        if (r.x > 0) {
+                            opaco = Math.min(opaco, Math.min(px - r.x, r.x + r.width - px) / (double) d);
+                        }
+                        if (r.y > 0) {
+                            opaco = Math.min(opaco, Math.min(py - r.y, r.y + r.height - py) / (double) d);
+                        }
+                        opaco = Math.max(0, Math.min(1, opaco));
+                        c = new Color((int) (img.getRed() * opaco + fondo.getRed() * (1 - opaco)),
+                                (int) (img.getGreen() * opaco + fondo.getGreen() * (1 - opaco)),
+                                (int) (img.getBlue() * opaco + fondo.getBlue() * (1 - opaco)));
+                    }
+                    suma += 0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue();
+                    puntos++;
+                }
+            }
+            return puntos > 0 && suma / puntos < 150;
         }
     }
 
@@ -11671,7 +11771,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton AgregarCliMP;
     private javax.swing.JButton AgregarProdBP;
     private javax.swing.JButton AgregarV;
-    private javax.swing.JLabel AmpLogo2;
     private javax.swing.JButton BuscarCliMP;
     private javax.swing.JButton BuscarDescV;
     private javax.swing.JButton BuscarProdBP;
@@ -11698,7 +11797,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel InicioPanel;
     private javax.swing.JPanel InicioProdPanel;
     private javax.swing.JLabel IvaV;
-    private javax.swing.JLabel LeyendaAMPinicio;
     private javax.swing.JButton LimpiarFiltroBP;
     private javax.swing.JButton LimpiarMp;
     private javax.swing.JPanel ListaPanel;
