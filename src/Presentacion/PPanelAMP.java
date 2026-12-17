@@ -11755,41 +11755,41 @@ public class PPanelAMP extends javax.swing.JFrame {
             NAccesosRol nAcc = new NAccesosRol();
             Rol rolActual = u.getIdRol();
             boolean cambioDeRol = (rolActual == null || rolActual.getIdRol() != nuevo.getIdRol());
+            boolean reemplazoConfirmado = false;
 
-            if (cambioDeRol) {
-                if (nAcc.tienePermisosPersonalizados(u.getId())) {
-                    int resp = JOptionPane.showConfirmDialog(this,
-                            "El usuario tiene permisos personalizados. Al cambiar de rol se aplicarán los permisos seleccionados para el nuevo rol. ¿Continuar?",
-                            "Confirmar cambio de rol",
-                            JOptionPane.YES_NO_OPTION,
-                            JOptionPane.WARNING_MESSAGE);
-                    if (resp != JOptionPane.YES_OPTION) {
-                        return;
-                    }
-                    nAcc.restablecerPermisosUsuario(u.getId());
+            if (cambioDeRol && nAcc.tienePermisosPersonalizados(u.getId())) {
+                int resp = JOptionPane.showConfirmDialog(this,
+                        "El usuario tiene permisos personalizados. Al cambiar de rol se aplicarán los permisos seleccionados para el nuevo rol. ¿Continuar?",
+                        "Confirmar cambio de rol",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
+                if (resp != JOptionPane.YES_OPTION) {
+                    return;
                 }
-                nUsuarioAccesos.cambiarRol(u.getId(), nuevo.getIdRol(), usuarioLogueado);
+                reemplazoConfirmado = true;
             }
 
-            if (!nRol.esGerente(nuevo.getIdRol())) {
-                nAcc.guardarParaUsuario(u.getId(), nuevo.getIdRol(), tildados);
-            }
-
+            nUsuarioAccesos.guardarRolYAccesos(u.getId(), nuevo.getIdRol(), tildados,
+                    reemplazoConfirmado, usuarioLogueado);
             JOptionPane.showMessageDialog(this,
                     "Los accesos de \"" + u.getUsuario() + "\" fueron guardados correctamente.\n"
                     + "Los cambios se aplicarán en su próximo inicio de sesión.",
                     "Listo", JOptionPane.INFORMATION_MESSAGE);
 
-            cargarUsuariosAcc(txtAccBuscar.getText());
         } catch (NUsuario.OperacionCriticaException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Operación crítica no permitida", JOptionPane.WARNING_MESSAGE);
-            mostrarUsuarioSeleccionadoAcc();
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Validación", JOptionPane.WARNING_MESSAGE);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "No se pudo guardar: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
+        try {
+            cargarUsuariosAcc(txtAccBuscar.getText());
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "No se pudieron actualizar los accesos en pantalla: " + ex.getMessage(),
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
     }

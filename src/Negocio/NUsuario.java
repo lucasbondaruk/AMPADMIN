@@ -1,10 +1,16 @@
 package Negocio;
 
+import Conexiones.SqlConection;
+import Datos.DRol;
 import Datos.DUsuario;
 import Modelos.Usuario;
 import java.util.List;
 import Modelos.Rol;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Set;
+import java.sql.Connection;
+import java.sql.SQLException;
 
 public class NUsuario {
 
@@ -165,12 +171,78 @@ public class NUsuario {
         }
     }
 
+    public void guardarRolYAccesos(int idUsuario, int idNuevoRol, Collection<String> permisos,
+            boolean reemplazoConfirmado, Usuario actor) throws Exception {
+        try (Connection con = new SqlConection().getConexion()) {
+            guardarRolYAccesos(con, idUsuario, idNuevoRol, permisos, reemplazoConfirmado, actor);
+        }
+    }
+
+    void guardarRolYAccesos(Connection con, int idUsuario, int idNuevoRol, Collection<String> permisos,
+            boolean reemplazoConfirmado, Usuario actor) throws Exception {
+        if (idUsuario <= 0) {
+            throw new IllegalArgumentException("Seleccioná un usuario.");
+        }
+        if (idNuevoRol <= 0) {
+            throw new IllegalArgumentException("Seleccioná un rol.");
+        }
+        exigirActorGerente(actor);
+        // Conserva las lecturas de autorización, rol, plantilla y personalización hasta el commit.
+        con.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
+        con.setAutoCommit(false);
+        try {
+            exigirGerenciaVigente(actor, datos.buscarParaAccesos(con, actor.getId()));
+            Usuario actual = datos.buscarParaAccesos(con, idUsuario);
+            if (actual == null || !"Activo".equalsIgnoreCase(actual.getEstado())) {
+                throw new IllegalArgumentException("Seleccioná un usuario activo.");
+            }
+            if (esGerente(actual)) {
+                throw new OperacionCriticaException(MSG_GERENTE_PROTEGIDO);
+            }
+            Rol destino = new DRol().buscarPorId(con, idNuevoRol);
+            if (destino == null) {
+                throw new IllegalArgumentException("El rol seleccionado ya no existe.");
+            }
+            boolean cambiaRol = actual.getIdRol() == null || actual.getIdRol().getIdRol() != idNuevoRol;
+            boolean destinoGerente = NRol.NOMBRE_GERENTE.equalsIgnoreCase(destino.getNomRol().trim());
+            Set<String> seleccion = destinoGerente ? Set.of() : nAccesos.validarPermisosUsuario(permisos);
+            Set<String> plantilla = nAccesos.obtenerPorRol(con, idNuevoRol);
+            if (cambiaRol) {
+                validarCambioRol(actual, actor, plantilla);
+                if (!reemplazoConfirmado && nAccesos.tienePermisosPersonalizados(con, idUsuario)) {
+                    throw new IllegalArgumentException("Los permisos personalizados requieren confirmación para cambiar de rol.");
+                }
+            }
+
+            if (cambiaRol && !datos.actualizarRol(con, idUsuario, idNuevoRol)) {
+                throw new SQLException("No se pudo actualizar el rol del usuario.");
+            }
+            if (destinoGerente) {
+                nAccesos.restablecerPermisosUsuario(con, idUsuario);
+            } else {
+                nAccesos.guardarParaUsuario(con, idUsuario, seleccion, plantilla);
+            }
+            con.commit();
+        } catch (Exception ex) {
+            try {
+                con.rollback();
+            } catch (SQLException exRollback) {
+                ex.addSuppressed(exRollback);
+            }
+            throw ex;
+        }
+    }
+
     private void validarCambioRol(Usuario actual, int idNuevoRol, Usuario actor) throws Exception {
+        validarCambioRol(actual, actor, nAccesos.obtenerPorRol(idNuevoRol));
+    }
+
+    private void validarCambioRol(Usuario actual, Usuario actor, Set<String> plantilla) {
         if (actual.getId() == actor.getId()) {
             throw new IllegalArgumentException("No podés cambiar tu propio rol.");
         }
         // Regla 3: no asignar un rol sin permisos cargados (el usuario quedaría bloqueado en el login).
-        if (nAccesos.obtenerPorRol(idNuevoRol).isEmpty()) {
+        if (plantilla.isEmpty()) {
             throw new IllegalArgumentException("El rol seleccionado no tiene permisos cargados. "
                     + "Cargalos primero en la sección Roles.");
         }
@@ -181,10 +253,17 @@ public class NUsuario {
     }
 
     public void exigirGerencia(Usuario actor) throws Exception {
+        exigirActorGerente(actor);
+        exigirGerenciaVigente(actor, datos.buscarPorId(actor.getId()));
+    }
+
+    private void exigirActorGerente(Usuario actor) {
         if (actor == null || actor.getId() <= 0 || !esGerente(actor)) {
             throw new SecurityException("Esta operación es exclusiva de Gerencia.");
         }
-        Usuario vigente = datos.buscarPorId(actor.getId());
+    }
+
+    private void exigirGerenciaVigente(Usuario actor, Usuario vigente) {
         if (!esGerente(vigente) || !"Activo".equalsIgnoreCase(vigente.getEstado())
                 || vigente.getIdRol().getIdRol() != actor.getIdRol().getIdRol()) {
             throw new SecurityException("Esta operación es exclusiva de Gerencia.");

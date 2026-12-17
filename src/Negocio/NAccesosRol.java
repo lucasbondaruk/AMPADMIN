@@ -10,6 +10,7 @@ package Negocio;
  */
 import Datos.DAccesosRol;
 import Modelos.Modulos;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.HashSet;
@@ -35,6 +36,10 @@ public class NAccesosRol {
     // ------------------------------------------------------------------ lectura
     public Set<String> obtenerPorRol(int idRol) throws SQLException {
         return normalizar(parsear(dAccesos.obtenerPorRol(idRol)));
+    }
+
+    Set<String> obtenerPorRol(Connection con, int idRol) throws SQLException {
+        return normalizar(parsear(dAccesos.obtenerPorRol(con, idRol)));
     }
 
     /**
@@ -77,6 +82,15 @@ public class NAccesosRol {
     }
 
     public void guardarParaUsuario(int idUsuario, int idRolUsuario, Collection<String> codigosTildados) throws SQLException {
+        Set<String> codigos = validarPermisosUsuario(codigosTildados);
+        if (codigos.equals(obtenerPorRol(idRolUsuario))) {
+            dAccesosUsuario.eliminarPorUsuario(idUsuario);
+        } else {
+            dAccesosUsuario.guardar(idUsuario, armar(codigos));
+        }
+    }
+
+    Set<String> validarPermisosUsuario(Collection<String> codigosTildados) {
         Set<String> codigos = normalizar(codigosTildados);
         if (codigos.isEmpty()) {
             throw new IllegalArgumentException("El usuario debe tener al menos un permiso seleccionado.");
@@ -87,12 +101,24 @@ public class NAccesosRol {
                     + " caracteres de la base de datos (" + accesos.length() + ").");
         }
 
-        Set<String> delRol = obtenerPorRol(idRolUsuario);
-        if (codigos.equals(delRol)) {
-            dAccesosUsuario.eliminarPorUsuario(idUsuario);
+        return codigos;
+    }
+
+    void guardarParaUsuario(Connection con, int idUsuario, Set<String> codigos, Set<String> plantilla)
+            throws SQLException {
+        if (codigos.equals(plantilla)) {
+            dAccesosUsuario.eliminarPorUsuario(con, idUsuario);
         } else {
-            dAccesosUsuario.guardar(idUsuario, accesos);
+            dAccesosUsuario.guardar(con, idUsuario, armar(codigos));
         }
+    }
+
+    boolean tienePermisosPersonalizados(Connection con, int idUsuario) throws SQLException {
+        return dAccesosUsuario.tienePersonalizados(con, idUsuario);
+    }
+
+    void restablecerPermisosUsuario(Connection con, int idUsuario) throws SQLException {
+        dAccesosUsuario.eliminarPorUsuario(con, idUsuario);
     }
 
     public void restablecerPermisosUsuario(int idUsuario) throws SQLException {
