@@ -12,6 +12,7 @@ public class Producto {
     private StockProducto idStockProducto;
     private TipoProducto idTipoProducto;
     private Proveedor idProveedor;
+    private boolean activo = true;
 
     public Producto() {
     }
@@ -102,5 +103,13 @@ public class Producto {
 
     public void setIdProveedor(Proveedor idProveedor) {
         this.idProveedor = idProveedor;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) {
+        this.activo = activo;
     }
 }

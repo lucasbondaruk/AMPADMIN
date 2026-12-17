@@ -4,6 +4,9 @@ public class PInformeIADiseno extends javax.swing.JFrame {
 
     public PInformeIADiseno(java.awt.Frame parent, boolean modal) {
         initComponents();
+        repartir(panelRubrosPagosDias, true, panelDias, 0.62, panelTortas, 0.38);
+        repartir(panelGraficosVendedor, false, panelVendedorBarras, 0.68, panelVendedorTorta, 0.32);
+        jTabbedPane1.setTitleAt(jTabbedPane1.indexOfComponent(panelPronostico), "Ingresos y Pronóstico");
         if (panelIngresosInforme.getBorder() instanceof javax.swing.border.TitledBorder borde) {
             borde.setTitle("Ingreso total de ventas");
         }
@@ -30,8 +33,32 @@ public class PInformeIADiseno extends javax.swing.JFrame {
                 tablaStock, txtCalidad));
                 controlador.agregarVendedores(cmbVendedor, new javax.swing.JLabel(),
                 panelVendedorBarras, panelVendedorTorta);
-        jTabbedPane1.addTab("Mercado", new PanelMercado());
         jTabbedPane1.addTab("Mi negocio y el mercado", new PanelNegocioMercado());
+    }
+
+    private static void repartir(javax.swing.JPanel contenedor, boolean vertical, java.awt.Component primero,
+            double pesoPrimero, java.awt.Component segundo, double pesoSegundo) {
+        contenedor.removeAll();
+        contenedor.setLayout(new java.awt.GridBagLayout());
+        java.awt.GridBagConstraints c = new java.awt.GridBagConstraints();
+        c.fill = java.awt.GridBagConstraints.BOTH;
+        c.weightx = 1;
+        c.weighty = 1;
+        java.awt.Component[] partes = {primero, segundo};
+        double[] pesos = {pesoPrimero, pesoSegundo};
+        for (int i = 0; i < partes.length; i++) {
+            partes[i].setPreferredSize(new java.awt.Dimension(1, 1));
+            partes[i].setMinimumSize(new java.awt.Dimension(1, 1));
+            c.gridx = vertical ? 0 : i;
+            c.gridy = vertical ? i : 0;
+            if (vertical) {
+                c.weighty = pesos[i];
+            } else {
+                c.weightx = pesos[i];
+            }
+            contenedor.add(partes[i], c);
+        }
+        contenedor.revalidate();
     }
 
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents

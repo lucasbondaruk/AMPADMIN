@@ -153,8 +153,8 @@ public class DCliente {
         if (palabras != null && !palabras.isEmpty()) {
             List<String> partes = new ArrayList<>();
             for (String palabra : palabras) {
-                partes.add("razonSocial LIKE ? ESCAPE '\\'");
-                parametros.add("%" + escaparLike(palabra) + "%");
+                partes.add(Utilidades.Busqueda.columnaLike("razonSocial"));
+                parametros.add(Utilidades.Busqueda.patronLike(palabra));
             }
             condiciones.add("(" + String.join(" AND ", partes) + ")");
         }
@@ -191,10 +191,6 @@ public class DCliente {
             }
         }
         return lista;
-    }
-
-    private static String escaparLike(String texto) {
-        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("[", "\\[");
     }
 
     public List<Cliente> listar() {

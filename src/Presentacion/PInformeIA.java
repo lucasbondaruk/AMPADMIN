@@ -94,7 +94,7 @@ public class PInformeIA extends JDialog {
 
         JTabbedPane pestanas = new JTabbedPane();
         pestanas.addTab("Análisis y recomendaciones", new JScrollPane(txtAnalisis));
-        pestanas.addTab("Ventas y pronóstico", panelPronostico);
+        pestanas.addTab("Ingresos y pronóstico", panelPronostico);
         pestanas.addTab("Productos", panelProductos);
         pestanas.addTab("Rubros, pagos y días", distribucion);
         JComboBox<Object> cmbVendedor = new JComboBox<>();

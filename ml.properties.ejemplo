@@ -2,7 +2,7 @@
 # Git ignora ml.properties: NUNCA subas el Client Secret al repositorio.
 # Para otra ubicación, pasá -Dampadmin.ml.config=<ruta> al iniciar Java.
 #
-# AMPADMIN actualiza la pestaña Informes > Mercado una vez por día y renueva el acceso solo.
+# AMPADMIN actualiza las búsquedas en tendencia (Informes > Mi negocio y el mercado) una vez por día y renueva el acceso solo.
 # Para usar la cuenta del negocio, se vincula UNA sola vez ejecutando
 # src/Utilidades/VincularMercadoLibre.java (en NetBeans: Run File). No hay nada en la interfaz.
 

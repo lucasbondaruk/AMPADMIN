@@ -46,8 +46,10 @@ public class NOferta {
 
     public List<Producto> obtenerProductos() {
         List<Producto> lista = new ArrayList<>();
-        String sql = "SELECT idProducto, codigo, descripcion, precioUnitario FROM Producto";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+        String sql = "SELECT p.idProducto, p.codigo, p.descripcion, p.precioUnitario FROM Producto p WHERE @ACTIVOS ORDER BY p.descripcion";
+        try (Connection con = conexion.getConexion();
+                PreparedStatement ps = con.prepareStatement(sql.replace("@ACTIVOS", Datos.DProducto.filtroActivos(con, "p")));
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Producto p = new Producto();
                 p.setIdProducto(rs.getInt("idProducto"));

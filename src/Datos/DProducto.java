@@ -13,6 +13,7 @@ import java.sql.SQLException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import Utilidades.Busqueda;
 
 public class DProducto {
 
@@ -78,151 +79,111 @@ public class DProducto {
         }
     }
 
-    public Producto buscarPorCodigo(String codigo) throws Exception {
+    private static final String COLUMNAS = """
+            p.*,
+                   rp.descripcion AS rubro,
+                   i.descripcion AS iva,
+                   i.porcentaje,
+                   tp.descripcion AS tipo,
+                   tp.unidad,
+                   pr.nombre,
+                   sp.stockAct,
+                   sp.stockMin,
+                   sp.stockMax
+            FROM Producto p
+            INNER JOIN RubroProducto rp ON p.idRubroProducto = rp.idRubroProducto
+            INNER JOIN IVA i ON p.idIVA = i.idIVA
+            INNER JOIN TipoProducto tp ON p.idTipoProducto = tp.idTipoProducto
+            INNER JOIN Proveedor pr ON p.idProveedor = pr.idProveedor
+            INNER JOIN StockProducto sp ON p.idStockProducto = sp.idStockProducto
+            """;
 
-        String sql = """
-           SELECT p.*,
-           rp.descripcion AS rubro,
-           i.descripcion AS iva,
-           i.porcentaje,
-           tp.descripcion AS tipo,
-           tp.unidad,
-           pr.nombre,
-           sp.stockAct,
-           sp.stockMin,
-           sp.stockMax
-           FROM Producto p
-           INNER JOIN RubroProducto rp ON p.idRubroProducto = rp.idRubroProducto
-           INNER JOIN IVA i ON p.idIVA = i.idIVA
-           INNER JOIN TipoProducto tp ON p.idTipoProducto = tp.idTipoProducto
-           INNER JOIN Proveedor pr ON p.idProveedor = pr.idProveedor
-           INNER JOIN StockProducto sp ON p.idStockProducto = sp.idStockProducto
-           WHERE p.codigo = ?
-           """;
+    private static final String CONSULTA = "SELECT " + COLUMNAS;
 
-        try (Connection conn = conexion.getConexion(); PreparedStatement ps = conn.prepareStatement(sql)) {
+    public static final String SIN_MIGRACION = "Para dar de baja productos falta ejecutar la migraci\u00f3n "
+            + "sql/migraciones/007_producto_activo.sql en la base de datos.";
 
-            ps.setString(1, codigo);
-            ResultSet rs = ps.executeQuery();
+    private static volatile boolean estadoDisponible;
 
-            if (rs.next()) {
+    public static boolean tieneEstado(Connection cn) throws SQLException {
+        if (estadoDisponible) {
+            return true;
+        }
+        try (PreparedStatement ps = cn.prepareStatement("SELECT COL_LENGTH('dbo.Producto', 'activo')");
+                ResultSet rs = ps.executeQuery()) {
+            estadoDisponible = rs.next() && rs.getObject(1) != null;
+        }
+        return estadoDisponible;
+    }
 
-                Producto p = new Producto();
+    public static String filtroActivos(Connection cn, String alias) throws SQLException {
+        return tieneEstado(cn) ? alias + ".activo = 1" : "1 = 1";
+    }
 
-                p.setIdProducto(rs.getInt("idProducto"));
-                p.setCodigo(rs.getInt("codigo"));
-                p.setDescripcion(rs.getString("descripcion"));
-                p.setPrecioUnitario(rs.getFloat("precioUnitario"));
+    private Producto mapear(ResultSet rs) throws SQLException {
+        Producto p = new Producto();
+        p.setIdProducto(rs.getInt("idProducto"));
+        p.setCodigo(rs.getInt("codigo"));
+        p.setDescripcion(rs.getString("descripcion"));
+        p.setPrecioUnitario(rs.getFloat("precioUnitario"));
 
-                StockProducto stock = new StockProducto();
-                stock.setIdStockProducto(rs.getInt("idStockProducto"));
-                stock.setStockAct(rs.getInt("stockAct"));
-                stock.setStockMin(rs.getInt("stockMin"));
-                stock.setStockMax(rs.getInt("stockMax"));
+        StockProducto stock = new StockProducto();
+        stock.setIdStockProducto(rs.getInt("idStockProducto"));
+        stock.setStockAct(rs.getInt("stockAct"));
+        stock.setStockMin(rs.getInt("stockMin"));
+        stock.setStockMax(rs.getInt("stockMax"));
+        p.setIdStockProducto(stock);
 
-                p.setIdStockProducto(stock);
+        RubroProducto rp = new RubroProducto();
+        rp.setIdRubroProducto(rs.getInt("idRubroProducto"));
+        rp.setDescripcion(rs.getString("rubro"));
+        p.setIdRubroProducto(rp);
 
-                RubroProducto rp = new RubroProducto();
-                rp.setIdRubroProducto(rs.getInt("idRubroProducto"));
-                rp.setDescripcion(rs.getString("rubro"));
-                p.setIdRubroProducto(rp);
+        IVA iva = new IVA();
+        iva.setIdIVA(rs.getInt("idIVA"));
+        iva.setDescripcion(rs.getString("iva"));
+        iva.setPorcentaje(rs.getFloat("porcentaje"));
+        p.setIdIVA(iva);
 
-                IVA iva = new IVA();
-                iva.setIdIVA(rs.getInt("idIVA"));
-                iva.setDescripcion(rs.getString("iva"));
-                iva.setPorcentaje(rs.getFloat("porcentaje"));
-                p.setIdIVA(iva);
+        TipoProducto tp = new TipoProducto();
+        tp.setIdTipoProducto(rs.getInt("idTipoProducto"));
+        tp.setDescripcion(rs.getString("tipo"));
+        tp.setUnidad(rs.getString("unidad"));
+        p.setIdTipoProducto(tp);
 
-                TipoProducto tp = new TipoProducto();
-                tp.setIdTipoProducto(rs.getInt("idTipoProducto"));
-                tp.setDescripcion(rs.getString("tipo"));
-                tp.setUnidad(rs.getString("unidad"));
-                p.setIdTipoProducto(tp);
+        Proveedor prov = new Proveedor();
+        prov.setIdProveedor(rs.getInt("idProveedor"));
+        prov.setNombre(rs.getString("nombre"));
+        p.setIdProveedor(prov);
 
-                Proveedor prov = new Proveedor();
-                prov.setIdProveedor(rs.getInt("idProveedor"));
-                prov.setNombre(rs.getString("nombre"));
-                p.setIdProveedor(prov);
+        p.setActivo(leerActivo(rs));
+        return p;
+    }
 
-                return p;
-            }
-
-            return null;
+    private static boolean leerActivo(ResultSet rs) {
+        try {
+            return rs.getBoolean("activo");
+        } catch (SQLException sinColumna) {
+            return true;
         }
     }
 
-    public Producto buscarPorId(int idProducto) throws Exception {
-
-        String sql = """
-    SELECT p.*,
-           rp.descripcion AS rubro,
-           i.descripcion AS iva,
-           i.porcentaje,
-           tp.descripcion AS tipo,
-           tp.unidad,
-           pr.nombre,
-           sp.stockAct,
-           sp.stockMin,
-           sp.stockMax
-    FROM Producto p
-    INNER JOIN RubroProducto rp ON p.idRubroProducto = rp.idRubroProducto
-    INNER JOIN IVA i ON p.idIVA = i.idIVA
-    INNER JOIN TipoProducto tp ON p.idTipoProducto = tp.idTipoProducto
-    INNER JOIN Proveedor pr ON p.idProveedor = pr.idProveedor
-    INNER JOIN StockProducto sp ON p.idStockProducto = sp.idStockProducto
-    WHERE p.idProducto = ?
-    """;
-
-        try (Connection conn = conexion.getConexion(); PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, idProducto);
-
-            ResultSet rs = ps.executeQuery();
-
-            if (rs.next()) {
-
-                Producto p = new Producto();
-
-                p.setIdProducto(rs.getInt("idProducto"));
-                p.setCodigo(rs.getInt("codigo"));
-                p.setDescripcion(rs.getString("descripcion"));
-                p.setPrecioUnitario(rs.getFloat("precioUnitario"));
-
-                StockProducto stock = new StockProducto();
-                stock.setIdStockProducto(rs.getInt("idStockProducto"));
-                stock.setStockAct(rs.getInt("stockAct"));
-                stock.setStockMin(rs.getInt("stockMin"));
-                stock.setStockMax(rs.getInt("stockMax"));
-
-                p.setIdStockProducto(stock);
-
-                RubroProducto rp = new RubroProducto();
-                rp.setIdRubroProducto(rs.getInt("idRubroProducto"));
-                rp.setDescripcion(rs.getString("rubro"));
-                p.setIdRubroProducto(rp);
-
-                IVA iva = new IVA();
-                iva.setIdIVA(rs.getInt("idIVA"));
-                iva.setDescripcion(rs.getString("iva"));
-                iva.setPorcentaje(rs.getFloat("porcentaje"));
-                p.setIdIVA(iva);
-
-                TipoProducto tp = new TipoProducto();
-                tp.setIdTipoProducto(rs.getInt("idTipoProducto"));
-                tp.setDescripcion(rs.getString("tipo"));
-                tp.setUnidad(rs.getString("unidad"));
-                p.setIdTipoProducto(tp);
-
-                Proveedor prov = new Proveedor();
-                prov.setIdProveedor(rs.getInt("idProveedor"));
-                prov.setNombre(rs.getString("nombre"));
-                p.setIdProveedor(prov);
-
-                return p;
+    private Producto buscarUno(String condicion, Object valor) throws Exception {
+        try (Connection conn = conexion.getConexion();
+                PreparedStatement ps = conn.prepareStatement(CONSULTA + " WHERE " + condicion)) {
+            ps.setObject(1, valor);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapear(rs) : null;
             }
-
-            return null;
         }
+    }
+
+    public Producto buscarPorCodigo(String codigo) throws Exception {
+        return buscarUno("p.codigo = ?", codigo);
+    }
+
+    public Producto buscarPorId(int idProducto) throws Exception {
+        return buscarUno("p.idProducto = ?", idProducto);
     }
 
     public List<Producto> buscarPorDescripcion(List<String> palabras) throws Exception {
@@ -230,73 +191,21 @@ public class DProducto {
         if (palabras == null || palabras.isEmpty()) {
             return lista;
         }
-        StringBuilder sql = new StringBuilder("""
-    SELECT TOP 50 p.*,
-           rp.descripcion AS rubro,
-           i.descripcion AS iva,
-           i.porcentaje,
-           tp.descripcion AS tipo,
-           tp.unidad,
-           pr.nombre,
-           sp.stockAct,
-           sp.stockMin,
-           sp.stockMax
-    FROM Producto p
-    INNER JOIN RubroProducto rp ON p.idRubroProducto = rp.idRubroProducto
-    INNER JOIN IVA i ON p.idIVA = i.idIVA
-    INNER JOIN TipoProducto tp ON p.idTipoProducto = tp.idTipoProducto
-    INNER JOIN Proveedor pr ON p.idProveedor = pr.idProveedor
-    INNER JOIN StockProducto sp ON p.idStockProducto = sp.idStockProducto
-    WHERE 1 = 1""");
-        for (int i = 0; i < palabras.size(); i++) {
-            sql.append(" AND p.descripcion LIKE ? ESCAPE '\\'");
-        }
-        sql.append(" ORDER BY p.descripcion");
-
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
+        try (Connection con = conexion.getConexion()) {
+            StringBuilder sql = new StringBuilder("SELECT TOP 50 ").append(COLUMNAS);
+            sql.append(" WHERE ").append(filtroActivos(con, "p"));
             for (int i = 0; i < palabras.size(); i++) {
-                String palabra = palabras.get(i).replace("\\", "\\\\").replace("%", "\\%")
-                        .replace("_", "\\_").replace("[", "\\[");
-                ps.setString(i + 1, "%" + palabra + "%");
+                sql.append(" AND ").append(Busqueda.columnaLike("p.descripcion"));
             }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Producto p = new Producto();
-                    p.setIdProducto(rs.getInt("idProducto"));
-                    p.setCodigo(rs.getInt("codigo"));
-                    p.setDescripcion(rs.getString("descripcion"));
-                    p.setPrecioUnitario(rs.getFloat("precioUnitario"));
-
-                    StockProducto stock = new StockProducto();
-                    stock.setIdStockProducto(rs.getInt("idStockProducto"));
-                    stock.setStockAct(rs.getInt("stockAct"));
-                    stock.setStockMin(rs.getInt("stockMin"));
-                    stock.setStockMax(rs.getInt("stockMax"));
-                    p.setIdStockProducto(stock);
-
-                    RubroProducto rp = new RubroProducto();
-                    rp.setIdRubroProducto(rs.getInt("idRubroProducto"));
-                    rp.setDescripcion(rs.getString("rubro"));
-                    p.setIdRubroProducto(rp);
-
-                    IVA iva = new IVA();
-                    iva.setIdIVA(rs.getInt("idIVA"));
-                    iva.setDescripcion(rs.getString("iva"));
-                    iva.setPorcentaje(rs.getFloat("porcentaje"));
-                    p.setIdIVA(iva);
-
-                    TipoProducto tp = new TipoProducto();
-                    tp.setIdTipoProducto(rs.getInt("idTipoProducto"));
-                    tp.setDescripcion(rs.getString("tipo"));
-                    tp.setUnidad(rs.getString("unidad"));
-                    p.setIdTipoProducto(tp);
-
-                    Proveedor prov = new Proveedor();
-                    prov.setIdProveedor(rs.getInt("idProveedor"));
-                    prov.setNombre(rs.getString("nombre"));
-                    p.setIdProveedor(prov);
-
-                    lista.add(p);
+            sql.append(" ORDER BY p.descripcion");
+            try (PreparedStatement ps = con.prepareStatement(sql.toString())) {
+                for (int i = 0; i < palabras.size(); i++) {
+                    ps.setString(i + 1, Busqueda.patronLike(palabras.get(i)));
+                }
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        lista.add(mapear(rs));
+                    }
                 }
             }
         }
@@ -304,85 +213,51 @@ public class DProducto {
     }
 
     public List<Producto> listar() {
-
-        List<Producto> lista = new ArrayList<>();
-
-        String sql = """
-    SELECT p.*,
-           rp.descripcion AS rubro,
-           i.descripcion AS iva,
-           i.porcentaje,
-           tp.descripcion AS tipo,
-           tp.unidad,
-           pr.nombre,
-           sp.stockAct,
-           sp.stockMin,
-           sp.stockMax
-    FROM Producto p
-    INNER JOIN RubroProducto rp ON p.idRubroProducto = rp.idRubroProducto
-    INNER JOIN IVA i ON p.idIVA = i.idIVA
-    INNER JOIN TipoProducto tp ON p.idTipoProducto = tp.idTipoProducto
-    INNER JOIN Proveedor pr ON p.idProveedor = pr.idProveedor
-    INNER JOIN StockProducto sp ON p.idStockProducto = sp.idStockProducto
-    """;
-
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-
-                Producto p = new Producto();
-
-                p.setIdProducto(rs.getInt("idProducto"));
-                p.setCodigo(rs.getInt("codigo"));
-                p.setDescripcion(rs.getString("descripcion"));
-                p.setPrecioUnitario(rs.getFloat("precioUnitario"));
-
-                StockProducto stock = new StockProducto();
-                stock.setIdStockProducto(rs.getInt("idStockProducto"));
-                stock.setStockAct(rs.getInt("stockAct"));
-                stock.setStockMin(rs.getInt("stockMin"));
-                stock.setStockMax(rs.getInt("stockMax"));
-
-                p.setIdStockProducto(stock);
-
-                RubroProducto rp = new RubroProducto();
-                rp.setIdRubroProducto(rs.getInt("idRubroProducto"));
-                rp.setDescripcion(rs.getString("rubro"));
-                p.setIdRubroProducto(rp);
-
-                IVA iva = new IVA();
-                iva.setIdIVA(rs.getInt("idIVA"));
-                iva.setDescripcion(rs.getString("iva"));
-                iva.setPorcentaje(rs.getFloat("porcentaje"));
-                p.setIdIVA(iva);
-
-                TipoProducto tp = new TipoProducto();
-                tp.setIdTipoProducto(rs.getInt("idTipoProducto"));
-                tp.setDescripcion(rs.getString("tipo"));
-                tp.setUnidad(rs.getString("unidad"));
-                p.setIdTipoProducto(tp);
-
-                Proveedor prov = new Proveedor();
-                prov.setIdProveedor(rs.getInt("idProveedor"));
-                prov.setNombre(rs.getString("nombre"));
-                p.setIdProveedor(prov);
-
-                lista.add(p);
-            }
-
+        try {
+            return listarPorEstado(true);
         } catch (Exception e) {
             e.printStackTrace();
+            return new ArrayList<>();
         }
+    }
 
+    public List<Producto> listarEliminados() throws Exception {
+        return listarPorEstado(false);
+    }
+
+    private List<Producto> listarPorEstado(boolean activos) throws Exception {
+        List<Producto> lista = new ArrayList<>();
+        try (Connection con = conexion.getConexion()) {
+            String filtro;
+            if (tieneEstado(con)) {
+                filtro = activos ? "p.activo = 1" : "p.activo = 0";
+            } else if (activos) {
+                filtro = "1 = 1";
+            } else {
+                return lista;
+            }
+            try (PreparedStatement ps = con.prepareStatement(CONSULTA + " WHERE " + filtro + " ORDER BY p.descripcion");
+                    ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapear(rs));
+                }
+            }
+        }
         return lista;
     }
 
     public int obtenerIdStockParaVenta(Connection conn, int idProducto) throws SQLException {
-        String sql = "SELECT idStockProducto FROM dbo.Producto WITH (HOLDLOCK) WHERE idProducto = ?";
+        boolean conEstado = tieneEstado(conn);
+        String sql = "SELECT idStockProducto" + (conEstado ? ", activo" : "")
+                + " FROM dbo.Producto WITH (HOLDLOCK) WHERE idProducto = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idProducto);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
+                    if (conEstado && !rs.getBoolean("activo")) {
+                        throw new SQLException("El producto " + idProducto
+                                + " fue dado de baja y no se puede vender.");
+                    }
                     int idStock = rs.getInt(1);
                     if (idStock > 0) {
                         return idStock;
@@ -441,48 +316,42 @@ public class DProducto {
     }
 
     public boolean eliminar(int codigo) throws Exception {
-        Connection conn = null;
-        try {
-            conn = conexion.getConexion();
-            conn.setAutoCommit(false);
-            
-            String sqlBuscar = "SELECT idStockProducto "
-                    + "FROM Producto "
-                    + "WHERE codigo = ?";
-            int idStockProducto = 0;
-            try (PreparedStatement psBuscar = conn.prepareStatement(sqlBuscar)) {
-                psBuscar.setInt(1, codigo);
-                try (ResultSet rs = psBuscar.executeQuery()) {
-                    if (rs.next()) {
-                        idStockProducto = rs.getInt("idStockProducto");
-                    } else {
-                        return false;
-                    }
-                }
+        return cambiarEstado(codigo, false);
+    }
+
+    public boolean restaurar(int codigo) throws Exception {
+        return cambiarEstado(codigo, true);
+    }
+
+    private boolean cambiarEstado(int codigo, boolean activo) throws Exception {
+        try (Connection conn = conexion.getConexion()) {
+            if (!tieneEstado(conn)) {
+                throw new Exception(SIN_MIGRACION);
             }
-            String sqlProducto = "DELETE FROM Producto WHERE codigo = ?";
-            try (PreparedStatement psProducto = conn.prepareStatement(sqlProducto)) {
-                psProducto.setInt(1, codigo);
-                psProducto.executeUpdate();
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE dbo.Producto SET activo = ? WHERE codigo = ? AND activo = ?")) {
+                ps.setBoolean(1, activo);
+                ps.setInt(2, codigo);
+                ps.setBoolean(3, !activo);
+                return ps.executeUpdate() > 0;
             }
-           
-            String sqlStock = "DELETE FROM StockProducto "
-                    + "WHERE idStockProducto = ?";
-            try (PreparedStatement psStock = conn.prepareStatement(sqlStock)) {
-                psStock.setInt(1, idStockProducto);
-                psStock.executeUpdate();
-            }
-            conn.commit();
-            return true;
-        } catch (Exception e) {
-            if (conn != null) {
-                conn.rollback();
-            }
-            throw e;
-        } finally {
-            if (conn != null) {
-                conn.setAutoCommit(true);
-                conn.close();
+        }
+    }
+
+    public boolean sumarStock(int idProducto, int cantidad) throws Exception {
+        if (cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad a agregar debe ser mayor que cero.");
+        }
+        try (Connection conn = conexion.getConexion()) {
+            String sql = "UPDATE sp SET sp.stockAct = sp.stockAct + ? "
+                    + "FROM dbo.StockProducto sp "
+                    + "INNER JOIN dbo.Producto p ON p.idStockProducto = sp.idStockProducto "
+                    + "WHERE p.idProducto = ? AND sp.stockAct <= ? AND " + filtroActivos(conn, "p");
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, cantidad);
+                ps.setInt(2, idProducto);
+                ps.setInt(3, Integer.MAX_VALUE - cantidad);
+                return ps.executeUpdate() == 1;
             }
         }
     }

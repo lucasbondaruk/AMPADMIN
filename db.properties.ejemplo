@@ -1,0 +1,12 @@
+# Copiá esta plantilla como db.properties en la carpeta del proyecto (junto a build.xml).
+# Git ignora db.properties: NUNCA subas la contraseña al repositorio.
+# Para otra ubicación, pasá -Dampadmin.db.config=<ruta> al iniciar Java.
+
+servidor=localhost
+# puerto=1433
+base=AMPADMIN
+usuario=sa
+contrasena=PEGAR_ACA_LA_CONTRASENA
+
+# Opcional: en lugar de lo anterior, una URL JDBC completa
+# url=jdbc:sqlserver://localhost;databaseName=AMPADMIN;encrypt=true;trustServerCertificate=true;

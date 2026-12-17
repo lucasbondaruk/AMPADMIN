@@ -50,11 +50,12 @@ public class DStockProducto {
                 + "FROM dbo.Producto p "
                 + "INNER JOIN dbo.RubroProducto r ON p.idRubroProducto = r.idRubroProducto "
                 + "INNER JOIN dbo.StockProducto s ON p.idStockProducto = s.idStockProducto "
+                + "WHERE @ACTIVOS "
                 + "GROUP BY r.descripcion";
 
         try {
             Connection cn = conexion.getConexion();
-            PreparedStatement ps = cn.prepareStatement(sql);
+            PreparedStatement ps = cn.prepareStatement(sql.replace("@ACTIVOS", DProducto.filtroActivos(cn, "p")));
             ResultSet rs = ps.executeQuery();
 
             while (rs.next()) {
@@ -78,12 +79,12 @@ public class DStockProducto {
         String sql = "SELECT p.descripcion AS Producto, s.stockAct AS StockActual, s.stockMin AS StockMinimo "
                 + "FROM dbo.Producto p "
                 + "INNER JOIN dbo.StockProducto s ON p.idStockProducto = s.idStockProducto "
-                + "WHERE s.stockAct <= (s.stockMin * 1.5) "
+                + "WHERE @ACTIVOS AND s.stockAct <= (s.stockMin * 1.5) "
                 + "ORDER BY s.stockAct ASC";
 
         try {
             Connection cn = conexion.getConexion();
-            PreparedStatement ps = cn.prepareStatement(sql);
+            PreparedStatement ps = cn.prepareStatement(sql.replace("@ACTIVOS", DProducto.filtroActivos(cn, "p")));
             ResultSet rs = ps.executeQuery();
 
             while (rs.next()) {
