@@ -71,14 +71,7 @@ public class NCliente {
 
     public List<Cliente> buscar(String cuit, String nombre) throws Exception {
         String digitos = cuit == null ? "" : cuit.replaceAll("[^0-9]", "");
-        List<String> palabras = new java.util.ArrayList<>();
-        if (nombre != null) {
-            for (String palabra : nombre.trim().split("\\s+")) {
-                if (!palabra.isBlank()) {
-                    palabras.add(palabra);
-                }
-            }
-        }
+        List<String> palabras = Utilidades.Busqueda.palabras(nombre);
         if (digitos.isEmpty() && palabras.isEmpty()) {
             throw new IllegalArgumentException("Ingres\u00e1 el CUIT/CUIL o el nombre / raz\u00f3n social del cliente.");
         }

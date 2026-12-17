@@ -1,7 +1,6 @@
 package Datos;
 
 import Conexiones.SqlConection;
-import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -30,12 +29,7 @@ public class DMercadoLibre {
     public record Tendencia(String idCategoria, int posicion, String keyword, String url) {
     }
 
-    public record MasVendido(String idCategoria, int posicion, String idML, String tipo, String titulo,
-            BigDecimal precio, String url) {
-    }
-
-    public record Actualizacion(String idCategoria, boolean tendenciasOk, boolean masVendidosOk,
-            String detalle, LocalDateTime cuando) {
+    public record Actualizacion(String idCategoria, boolean tendenciasOk, String detalle, LocalDateTime cuando) {
     }
 
     public interface AccionConCuenta<T> {
@@ -145,12 +139,12 @@ public class DMercadoLibre {
     }
 
     public void guardarResultado(LocalDate fecha, String idCategoria, List<Tendencia> tendencias,
-            List<MasVendido> masVendidos, boolean tendenciasOk, boolean masVendidosOk, String detalle)
+            boolean tendenciasOk, String detalle)
             throws SQLException {
         try (Connection cn = conexion.getConexion()) {
             cn.setAutoCommit(false);
             try {
-                for (String tabla : List.of("MLTendencia", "MLMasVendido", "MLActualizacion")) {
+                for (String tabla : List.of("MLTendencia", "MLActualizacion")) {
                     try (PreparedStatement ps = cn.prepareStatement(
                             "DELETE FROM dbo." + tabla + " WHERE fecha = ? AND idCategoriaML = ?")) {
                         ps.setDate(1, Date.valueOf(fecha));
@@ -171,29 +165,12 @@ public class DMercadoLibre {
                     ps.executeBatch();
                 }
                 try (PreparedStatement ps = cn.prepareStatement(
-                        "INSERT INTO dbo.MLMasVendido (fecha, idCategoriaML, posicion, idML, tipo, titulo, precio, url) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")) {
-                    for (MasVendido m : masVendidos) {
-                        ps.setDate(1, Date.valueOf(fecha));
-                        ps.setString(2, idCategoria);
-                        ps.setInt(3, m.posicion());
-                        ps.setString(4, recortar(m.idML(), 40));
-                        ps.setString(5, recortar(m.tipo(), 20));
-                        ps.setString(6, recortar(m.titulo(), 300));
-                        ps.setBigDecimal(7, m.precio());
-                        ps.setString(8, recortar(m.url(), 500));
-                        ps.addBatch();
-                    }
-                    ps.executeBatch();
-                }
-                try (PreparedStatement ps = cn.prepareStatement(
                         "INSERT INTO dbo.MLActualizacion (fecha, idCategoriaML, tendenciasOk, masVendidosOk, detalle) "
-                        + "VALUES (?, ?, ?, ?, ?)")) {
+                        + "VALUES (?, ?, ?, 1, ?)")) {
                     ps.setDate(1, Date.valueOf(fecha));
                     ps.setString(2, idCategoria);
                     ps.setBoolean(3, tendenciasOk);
-                    ps.setBoolean(4, masVendidosOk);
-                    ps.setString(5, recortar(detalle, 400));
+                    ps.setString(4, recortar(detalle, 400));
                     ps.executeUpdate();
                 }
                 cn.commit();
@@ -220,14 +197,14 @@ public class DMercadoLibre {
         List<Actualizacion> lista = new ArrayList<>();
         try (Connection cn = conexion.getConexion();
                 PreparedStatement ps = cn.prepareStatement(
-                        "SELECT idCategoriaML, tendenciasOk, masVendidosOk, detalle, actualizado "
+                        "SELECT idCategoriaML, tendenciasOk, detalle, actualizado "
                         + "FROM dbo.MLActualizacion WHERE fecha = ?")) {
             ps.setDate(1, Date.valueOf(fecha));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Timestamp cuando = rs.getTimestamp("actualizado");
                     lista.add(new Actualizacion(rs.getString("idCategoriaML"), rs.getBoolean("tendenciasOk"),
-                            rs.getBoolean("masVendidosOk"), rs.getString("detalle"),
+                            rs.getString("detalle"),
                             cuando == null ? null : cuando.toLocalDateTime()));
                 }
             }
@@ -246,24 +223,6 @@ public class DMercadoLibre {
                 while (rs.next()) {
                     lista.add(new Tendencia(rs.getString("idCategoriaML"), rs.getInt("posicion"),
                             rs.getString("keyword"), rs.getString("url")));
-                }
-            }
-        }
-        return lista;
-    }
-
-    public List<MasVendido> masVendidos(LocalDate fecha) throws SQLException {
-        List<MasVendido> lista = new ArrayList<>();
-        try (Connection cn = conexion.getConexion();
-                PreparedStatement ps = cn.prepareStatement(
-                        "SELECT idCategoriaML, posicion, idML, tipo, titulo, precio, url FROM dbo.MLMasVendido "
-                        + "WHERE fecha = ? ORDER BY idCategoriaML, posicion")) {
-            ps.setDate(1, Date.valueOf(fecha));
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(new MasVendido(rs.getString("idCategoriaML"), rs.getInt("posicion"),
-                            rs.getString("idML"), rs.getString("tipo"), rs.getString("titulo"),
-                            rs.getBigDecimal("precio"), rs.getString("url")));
                 }
             }
         }

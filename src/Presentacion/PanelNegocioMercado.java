@@ -10,7 +10,6 @@ import Negocio.NNegocioMercado.Estado;
 import Negocio.NNegocioMercado.FilaMercado;
 import Negocio.NNegocioMercado.FilaPropia;
 import Negocio.NNegocioMercado.Indicadores;
-import Negocio.NNegocioMercado.PrecioComparado;
 import Negocio.NNegocioMercado.ProductoNegocio;
 import Utilidades.FormatoAR;
 import java.awt.BorderLayout;
@@ -182,8 +181,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         agregar(seccion("Qué hacer"));
         agregar(iaTrabajando ? textoVacio("Las recomendaciones aparecen cuando la IA termina.")
                 : recomendaciones(c));
-        agregar(seccion("Precios frente a los más vendidos de MercadoLibre"));
-        agregar(precios(c));
         JLabel pie = etiqueta("Búsquedas en tendencia de la última semana en MercadoLibre. Las coincidencias con tus "
                 + "productos son aproximadas (se comparan las palabras de la descripción).", 13, Font.PLAIN, GRIS);
         pie.setBorder(BorderFactory.createEmptyBorder(14, 2, 0, 0));
@@ -543,43 +540,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
                     + "de tu negocio: tus clientes lo buscan en tu local.</div>");
         }
         dialogo("Producto de tu negocio", h.append("</td></tr></table></body></html>").toString(), null);
-    }
-
-    private JComponent precios(Comparacion c) {
-        JPanel caja = tarjetaBase(CELESTE);
-        JPanel cuerpo = vertical();
-        if (!c.indicadores().masVendidosDisponible()) {
-            cuerpo.add(areaTexto("El ranking de más vendidos de MercadoLibre todavía no está disponible. "
-                    + "Cuando MercadoLibre lo habilite, acá vas a ver tus precios comparados con los productos "
-                    + "más vendidos de tus rubros.", 15, Font.PLAIN, GRIS));
-        } else if (c.precios().isEmpty()) {
-            cuerpo.add(areaTexto("MercadoLibre no tiene ranking de más vendidos para tus categorías.", 15,
-                    Font.PLAIN, GRIS));
-        } else {
-            for (PrecioComparado p : c.precios()) {
-                String detalle = (p.precioML() == null ? "Sin precio" : "MercadoLibre " + FormatoAR.pesos(p.precioML()))
-                        + (p.propio() == null ? "  ·  sin producto parecido en tu catálogo"
-                        : "  ·  tu " + p.propio().descripcion()
-                        + (p.propio().precio() == null ? "" : " " + FormatoAR.pesos(p.propio().precio())));
-                JLabel chip;
-                if (p.diferenciaPct() == null) {
-                    chip = chip(p.propio() == null ? "No lo tenés" : "Sin comparar", GRIS, GRIS_CLARO);
-                } else if (p.diferenciaPct() > 5) {
-                    chip = chip("Más caro " + signo(p.diferenciaPct()), ROJO, ROJO_CLARO);
-                } else if (p.diferenciaPct() < -5) {
-                    chip = chip("Más barato " + signo(p.diferenciaPct()), VERDE, VERDE_CLARO);
-                } else {
-                    chip = chip("Precio parecido", CELESTE, CELESTE_CLARO);
-                }
-                Fila fila = new Fila(String.valueOf(p.posicion()), p.titulo(), p.categoria() + "  ·  " + detalle, chip);
-                if (p.url() != null) {
-                    fila.alTocar(() -> abrir(p.url()));
-                }
-                cuerpo.add(fila);
-            }
-        }
-        caja.add(cuerpo, BorderLayout.NORTH);
-        return caja;
     }
 
     private static class Tarjeta extends JPanel {
@@ -1034,10 +994,6 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
 
     private static String entero(double v) {
         return v == Math.rint(v) ? String.format(FormatoAR.ES_AR, "%,d", (long) v) : FormatoAR.num(v);
-    }
-
-    private static String signo(double v) {
-        return (v > 0 ? "+" : "") + FormatoAR.pct(v);
     }
 
     private static final class Ajustado extends JPanel implements javax.swing.Scrollable {

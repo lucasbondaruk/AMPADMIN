@@ -233,6 +233,8 @@ public class PPanelAMP extends javax.swing.JFrame {
         cargarMetodosPago();
         configurarPagosCC();
         configurarFiltrosListaCC();
+        configurarInventario();
+        configurarBusquedasEnVivo();
         revalidate();
         repaint();
         inicializarPaneles();
@@ -572,10 +574,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         jLabel33 = new javax.swing.JLabel();
         jLabel34 = new javax.swing.JLabel();
         GestionProdPanel = new javax.swing.JPanel();
-        btnsGestion = new javax.swing.JPanel();
-        NuevoP = new javax.swing.JButton();
-        ModificarP = new javax.swing.JButton();
-        EliminarP = new javax.swing.JButton();
         globGestion = new javax.swing.JPanel();
         lblTotalProveedoresP = new javax.swing.JLabel();
         lblTotalProductosP = new javax.swing.JLabel();
@@ -592,6 +590,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         cbStockP = new javax.swing.JComboBox<>();
         btnLimpiarFiltroProducto = new javax.swing.JButton();
         btnFiltrarProducto = new javax.swing.JButton();
+        NuevoP = new javax.swing.JButton();
+        ModificarP = new javax.swing.JButton();
+        EliminarP = new javax.swing.JButton();
+        AgregarStockP = new javax.swing.JButton();
         AccionGestion = new javax.swing.JPanel();
         lblHeaderAgregar = new javax.swing.JLabel();
         lblHeaderAgregar1 = new javax.swing.JLabel();
@@ -661,11 +663,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         panelListaProveedores = new javax.swing.JPanel();
         scrollTablaProveedores = new javax.swing.JScrollPane();
         tablaProveedores = new javax.swing.JTable();
-        AccionesProveedores = new javax.swing.JPanel();
-        btnRegistrarProveedor = new javax.swing.JButton();
-        btnModificarProveedor = new javax.swing.JButton();
-        btnEliminarProveedor = new javax.swing.JButton();
-        btnExportarProveedores = new javax.swing.JButton();
         filtrosBusquedaPanelProveedores = new javax.swing.JPanel();
         txtBuscarRazonSocial = new javax.swing.JTextField();
         txtBuscarRubro = new javax.swing.JTextField();
@@ -673,6 +670,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnBuscarProveedor = new javax.swing.JButton();
         btnLimpiarFiltrosProveedor = new javax.swing.JButton();
         separadorPanelProveedores = new javax.swing.JPanel();
+        btnModificarProveedor = new javax.swing.JButton();
+        btnRegistrarProveedor = new javax.swing.JButton();
+        btnEliminarProveedor = new javax.swing.JButton();
+        btnExportarProveedores = new javax.swing.JButton();
         panelRegistrarProveedor = new javax.swing.JPanel();
         lblNuevoProveedorR = new javax.swing.JLabel();
         jPanel15 = new javax.swing.JPanel();
@@ -3129,42 +3130,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         GestionProdPanel.setPreferredSize(new java.awt.Dimension(980, 640));
         GestionProdPanel.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        btnsGestion.setBackground(new java.awt.Color(255, 255, 255));
-        btnsGestion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "  Acciones ", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
-        btnsGestion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-
-        NuevoP.setBackground(new java.awt.Color(112, 175, 112));
-        NuevoP.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
-        NuevoP.setForeground(new java.awt.Color(255, 255, 255));
-        NuevoP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
-        NuevoP.setText("Nuevo ");
-        NuevoP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        NuevoP.setFocusPainted(false);
-        NuevoP.addActionListener(this::NuevoPActionPerformed);
-        btnsGestion.add(NuevoP, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 33, 320, 40));
-
-        ModificarP.setBackground(new java.awt.Color(179, 175, 175));
-        ModificarP.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
-        ModificarP.setForeground(new java.awt.Color(255, 255, 255));
-        ModificarP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-modificar.png"))); // NOI18N
-        ModificarP.setText("Modificar ");
-        ModificarP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        ModificarP.setFocusPainted(false);
-        ModificarP.addActionListener(this::ModificarPActionPerformed);
-        btnsGestion.add(ModificarP, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, 320, 40));
-
-        EliminarP.setBackground(new java.awt.Color(167, 51, 51));
-        EliminarP.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
-        EliminarP.setForeground(new java.awt.Color(255, 255, 255));
-        EliminarP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
-        EliminarP.setText("Eliminar ");
-        EliminarP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        EliminarP.setFocusPainted(false);
-        EliminarP.addActionListener(this::EliminarPActionPerformed);
-        btnsGestion.add(EliminarP, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 145, 320, 40));
-
-        GestionProdPanel.add(btnsGestion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 20, 340, 200));
-
         globGestion.setBackground(new java.awt.Color(255, 255, 255));
         globGestion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Datos del inventario", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
         globGestion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
@@ -3174,46 +3139,46 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblTotalProveedoresP.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblTotalProveedoresP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(93, 157, 255), new java.awt.Color(93, 157, 255), null, null), "Proveedores", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         lblTotalProveedoresP.setOpaque(true);
-        globGestion.add(lblTotalProveedoresP, new org.netbeans.lib.awtextra.AbsoluteConstraints(400, 30, 170, 70));
+        globGestion.add(lblTotalProveedoresP, new org.netbeans.lib.awtextra.AbsoluteConstraints(320, 30, 140, 70));
 
         lblTotalProductosP.setBackground(new java.awt.Color(237, 255, 255));
         lblTotalProductosP.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
         lblTotalProductosP.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblTotalProductosP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(93, 157, 255), new java.awt.Color(93, 157, 255), null, null), "Total de Productos", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         lblTotalProductosP.setOpaque(true);
-        globGestion.add(lblTotalProductosP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 30, 170, 70));
+        globGestion.add(lblTotalProductosP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 30, 140, 70));
 
         lblStockTotalP.setBackground(new java.awt.Color(237, 255, 255));
         lblStockTotalP.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
         lblStockTotalP.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblStockTotalP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(93, 157, 255), new java.awt.Color(93, 157, 255), null, null), "Stock total", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         lblStockTotalP.setOpaque(true);
-        globGestion.add(lblStockTotalP, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 30, 170, 70));
+        globGestion.add(lblStockTotalP, new org.netbeans.lib.awtextra.AbsoluteConstraints(170, 30, 140, 70));
 
         btnBajoStockP.setBackground(new java.awt.Color(255, 255, 204));
         btnBajoStockP.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
-        btnBajoStockP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(255, 255, 0), new java.awt.Color(204, 204, 0), new java.awt.Color(204, 204, 0), new java.awt.Color(255, 255, 0)), "Productos bajo stock", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
-        btnBajoStockP.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnBajoStockP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(255, 255, 0), new java.awt.Color(204, 204, 0), new java.awt.Color(204, 204, 0), new java.awt.Color(255, 255, 0)), "Bajo stock", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
+        btnBajoStockP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnBajoStockP.setFocusPainted(false);
-        globGestion.add(btnBajoStockP, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 110, 170, 80));
+        globGestion.add(btnBajoStockP, new org.netbeans.lib.awtextra.AbsoluteConstraints(630, 30, 140, 70));
 
         btnEliminadosP.setBackground(new java.awt.Color(51, 51, 51));
         btnEliminadosP.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
         btnEliminadosP.setForeground(new java.awt.Color(255, 255, 255));
         btnEliminadosP.setText("2");
-        btnEliminadosP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(202, 202, 202), new java.awt.Color(2, 2, 25), new java.awt.Color(2, 2, 25), new java.awt.Color(202, 202, 202)), "Productos eliminados", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14), new java.awt.Color(255, 255, 255))); // NOI18N
-        btnEliminadosP.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnEliminadosP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(202, 202, 202), new java.awt.Color(2, 2, 25), new java.awt.Color(2, 2, 25), new java.awt.Color(202, 202, 202)), "Eliminados", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14), new java.awt.Color(255, 255, 255))); // NOI18N
+        btnEliminadosP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnEliminadosP.setFocusPainted(false);
-        globGestion.add(btnEliminadosP, new org.netbeans.lib.awtextra.AbsoluteConstraints(400, 110, 170, 80));
+        globGestion.add(btnEliminadosP, new org.netbeans.lib.awtextra.AbsoluteConstraints(785, 30, 140, 70));
 
         btnSinStockP.setBackground(new java.awt.Color(255, 230, 230));
         btnSinStockP.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
-        btnSinStockP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(255, 204, 204), new java.awt.Color(153, 0, 0), new java.awt.Color(153, 0, 0), new java.awt.Color(255, 204, 204)), "Productos sin stock", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
-        btnSinStockP.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnSinStockP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED, new java.awt.Color(255, 204, 204), new java.awt.Color(153, 0, 0), new java.awt.Color(153, 0, 0), new java.awt.Color(255, 204, 204)), "Sin stock", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.BELOW_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
+        btnSinStockP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnSinStockP.setFocusPainted(false);
-        globGestion.add(btnSinStockP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 110, 170, 80));
+        globGestion.add(btnSinStockP, new org.netbeans.lib.awtextra.AbsoluteConstraints(480, 30, 140, 70));
 
-        GestionProdPanel.add(globGestion, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 20, 590, 200));
+        GestionProdPanel.add(globGestion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 20, 950, 120));
 
         listaGestion.setBackground(new java.awt.Color(255, 255, 255));
         listaGestion.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Inventario", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
@@ -3241,41 +3206,81 @@ public class PPanelAMP extends javax.swing.JFrame {
         });
         jScrollPane4.setViewportView(tablaProductosP);
 
-        listaGestion.add(jScrollPane4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 100, 930, 310));
+        listaGestion.add(jScrollPane4, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, 930, 320));
 
         txtDescripcionPP.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         txtDescripcionPP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)), "Descripción", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
-        listaGestion.add(txtDescripcionPP, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 30, 320, 60));
+        listaGestion.add(txtDescripcionPP, new org.netbeans.lib.awtextra.AbsoluteConstraints(110, 30, 320, 50));
 
         txtCodigoPP.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         txtCodigoPP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)), "Código", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
-        listaGestion.add(txtCodigoPP, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 30, 100, 60));
+        listaGestion.add(txtCodigoPP, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 30, 100, 50));
 
         cbRubroP1.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         cbRubroP1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
         cbRubroP1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)), "Rurbo", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.ABOVE_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         cbRubroP1.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        listaGestion.add(cbRubroP1, new org.netbeans.lib.awtextra.AbsoluteConstraints(430, 26, 210, 65));
+        listaGestion.add(cbRubroP1, new org.netbeans.lib.awtextra.AbsoluteConstraints(430, 20, 210, 60));
 
         cbStockP.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         cbStockP.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todo", "Ascendente", "Descendente" }));
         cbStockP.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)), "Stock", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.ABOVE_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         cbStockP.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        listaGestion.add(cbStockP, new org.netbeans.lib.awtextra.AbsoluteConstraints(650, 26, 170, 65));
+        listaGestion.add(cbStockP, new org.netbeans.lib.awtextra.AbsoluteConstraints(650, 20, 170, 60));
 
         btnLimpiarFiltroProducto.setBackground(new java.awt.Color(42, 67, 117));
         btnLimpiarFiltroProducto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/rehacer-blanco.png"))); // NOI18N
-        btnLimpiarFiltroProducto.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnLimpiarFiltroProducto.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnLimpiarFiltroProducto.addActionListener(this::btnLimpiarFiltroProductoActionPerformed);
         listaGestion.add(btnLimpiarFiltroProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(890, 40, 50, 40));
 
         btnFiltrarProducto.setBackground(new java.awt.Color(204, 204, 204));
         btnFiltrarProducto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/buscar.png"))); // NOI18N
-        btnFiltrarProducto.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnFiltrarProducto.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnFiltrarProducto.addActionListener(this::btnFiltrarProductoActionPerformed);
         listaGestion.add(btnFiltrarProducto, new org.netbeans.lib.awtextra.AbsoluteConstraints(830, 40, 50, 40));
 
-        GestionProdPanel.add(listaGestion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 220, 950, 420));
+        GestionProdPanel.add(listaGestion, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 140, 950, 420));
+
+        NuevoP.setBackground(new java.awt.Color(112, 175, 112));
+        NuevoP.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        NuevoP.setForeground(new java.awt.Color(255, 255, 255));
+        NuevoP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
+        NuevoP.setText("Agregar");
+        NuevoP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        NuevoP.setFocusPainted(false);
+        NuevoP.addActionListener(this::NuevoPActionPerformed);
+        GestionProdPanel.add(NuevoP, new org.netbeans.lib.awtextra.AbsoluteConstraints(810, 580, 150, 40));
+
+        ModificarP.setBackground(new java.awt.Color(179, 175, 175));
+        ModificarP.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        ModificarP.setForeground(new java.awt.Color(255, 255, 255));
+        ModificarP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-modificar.png"))); // NOI18N
+        ModificarP.setText("Modificar ");
+        ModificarP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        ModificarP.setFocusPainted(false);
+        ModificarP.addActionListener(this::ModificarPActionPerformed);
+        GestionProdPanel.add(ModificarP, new org.netbeans.lib.awtextra.AbsoluteConstraints(650, 580, 150, 40));
+
+        EliminarP.setBackground(new java.awt.Color(167, 51, 51));
+        EliminarP.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        EliminarP.setForeground(new java.awt.Color(255, 255, 255));
+        EliminarP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/basura.png"))); // NOI18N
+        EliminarP.setText("Eliminar ");
+        EliminarP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        EliminarP.setFocusPainted(false);
+        EliminarP.addActionListener(this::EliminarPActionPerformed);
+        GestionProdPanel.add(EliminarP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 580, 150, 40));
+
+        AgregarStockP.setBackground(new java.awt.Color(255, 255, 204));
+        AgregarStockP.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        AgregarStockP.setForeground(new java.awt.Color(51, 51, 51));
+        AgregarStockP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/agregar-stock.png"))); // NOI18N
+        AgregarStockP.setText("Stock");
+        AgregarStockP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        AgregarStockP.setFocusPainted(false);
+        AgregarStockP.addActionListener(this::AgregarStockPActionPerformed);
+        GestionProdPanel.add(AgregarStockP, new org.netbeans.lib.awtextra.AbsoluteConstraints(490, 580, 150, 40));
 
         productosPanel.add(GestionProdPanel, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 100, -1, -1));
 
@@ -3640,54 +3645,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         ));
         scrollTablaProveedores.setViewportView(tablaProveedores);
 
-        panelListaProveedores.add(scrollTablaProveedores, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 130, 950, 420));
-
-        AccionesProveedores.setBackground(new java.awt.Color(255, 255, 255));
-        AccionesProveedores.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Acciones", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.TOP, new java.awt.Font("Segoe UI", 1, 20))); // NOI18N
-        AccionesProveedores.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-
-        btnRegistrarProveedor.setBackground(new java.awt.Color(112, 175, 112));
-        btnRegistrarProveedor.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
-        btnRegistrarProveedor.setForeground(new java.awt.Color(255, 255, 255));
-        btnRegistrarProveedor.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
-        btnRegistrarProveedor.setText("Nuevo");
-        btnRegistrarProveedor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnRegistrarProveedor.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
-        btnRegistrarProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
-        btnRegistrarProveedor.addActionListener(this::btnRegistrarProveedorActionPerformed);
-        AccionesProveedores.add(btnRegistrarProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 30, 210, 50));
-
-        btnModificarProveedor.setBackground(new java.awt.Color(179, 175, 175));
-        btnModificarProveedor.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
-        btnModificarProveedor.setForeground(new java.awt.Color(255, 255, 255));
-        btnModificarProveedor.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-modificar.png"))); // NOI18N
-        btnModificarProveedor.setText(" Modificar");
-        btnModificarProveedor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnModificarProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
-        btnModificarProveedor.addActionListener(this::btnModificarProveedorActionPerformed);
-        AccionesProveedores.add(btnModificarProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(250, 30, 210, 50));
-
-        btnEliminarProveedor.setBackground(new java.awt.Color(126, 22, 2));
-        btnEliminarProveedor.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
-        btnEliminarProveedor.setForeground(new java.awt.Color(255, 255, 255));
-        btnEliminarProveedor.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
-        btnEliminarProveedor.setText(" Eliminar");
-        btnEliminarProveedor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnEliminarProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
-        btnEliminarProveedor.addActionListener(this::btnEliminarProveedorActionPerformed);
-        AccionesProveedores.add(btnEliminarProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(480, 30, 210, 50));
-
-        btnExportarProveedores.setBackground(new java.awt.Color(255, 255, 153));
-        btnExportarProveedores.setFont(new java.awt.Font("Microsoft JhengHei", 0, 18)); // NOI18N
-        btnExportarProveedores.setForeground(new java.awt.Color(51, 51, 51));
-        btnExportarProveedores.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/descargar.png"))); // NOI18N
-        btnExportarProveedores.setText(" Exportar");
-        btnExportarProveedores.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnExportarProveedores.setPreferredSize(new java.awt.Dimension(76, 28));
-        btnExportarProveedores.addActionListener(this::btnExportarProveedoresActionPerformed);
-        AccionesProveedores.add(btnExportarProveedores, new org.netbeans.lib.awtextra.AbsoluteConstraints(710, 30, 210, 50));
-
-        panelListaProveedores.add(AccionesProveedores, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 560, 950, 100));
+        panelListaProveedores.add(scrollTablaProveedores, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 130, 950, 460));
 
         filtrosBusquedaPanelProveedores.setBackground(new java.awt.Color(255, 255, 255));
         filtrosBusquedaPanelProveedores.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.gray), "Filtros de Búsqueda", javax.swing.border.TitledBorder.CENTER, javax.swing.border.TitledBorder.TOP, new java.awt.Font("Segoe UI", 1, 20))); // NOI18N
@@ -3745,6 +3703,47 @@ public class PPanelAMP extends javax.swing.JFrame {
         );
 
         panelListaProveedores.add(separadorPanelProveedores, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 990, 20));
+
+        btnModificarProveedor.setBackground(new java.awt.Color(179, 175, 175));
+        btnModificarProveedor.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        btnModificarProveedor.setForeground(new java.awt.Color(255, 255, 255));
+        btnModificarProveedor.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-modificar.png"))); // NOI18N
+        btnModificarProveedor.setText(" Modificar");
+        btnModificarProveedor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnModificarProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
+        btnModificarProveedor.addActionListener(this::btnModificarProveedorActionPerformed);
+        panelListaProveedores.add(btnModificarProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 620, 150, 40));
+
+        btnRegistrarProveedor.setBackground(new java.awt.Color(112, 175, 112));
+        btnRegistrarProveedor.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        btnRegistrarProveedor.setForeground(new java.awt.Color(255, 255, 255));
+        btnRegistrarProveedor.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-agregar.png"))); // NOI18N
+        btnRegistrarProveedor.setText("Nuevo");
+        btnRegistrarProveedor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnRegistrarProveedor.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        btnRegistrarProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
+        btnRegistrarProveedor.addActionListener(this::btnRegistrarProveedorActionPerformed);
+        panelListaProveedores.add(btnRegistrarProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(820, 620, 150, 40));
+
+        btnEliminarProveedor.setBackground(new java.awt.Color(126, 22, 2));
+        btnEliminarProveedor.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        btnEliminarProveedor.setForeground(new java.awt.Color(255, 255, 255));
+        btnEliminarProveedor.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/basura.png"))); // NOI18N
+        btnEliminarProveedor.setText(" Eliminar");
+        btnEliminarProveedor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnEliminarProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
+        btnEliminarProveedor.addActionListener(this::btnEliminarProveedorActionPerformed);
+        panelListaProveedores.add(btnEliminarProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 620, 150, 40));
+
+        btnExportarProveedores.setBackground(new java.awt.Color(255, 255, 153));
+        btnExportarProveedores.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        btnExportarProveedores.setForeground(new java.awt.Color(51, 51, 51));
+        btnExportarProveedores.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/descargar.png"))); // NOI18N
+        btnExportarProveedores.setText(" Exportar");
+        btnExportarProveedores.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnExportarProveedores.setPreferredSize(new java.awt.Dimension(76, 28));
+        btnExportarProveedores.addActionListener(this::btnExportarProveedoresActionPerformed);
+        panelListaProveedores.add(btnExportarProveedores, new org.netbeans.lib.awtextra.AbsoluteConstraints(660, 620, 150, 40));
 
         proveedoresPanel.add(panelListaProveedores, new org.netbeans.lib.awtextra.AbsoluteConstraints(-2, 50, 990, 690));
 
@@ -5578,7 +5577,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private List<Cliente> clientesListaCC;
 
     private void filtrarListaCC(boolean avisar) {
-        String rs = normalizarFiltro(txtFiltroRS.getText());
+        String rs = txtFiltroRS.getText();
         String cuit = txtFiltroCuit.getText() == null ? "" : txtFiltroCuit.getText().replaceAll("[^0-9]", "");
         String tipo = cbTipo.getSelectedItem() == null ? "" : cbTipo.getSelectedItem().toString();
         if ("Todos".equalsIgnoreCase(tipo)) {
@@ -5607,8 +5606,9 @@ public class PPanelAMP extends javax.swing.JFrame {
             }
 
             boolean coincide = true;
-            if (!rs.isEmpty() || !cuit.isEmpty()) {
-                boolean porNombre = !rs.isEmpty() && normalizarFiltro(c.getRazonSocial()).contains(rs);
+            if (!Utilidades.Busqueda.palabras(rs).isEmpty() || !cuit.isEmpty()) {
+                boolean porNombre = !Utilidades.Busqueda.palabras(rs).isEmpty()
+                        && Utilidades.Busqueda.coincide(rs, c.getRazonSocial());
                 String cuitCliente = c.getCuit() == null ? "" : c.getCuit().replaceAll("[^0-9]", "");
                 boolean porCuit = !cuit.isEmpty() && cuitCliente.contains(cuit);
                 coincide = porNombre || porCuit;
@@ -5665,17 +5665,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtFiltroCuit.getDocument().addDocumentListener(alEscribir);
         cbTipo.addActionListener(e -> filtrarListaCC(false));
         txtFiltroCuit.addActionListener(this::btnFiltrarActionPerformed);
-    }
-
-    /**
-     * Minúsculas y sin acentos, para comparar textos de los filtros.
-     */
-    private static String normalizarFiltro(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return java.text.Normalizer.normalize(texto.trim(), java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
@@ -7584,14 +7573,9 @@ public class PPanelAMP extends javax.swing.JFrame {
             NProducto np = new NProducto();
             Producto p;
             try {
-                p = np.buscarPorCodigo(cod);
-            } catch (Exception noExiste) {
-                p = null;
-            }
-
-            if (p == null) {
-                JOptionPane.showMessageDialog(this,
-                        "No existe un producto con el código: " + cod);
+                p = np.buscarActivoPorCodigo(cod);
+            } catch (Exception noDisponible) {
+                JOptionPane.showMessageDialog(this, noDisponible.getMessage());
                 return;
             }
 
@@ -7703,62 +7687,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_cbRubroVActionPerformed
 
     private void BuscarProdBPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BuscarProdBPActionPerformed
-
-        RubroProducto rubro = (RubroProducto) cbRubroV.getSelectedItem();
-        TipoProducto tipo = (TipoProducto) cbTipoV.getSelectedItem();
-
-        NProducto np = new NProducto();
-        List<Producto> lista = np.listar();
-
-        DefaultTableModel modelo = new DefaultTableModel();
-
-        modelo.addColumn("Código");
-        modelo.addColumn("Descripción");
-        modelo.addColumn("Precio Unitario");
-        modelo.addColumn("Rubro");
-        modelo.addColumn("Tipo");
-
-        Locale localeAR = new Locale("es", "AR");
-        NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(localeAR);
-
-        boolean hayResultados = false;
-
-        for (Producto p : lista) {
-
-            boolean coincide = true;
-
-            // rubro
-            if (rubro != null
-                    && p.getIdRubroProducto().getIdRubroProducto() != rubro.getIdRubroProducto()) {
-                coincide = false;
-            }
-
-            // tipo
-            if (tipo != null
-                    && p.getIdTipoProducto().getIdTipoProducto() != tipo.getIdTipoProducto()) {
-                coincide = false;
-            }
-
-            if (coincide) {
-
-                hayResultados = true;
-
-                modelo.addRow(new Object[]{
-                    p.getCodigo(),
-                    p.getDescripcion(),
-                    formatoMoneda.format(p.getPrecioUnitario()),
-                    p.getIdRubroProducto(),
-                    p.getIdTipoProducto()
-                });
-            }
-        }
-
-        tablaProductosV.setModel(modelo);
-        formatearTablaProductosV();
-
-        if (!hayResultados) {
-            JOptionPane.showMessageDialog(this, "No se encontraron productos.");
-        }
+        filtrarProductosV(true, true);
     }//GEN-LAST:event_BuscarProdBPActionPerformed
 
     private void LimpiarFiltroBPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_LimpiarFiltroBPActionPerformed
@@ -7773,58 +7702,11 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_RehacerVActionPerformed
 
     private void BuscarProdBPDescActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BuscarProdBPDescActionPerformed
-        String desc = txtDescBP.getText().trim().toLowerCase();
-        if (!"".equals(desc)) {
-            NProducto np = new NProducto();
-            List<Producto> lista = np.listar();
-
-            DefaultTableModel modelo = new DefaultTableModel();
-
-            modelo.addColumn("Código");
-            modelo.addColumn("Descripción");
-            modelo.addColumn("Precio Unitario");
-            modelo.addColumn("Rubro");
-            modelo.addColumn("Tipo");
-
-            Locale localeAR = new Locale("es", "AR");
-            NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(localeAR);
-
-            boolean hayResultados = false;
-
-            for (Producto p : lista) {
-
-                boolean coincide = true;
-
-                // descripción
-                if (!desc.isEmpty()
-                        && !p.getDescripcion().toLowerCase().contains(desc)) {
-                    coincide = false;
-                }
-
-                if (coincide) {
-
-                    hayResultados = true;
-
-                    modelo.addRow(new Object[]{
-                        p.getCodigo(),
-                        p.getDescripcion(),
-                        formatoMoneda.format(p.getPrecioUnitario()),
-                        p.getIdRubroProducto(),
-                        p.getIdTipoProducto()
-                    });
-                }
-            }
-
-            tablaProductosV.setModel(modelo);
-            formatearTablaProductosV();
-
-            if (!hayResultados) {
-                JOptionPane.showMessageDialog(this, "No se encontraron productos.");
-            }
-        } else {
+        if (Utilidades.Busqueda.palabras(txtDescBP.getText()).isEmpty()) {
             JOptionPane.showMessageDialog(this, "Debe ingresar el nombre del producto.");
+            return;
         }
-
+        filtrarProductosV(false, true);
     }//GEN-LAST:event_BuscarProdBPDescActionPerformed
 
     private void AgregarProdBPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_AgregarProdBPActionPerformed
@@ -7975,14 +7857,14 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelOfertas.setVisible(false);
         btnGestionarP.setBackground(new Color(38, 90, 142));
         btnListasP.setBackground(new Color(20, 52, 83));
+        vistaInventario = VISTA_TODOS;
+        cargarRubrosInventario();
         cargarTablaProductosP();
-        actualizarDatosInventario();
         cargarRubro(cbRubroP);
         cargarProveedor(cbProveedorP);
         cbIVAP.removeAllItems();
         cargarIva(cbIVAP);
-        cargarRubro(cbRubroP1);
-        RubroProducto rubro = (RubroProducto) cbRubroP1.getSelectedItem();
+        RubroProducto rubro = (RubroProducto) cbRubroP.getSelectedItem();
         if (rubro != null) {
             cargarTipoProducto(cbTipoP, rubro);
         }
@@ -8059,7 +7941,9 @@ public class PPanelAMP extends javax.swing.JFrame {
             int codigo = Integer.parseInt(codigoTexto);
             try {
                 Producto productoExistente = nProducto.buscarPorCodigo(codigoTexto);
-                JOptionPane.showMessageDialog(this, "Ya existe un producto con el código: " + codigo);
+                JOptionPane.showMessageDialog(this, productoExistente.isActivo()
+                        ? "Ya existe un producto con el código: " + codigo
+                        : "El código " + codigo + " pertenece a un producto eliminado. Restauralo desde Eliminados o usá otro código.");
                 txtCodP.requestFocus();
                 return false;
             } catch (Exception e) {
@@ -8189,8 +8073,9 @@ public class PPanelAMP extends javax.swing.JFrame {
                 Producto productoExistente = nProducto.buscarPorCodigo(codigoTexto);
 
                 if (productoExistente != null) {
-                    JOptionPane.showMessageDialog(this,
-                            "Ya existe otro producto con el código: " + codigo);
+                    JOptionPane.showMessageDialog(this, productoExistente.isActivo()
+                            ? "Ya existe otro producto con el código: " + codigo
+                            : "El código " + codigo + " pertenece a un producto eliminado. Restauralo desde Eliminados o usá otro código.");
 
                     txtCodP.requestFocus();
                     return false;
@@ -8362,75 +8247,39 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void actualizarDatosInventario() {
         NProducto np = new NProducto();
-        int totalProductos = 0;
+        List<Producto> activos = VISTA_ELIMINADOS.equals(vistaInventario) ? np.listar() : productosInventario;
         int stockTotal = 0;
-        int totalProveedores = 0;
         int stockBajo = 0;
         int sinStock = 0;
-        List<Producto> listaProductos = np.listar();
-        for (Producto p : listaProductos) {
-            totalProductos += 1;
-            stockTotal += p.getIdStockProducto().getStockAct();
-            if (p.getIdStockProducto().getStockAct() < p.getIdStockProducto().getStockMin() && p.getIdStockProducto().getStockAct() > 0) {
+        for (Producto p : activos) {
+            stockTotal += NProducto.stockActual(p);
+            if (NProducto.bajoStock(p)) {
                 stockBajo += 1;
             }
-            if (p.getIdStockProducto().getStockAct() == 0) {
+            if (NProducto.sinStock(p)) {
                 sinStock += 1;
             }
         }
+        lblTotalProductosP.setText(String.valueOf(activos.size()));
+        lblStockTotalP.setText(String.valueOf(stockTotal));
+        btnBajoStockP.setText(String.valueOf(stockBajo));
+        btnSinStockP.setText(String.valueOf(sinStock));
         try {
-            NProveedor npr = new NProveedor();
-            List<Proveedor> listaProveedores = npr.listar();
-            for (Proveedor pr : listaProveedores) {
-                totalProveedores += 1;
-            }
-            lblTotalProductosP.setText(String.valueOf(totalProductos));
-            lblStockTotalP.setText(String.valueOf(stockTotal));
-            lblTotalProveedoresP.setText(String.valueOf(totalProveedores));
-            btnBajoStockP.setText(String.valueOf(stockBajo));
-            btnSinStockP.setText(String.valueOf(sinStock));
+            List<Producto> eliminados = VISTA_ELIMINADOS.equals(vistaInventario) ? productosInventario
+                    : np.listarEliminados();
+            btnEliminadosP.setText(String.valueOf(eliminados.size()));
+        } catch (Exception e) {
+            btnEliminadosP.setText("-");
+        }
+        try {
+            lblTotalProveedoresP.setText(String.valueOf(new NProveedor().listar().size()));
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
+
     private void EliminarPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_EliminarPActionPerformed
-        int fila = tablaProductosP.getSelectedRow();
-        if (fila == -1) {
-            JOptionPane.showMessageDialog(this, "Debe seleccionar un producto de la lista para eliminar un producto");
-        } else {
-            try {
-                int colCodigo = tablaProductosP
-                        .getColumn("Código")
-                        .getModelIndex();
-                int codigo = Integer.parseInt(
-                        tablaProductosP.getValueAt(fila, colCodigo).toString()
-                );
-                int opcion = JOptionPane.showConfirmDialog(
-                        this,
-                        "¿Está seguro que desea eliminar el producto?",
-                        "Confirmar eliminación",
-                        JOptionPane.YES_NO_OPTION
-                );
-                if (opcion != JOptionPane.YES_OPTION) {
-                    return;
-                }
-                NProducto np = new NProducto();
-                boolean eliminado = np.eliminarPorCodigo(codigo);
-                if (eliminado) {
-                    JOptionPane.showMessageDialog(this,
-                            "Producto eliminado correctamente.");
-                    cargarTablaProductosP();
-                } else {
-                    JOptionPane.showMessageDialog(this,
-                            "No se encontró el producto.");
-                }
-            } catch (Exception e) {
-                JOptionPane.showMessageDialog(this,
-                        "Error: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        actualizarDatosInventario();
+        bajaORestauracionSeleccionado();
     }//GEN-LAST:event_EliminarPActionPerformed
 
     private void btnInformes4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnInformes4ActionPerformed
@@ -8679,34 +8528,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private void cargarTablaProductosP() {
-        Locale localeAR = new Locale("es", "AR");
-        NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(localeAR);
-        DefaultTableModel modelo = new DefaultTableModel();
-
-        modelo.addColumn("Código");
-        modelo.addColumn("Descripción");
-        modelo.addColumn("Rubro");
-        modelo.addColumn("Tipo");
-        modelo.addColumn("Stock");
-        modelo.addColumn("Precio Unitario");
-        modelo.addColumn("Proveedor");
-
-        NProducto np = new NProducto();
-
-        for (Producto p : np.listar()) {
-            modelo.addRow(new Object[]{
-                p.getCodigo(),
-                p.getDescripcion(),
-                p.getIdRubroProducto().getDescripcion(),
-                p.getIdTipoProducto().getDescripcion(),
-                p.getIdStockProducto().getStockAct(),
-                formatoMoneda.format(p.getPrecioUnitario()),
-                p.getIdProveedor().getNombre()
-            });
-        }
-
-        tablaProductosP.setModel(modelo);
-        formatearTablaProductosP();
+        recargarInventario();
     }
 
     private void formatearTablaProductosP() {
@@ -9017,27 +8839,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnEliminarProveedorActionPerformed
 
     private void btnBuscarProveedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarProveedorActionPerformed
-        try {
-            String nombre = txtBuscarRazonSocial.getText();
-            String rubro = txtBuscarRubro.getText();
-            String estado = cbBuscarEstado.getSelectedItem().toString();
-
-            NProveedor negocioProveedor = new NProveedor();
-
-            ArrayList<Proveedor> proveedores
-                    = negocioProveedor.buscar(nombre, rubro, estado);
-
-            mostrarProveedoresEnTabla(proveedores);
-
-        } catch (Exception e) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    e.getMessage(),
-                    "Error al buscar proveedores",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
+        buscarProveedores(true);
     }//GEN-LAST:event_btnBuscarProveedorActionPerformed
 
     private void btnExportarProveedoresActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarProveedoresActionPerformed
@@ -9649,10 +9451,18 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnFiltrarProductoActionPerformed
 
     private void btnLimpiarFiltroProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarFiltroProductoActionPerformed
-        txtCodigoPP.setText("");
-        txtDescripcionPP.setText("");
-        cbRubroP1.setSelectedIndex(0);
-        cbStockP.setSelectedIndex(0);
+        ajustandoFiltrosInventario = true;
+        try {
+            txtCodigoPP.setText("");
+            txtDescripcionPP.setText("");
+            if (cbRubroP1.getItemCount() > 0) {
+                cbRubroP1.setSelectedIndex(0);
+            }
+            cbStockP.setSelectedIndex(0);
+        } finally {
+            ajustandoFiltrosInventario = false;
+        }
+        vistaInventario = VISTA_TODOS;
         cargarTablaProductosP();
     }//GEN-LAST:event_btnLimpiarFiltroProductoActionPerformed
 
@@ -9949,6 +9759,10 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void chkRolInfOperativosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkRolInfOperativosActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_chkRolInfOperativosActionPerformed
+
+    private void AgregarStockPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_AgregarStockPActionPerformed
+        agregarStockSeleccionado();
+    }//GEN-LAST:event_AgregarStockPActionPerformed
 
     private void configurarInformeVentasDia() {
         tablaMetodosPagoInformeCaja.setModel(modeloInformeVentasDia());
@@ -11197,66 +11011,468 @@ public class PPanelAMP extends javax.swing.JFrame {
         cajaPanel.setVisible(false);
     }
 
-    private void filtrarProductosP() {
+    private static final String VISTA_TODOS = "TODOS";
+    private static final String VISTA_SIN_STOCK = "SIN_STOCK";
+    private static final String VISTA_BAJO_STOCK = "BAJO_STOCK";
+    private static final String VISTA_ELIMINADOS = "ELIMINADOS";
+    private String vistaInventario = VISTA_TODOS;
+    private List<Producto> productosInventario = new ArrayList<>();
+    private boolean ajustandoFiltrosInventario;
+    private javax.swing.Timer demoraFiltroInventario;
+    private javax.swing.Timer demoraFiltroProductosV;
+    private javax.swing.Timer demoraBusquedaProveedores;
 
-        NProducto np = new NProducto();
-        List<Producto> lista = np.listar();
+    private void configurarInventario() {
+        demoraFiltroInventario = new javax.swing.Timer(220, e -> aplicarFiltrosInventario());
+        demoraFiltroInventario.setRepeats(false);
+        javax.swing.event.DocumentListener alEscribir = alCambiarTexto(demoraFiltroInventario);
+        txtCodigoPP.getDocument().addDocumentListener(alEscribir);
+        txtDescripcionPP.getDocument().addDocumentListener(alEscribir);
+        txtCodigoPP.addActionListener(e -> aplicarFiltrosInventario());
+        txtDescripcionPP.addActionListener(e -> aplicarFiltrosInventario());
+        txtCodigoPP.setToolTipText("C\u00f3digo o parte del c\u00f3digo");
+        txtDescripcionPP.setToolTipText("Palabras de la descripci\u00f3n, rubro, tipo o proveedor, en cualquier orden");
+        cbRubroP1.addActionListener(e -> {
+            if (!ajustandoFiltrosInventario) {
+                aplicarFiltrosInventario();
+            }
+        });
+        cbStockP.addActionListener(e -> {
+            if (!ajustandoFiltrosInventario) {
+                aplicarFiltrosInventario();
+            }
+        });
+        btnSinStockP.addActionListener(e -> cambiarVistaInventario(VISTA_SIN_STOCK));
+        btnBajoStockP.addActionListener(e -> cambiarVistaInventario(VISTA_BAJO_STOCK));
+        btnEliminadosP.addActionListener(e -> cambiarVistaInventario(VISTA_ELIMINADOS));
+        btnSinStockP.setToolTipText("Ver los productos sin stock");
+        btnBajoStockP.setToolTipText("Ver los productos con stock por debajo del m\u00ednimo");
+        btnEliminadosP.setToolTipText("Ver los productos dados de baja");
+        AgregarStockP.setToolTipText("Agregar stock al producto seleccionado");
+        tablaProductosP.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2 && tablaProductosP.getSelectedRow() >= 0
+                        && !VISTA_ELIMINADOS.equals(vistaInventario)) {
+                    AgregarStockP.doClick();
+                }
+            }
+        });
+        atenuarDeshabilitados(ModificarP, AgregarStockP);
+        cargarRubrosInventario();
+    }
 
-        String codigo = txtCodigoPP.getText().trim();
-        String descripcion = txtDescripcionPP.getText().trim();
-
-        if (!codigo.isEmpty()) {
-            lista = lista.stream()
-                    .filter(p -> String.valueOf(p.getCodigo()).toLowerCase()
-                    .contains(codigo.toLowerCase()))
-                    .collect(Collectors.toList());
-
-        } else if (!descripcion.isEmpty()) {
-            lista = lista.stream()
-                    .filter(p -> p.getDescripcion() != null
-                    && p.getDescripcion().toLowerCase()
-                            .contains(descripcion.toLowerCase()))
-                    .collect(Collectors.toList());
-
-        } else {
-            RubroProducto rubro = (RubroProducto) cbRubroP1.getSelectedItem();
-            int opcionStock = cbStockP.getSelectedIndex();
-
-            if (rubro != null) {
-                lista = lista.stream()
-                        .filter(p -> p.getIdRubroProducto() != null
-                        && p.getIdRubroProducto().getIdRubroProducto() == rubro.getIdRubroProducto())
-                        .collect(Collectors.toList());
+    private javax.swing.event.DocumentListener alCambiarTexto(javax.swing.Timer demora) {
+        return new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                demora.restart();
             }
 
-            if (opcionStock == 1) {
-                lista.sort(Comparator.comparingInt(this::obtenerStock));
-            } else if (opcionStock == 2) {
-                lista.sort(Comparator.comparingInt(this::obtenerStock).reversed());
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                demora.restart();
             }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+            }
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private void cargarRubrosInventario() {
+        int idPrevio = rubroInventarioSeleccionado();
+        ajustandoFiltrosInventario = true;
+        try {
+            JComboBox combo = cbRubroP1;
+            cargarRubro(combo);
+            combo.insertItemAt(new RubroProducto(0, "Todos"), 0);
+            combo.setSelectedIndex(0);
+            for (int i = 1; i < combo.getItemCount(); i++) {
+                if (combo.getItemAt(i) instanceof RubroProducto rp && rp.getIdRubroProducto() == idPrevio) {
+                    combo.setSelectedIndex(i);
+                    break;
+                }
+            }
+        } finally {
+            ajustandoFiltrosInventario = false;
         }
-
-        cargarTablaProductos(lista);
     }
 
-    private int obtenerStock(Producto p) {
-        return p.getIdStockProducto() != null ? p.getIdStockProducto().getStockAct() : 0;
+    private int rubroInventarioSeleccionado() {
+        return cbRubroP1.getSelectedItem() instanceof RubroProducto rp ? rp.getIdRubroProducto() : 0;
     }
 
-    private void cargarTablaProductos(List<Producto> lista) {
-        DefaultTableModel modelo = (DefaultTableModel) tablaProductosP.getModel();
-        modelo.setRowCount(0);
+    private void cambiarVistaInventario(String vista) {
+        vistaInventario = vista.equals(vistaInventario) ? VISTA_TODOS : vista;
+        recargarInventario();
+    }
 
+    private void recargarInventario() {
+        NProducto np = new NProducto();
+        try {
+            productosInventario = VISTA_ELIMINADOS.equals(vistaInventario) ? np.listarEliminados() : np.listar();
+        } catch (Exception e) {
+            productosInventario = new ArrayList<>();
+            JOptionPane.showMessageDialog(this, "No se pudieron cargar los productos: " + e.getMessage(),
+                    "Inventario", JOptionPane.ERROR_MESSAGE);
+        }
+        aplicarFiltrosInventario();
+        actualizarDatosInventario();
+    }
+
+    private void aplicarFiltrosInventario() {
+        if (demoraFiltroInventario != null) {
+            demoraFiltroInventario.stop();
+        }
+        List<Producto> base = new ArrayList<>();
+        for (Producto p : productosInventario) {
+            if ((VISTA_SIN_STOCK.equals(vistaInventario) && !NProducto.sinStock(p))
+                    || (VISTA_BAJO_STOCK.equals(vistaInventario) && !NProducto.bajoStock(p))) {
+                continue;
+            }
+            base.add(p);
+        }
+        int orden = cbStockP.getSelectedIndex() == 1 ? NProducto.ORDEN_STOCK_ASC
+                : cbStockP.getSelectedIndex() == 2 ? NProducto.ORDEN_STOCK_DESC : NProducto.ORDEN_NINGUNO;
+        List<Producto> lista = NProducto.filtrar(base, txtCodigoPP.getText(), txtDescripcionPP.getText(),
+                rubroInventarioSeleccionado(), orden);
+        mostrarProductosInventario(lista);
+        actualizarVistaInventario(lista.size(), base.size());
+    }
+
+    private void mostrarProductosInventario(List<Producto> lista) {
+        String codigoPrevio = codigoProductoSeleccionadoP();
+        NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
+        DefaultTableModel modelo = new DefaultTableModel(new Object[]{"Código", "Descripción", "Rubro", "Tipo",
+            "Stock", "Precio Unitario", "Proveedor"}, 0) {
+            @Override
+            public boolean isCellEditable(int fila, int columna) {
+                return false;
+            }
+        };
         for (Producto p : lista) {
             modelo.addRow(new Object[]{
                 p.getCodigo(),
                 p.getDescripcion(),
                 p.getIdRubroProducto() != null ? p.getIdRubroProducto().getDescripcion() : "",
                 p.getIdTipoProducto() != null ? p.getIdTipoProducto().getDescripcion() : "",
-                obtenerStock(p),
-                p.getPrecioUnitario(),
+                NProducto.stockActual(p),
+                formatoMoneda.format(p.getPrecioUnitario()),
                 p.getIdProveedor() != null ? p.getIdProveedor().getNombre() : ""
             });
+        }
+        tablaProductosP.setModel(modelo);
+        formatearTablaProductosP();
+        seleccionarProductoP(codigoPrevio);
+    }
+
+    private String codigoProductoSeleccionadoP() {
+        int fila = tablaProductosP.getSelectedRow();
+        if (fila < 0 || tablaProductosP.getColumnCount() == 0) {
+            return null;
+        }
+        Object valor = tablaProductosP.getValueAt(fila, 0);
+        return valor == null ? null : valor.toString();
+    }
+
+    private void seleccionarProductoP(String codigo) {
+        if (codigo == null) {
+            return;
+        }
+        for (int i = 0; i < tablaProductosP.getRowCount(); i++) {
+            if (codigo.equals(String.valueOf(tablaProductosP.getValueAt(i, 0)))) {
+                tablaProductosP.setRowSelectionInterval(i, i);
+                tablaProductosP.scrollRectToVisible(tablaProductosP.getCellRect(i, 0, true));
+                return;
+            }
+        }
+    }
+
+    private void actualizarVistaInventario(int mostrados, int total) {
+        String titulo = switch (vistaInventario) {
+            case VISTA_SIN_STOCK -> "Inventario \u00b7 Sin stock";
+            case VISTA_BAJO_STOCK -> "Inventario \u00b7 Bajo stock";
+            case VISTA_ELIMINADOS -> "Inventario \u00b7 Eliminados";
+            default -> "Inventario";
+        };
+        titulo += mostrados == total ? " (" + total + ")" : " (" + mostrados + " de " + total + ")";
+        if (listaGestion.getBorder() instanceof javax.swing.border.TitledBorder borde) {
+            borde.setTitle(titulo);
+            listaGestion.repaint();
+        }
+        marcarBotonVista(btnSinStockP, VISTA_SIN_STOCK);
+        marcarBotonVista(btnBajoStockP, VISTA_BAJO_STOCK);
+        marcarBotonVista(btnEliminadosP, VISTA_ELIMINADOS);
+        boolean eliminados = VISTA_ELIMINADOS.equals(vistaInventario);
+        ModificarP.setEnabled(!eliminados);
+        AgregarStockP.setEnabled(!eliminados);
+        if (eliminados) {
+            EliminarP.setText("Restaurar");
+            EliminarP.setBackground(new Color(112, 175, 112));
+            EliminarP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/rehacer-blanco.png")));
+            EliminarP.setToolTipText("Volver a activar el producto seleccionado");
+        } else {
+            EliminarP.setText("Eliminar ");
+            EliminarP.setBackground(new Color(167, 51, 51));
+            EliminarP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/basura.png")));
+            EliminarP.setToolTipText("Dar de baja el producto seleccionado (se conserva su historial)");
+        }
+    }
+
+    private void marcarBotonVista(JButton boton, String vista) {
+        boolean activa = vista.equals(vistaInventario);
+        boton.setFont(boton.getFont().deriveFont(activa ? Font.BOLD : Font.PLAIN));
+        if (boton.getBorder() instanceof javax.swing.border.TitledBorder borde) {
+            String titulo = borde.getTitle().replace(" \u2713", "");
+            borde.setTitle(activa ? titulo + " \u2713" : titulo);
+            borde.setTitleFont(borde.getTitleFont().deriveFont(activa ? Font.BOLD : Font.PLAIN));
+            boton.repaint();
+        }
+    }
+
+    private void filtrarProductosP() {
+        recargarInventario();
+    }
+
+    private Producto productoSeleccionadoInventario() throws Exception {
+        String codigo = codigoProductoSeleccionadoP();
+        if (codigo == null) {
+            return null;
+        }
+        return new NProducto().buscarPorCodigo(codigo);
+    }
+
+    private void agregarStockSeleccionado() {
+        Producto p;
+        try {
+            p = productoSeleccionadoInventario();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Agregar stock", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (p == null) {
+            JOptionPane.showMessageDialog(this, "Seleccion\u00e1 un producto de la tabla para agregarle stock.",
+                    "Agregar stock", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (!p.isActivo()) {
+            JOptionPane.showMessageDialog(this, "El producto est\u00e1 dado de baja. Restauralo para agregarle stock.",
+                    "Agregar stock", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int actual = NProducto.stockActual(p);
+        int minimo = p.getIdStockProducto() == null ? 0 : p.getIdStockProducto().getStockMin();
+        int maximo = p.getIdStockProducto() == null ? 0 : p.getIdStockProducto().getStockMax();
+        int tope = Math.max(1, Math.min(NProducto.MAXIMO_A_AGREGAR, Integer.MAX_VALUE - Math.max(0, actual)));
+        javax.swing.JSpinner cantidad = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel(1, 1, tope, 1));
+        cantidad.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        JLabel resultante = new JLabel();
+        resultante.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        Runnable actualizar = () -> {
+            int nuevo = actual + (Integer) cantidad.getValue();
+            resultante.setText(String.valueOf(nuevo) + (maximo > 0 && nuevo > maximo ? "  (supera el m\u00e1ximo de " + maximo + ")" : ""));
+            resultante.setForeground(maximo > 0 && nuevo > maximo ? new Color(180, 90, 0) : new Color(20, 52, 83));
+        };
+        cantidad.addChangeListener(e -> actualizar.run());
+        actualizar.run();
+
+        JPanel panel = new JPanel(new java.awt.GridBagLayout());
+        java.awt.GridBagConstraints c = new java.awt.GridBagConstraints();
+        c.anchor = java.awt.GridBagConstraints.WEST;
+        c.insets = new java.awt.Insets(4, 4, 4, 12);
+        Font etiqueta = new Font("Segoe UI", Font.PLAIN, 14);
+        Font valor = new Font("Segoe UI", Font.BOLD, 14);
+        String[][] filas = {
+            {"Producto:", p.getCodigo() + " - " + p.getDescripcion()},
+            {"Stock actual:", actual + "   (m\u00ednimo " + minimo + (maximo > 0 ? ", m\u00e1ximo " + maximo : "") + ")"}
+        };
+        int y = 0;
+        for (String[] fila : filas) {
+            c.gridx = 0;
+            c.gridy = y;
+            JLabel l = new JLabel(fila[0]);
+            l.setFont(etiqueta);
+            panel.add(l, c);
+            c.gridx = 1;
+            JLabel v = new JLabel(fila[1]);
+            v.setFont(valor);
+            panel.add(v, c);
+            y++;
+        }
+        c.gridx = 0;
+        c.gridy = y;
+        JLabel lc = new JLabel("Cantidad a agregar:");
+        lc.setFont(etiqueta);
+        panel.add(lc, c);
+        c.gridx = 1;
+        c.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        panel.add(cantidad, c);
+        c.fill = java.awt.GridBagConstraints.NONE;
+        y++;
+        c.gridx = 0;
+        c.gridy = y;
+        JLabel lr = new JLabel("Stock resultante:");
+        lr.setFont(etiqueta);
+        panel.add(lr, c);
+        c.gridx = 1;
+        panel.add(resultante, c);
+
+        javax.swing.JFormattedTextField campo = ((javax.swing.JSpinner.DefaultEditor) cantidad.getEditor()).getTextField();
+        campo.setColumns(8);
+        campo.addAncestorListener(new javax.swing.event.AncestorListener() {
+            @Override
+            public void ancestorAdded(javax.swing.event.AncestorEvent e) {
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    campo.requestFocusInWindow();
+                    campo.selectAll();
+                });
+            }
+
+            @Override
+            public void ancestorRemoved(javax.swing.event.AncestorEvent e) {
+            }
+
+            @Override
+            public void ancestorMoved(javax.swing.event.AncestorEvent e) {
+            }
+        });
+
+        while (true) {
+            int opcion = JOptionPane.showConfirmDialog(this, panel, "Agregar stock",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (opcion != JOptionPane.OK_OPTION) {
+                return;
+            }
+            try {
+                campo.commitEdit();
+                break;
+            } catch (java.text.ParseException ex) {
+                JOptionPane.showMessageDialog(this, "Ingres\u00e1 una cantidad entera entre 1 y " + tope + ".",
+                        "Agregar stock", JOptionPane.WARNING_MESSAGE);
+            }
+        }
+        int aAgregar = (Integer) cantidad.getValue();
+        int nuevo = actual + aAgregar;
+        if (maximo > 0 && nuevo > maximo && JOptionPane.showConfirmDialog(this,
+                "El stock quedar\u00eda en " + nuevo + ", por encima del m\u00e1ximo (" + maximo + ").\n\u00bfAgregarlo igual?",
+                "Agregar stock", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            new NProducto().agregarStock(p, aAgregar);
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Agregar stock", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        recargarInventario();
+        seleccionarProductoP(String.valueOf(p.getCodigo()));
+        JOptionPane.showMessageDialog(this, "Stock de " + p.getDescripcion() + " actualizado: "
+                + actual + " \u2192 " + nuevo + ".", "Agregar stock", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void bajaORestauracionSeleccionado() {
+        String codigo = codigoProductoSeleccionadoP();
+        boolean restaurar = VISTA_ELIMINADOS.equals(vistaInventario);
+        if (codigo == null) {
+            JOptionPane.showMessageDialog(this, restaurar
+                    ? "Seleccion\u00e1 en la tabla el producto que quer\u00e9s restaurar."
+                    : "Debe seleccionar un producto de la lista para eliminar un producto");
+            return;
+        }
+        int fila = tablaProductosP.getSelectedRow();
+        String descripcion = String.valueOf(tablaProductosP.getValueAt(fila, 1));
+        String mensaje = restaurar
+                ? "\u00bfRestaurar el producto " + codigo + " - " + descripcion + "?\nVuelve a aparecer en el inventario y en las ventas."
+                : "\u00bfDar de baja el producto " + codigo + " - " + descripcion + "?\n"
+                + "No se podr\u00e1 vender, pero se conservan sus ventas y su historial.\n"
+                + "Pod\u00e9s recuperarlo despu\u00e9s desde Eliminados.";
+        if (JOptionPane.showConfirmDialog(this, mensaje, restaurar ? "Restaurar producto" : "Confirmar eliminaci\u00f3n",
+                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            NProducto np = new NProducto();
+            int cod = Integer.parseInt(codigo);
+            boolean hecho = restaurar ? np.restaurarPorCodigo(cod) : np.eliminarPorCodigo(cod);
+            if (hecho) {
+                JOptionPane.showMessageDialog(this, restaurar ? "Producto restaurado correctamente."
+                        : "Producto dado de baja correctamente.");
+            } else {
+                JOptionPane.showMessageDialog(this, "No se encontr\u00f3 el producto o ya estaba "
+                        + (restaurar ? "activo." : "dado de baja."));
+            }
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), restaurar ? "Restaurar producto" : "Eliminar producto",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+        recargarInventario();
+    }
+
+    private void configurarBusquedasEnVivo() {
+        demoraFiltroProductosV = new javax.swing.Timer(250, e -> filtrarProductosV(false, false));
+        demoraFiltroProductosV.setRepeats(false);
+        txtDescBP.getDocument().addDocumentListener(alCambiarTexto(demoraFiltroProductosV));
+        txtDescBP.addActionListener(e -> filtrarProductosV(false, true));
+        txtDescBP.setToolTipText("C\u00f3digo o palabras de la descripci\u00f3n, en cualquier orden");
+
+        demoraBusquedaProveedores = new javax.swing.Timer(300, e -> buscarProveedores(false));
+        demoraBusquedaProveedores.setRepeats(false);
+        javax.swing.event.DocumentListener proveedores = alCambiarTexto(demoraBusquedaProveedores);
+        txtBuscarRazonSocial.getDocument().addDocumentListener(proveedores);
+        txtBuscarRubro.getDocument().addDocumentListener(proveedores);
+        txtBuscarRazonSocial.addActionListener(e -> buscarProveedores(true));
+        txtBuscarRubro.addActionListener(e -> buscarProveedores(true));
+        txtBuscarRazonSocial.setToolTipText("Raz\u00f3n social (palabras en cualquier orden) o CUIT");
+    }
+
+    private void buscarProveedores(boolean avisar) {
+        if (demoraBusquedaProveedores != null) {
+            demoraBusquedaProveedores.stop();
+        }
+        try {
+            Object estado = cbBuscarEstado.getSelectedItem();
+            ArrayList<Proveedor> proveedores = new NProveedor().buscar(txtBuscarRazonSocial.getText(),
+                    txtBuscarRubro.getText(), estado == null ? "Todos" : estado.toString());
+            mostrarProveedoresEnTabla(proveedores);
+        } catch (Exception e) {
+            if (avisar) {
+                JOptionPane.showMessageDialog(this, e.getMessage(), "Error al buscar proveedores",
+                        JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    private void filtrarProductosV(boolean porRubro, boolean avisar) {
+        if (demoraFiltroProductosV != null) {
+            demoraFiltroProductosV.stop();
+        }
+        RubroProducto rubro = porRubro && cbRubroV.getSelectedItem() instanceof RubroProducto r ? r : null;
+        TipoProducto tipo = porRubro && cbTipoV.getSelectedItem() instanceof TipoProducto t ? t : null;
+        String texto = txtDescBP.getText();
+        DefaultTableModel modelo = new DefaultTableModel(new Object[]{"Código", "Descripción", "Precio Unitario",
+            "Rubro", "Tipo"}, 0);
+        NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
+        List<Producto> encontrados = NProducto.filtrar(new NProducto().listar(), "", texto,
+                rubro == null ? 0 : rubro.getIdRubroProducto(), NProducto.ORDEN_NINGUNO);
+        for (Producto p : encontrados) {
+            if (tipo != null && (p.getIdTipoProducto() == null
+                    || p.getIdTipoProducto().getIdTipoProducto() != tipo.getIdTipoProducto())) {
+                continue;
+            }
+            modelo.addRow(new Object[]{
+                p.getCodigo(),
+                p.getDescripcion(),
+                formatoMoneda.format(p.getPrecioUnitario()),
+                p.getIdRubroProducto(),
+                p.getIdTipoProducto()
+            });
+        }
+        tablaProductosV.setModel(modelo);
+        formatearTablaProductosV();
+        if (avisar && modelo.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "No se encontraron productos.");
         }
     }
 
@@ -11886,9 +12102,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton AGAceptar;
     private javax.swing.JPanel AccionGestion;
-    private javax.swing.JPanel AccionesProveedores;
     private javax.swing.JButton AgregarCliMP;
     private javax.swing.JButton AgregarProdBP;
+    private javax.swing.JButton AgregarStockP;
     private javax.swing.JButton AgregarV;
     private javax.swing.JButton BuscarCliMP;
     private javax.swing.JButton BuscarDescV;
@@ -12051,7 +12267,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnVolverAMovimientosT;
     private javax.swing.JButton btnVolverASeleccionC;
     private javax.swing.JButton btnVolverASeleccionC1;
-    private javax.swing.JPanel btnsGestion;
     private javax.swing.JPanel buscarPanel;
     private javax.swing.JPanel cajaPanel;
     private javax.swing.JButton cancelarMP1;

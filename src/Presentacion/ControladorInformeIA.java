@@ -73,6 +73,8 @@ public class ControladorInformeIA {
         }
     };
     private ResultadoInforme resultadoActual;
+    private long solicitudActual;
+    private final javax.swing.Timer demoraFiltros = new javax.swing.Timer(450, e -> generar(false));
 
     private JComboBox<Object> cmbVendedor;
     private JLabel lblTotalVendedor;
@@ -109,11 +111,16 @@ public class ControladorInformeIA {
         formatearTablaStock(c.tablaStock());
 
         c.lblEstado().setText("IA: " + negocio.descripcionIA());
-        c.btnGenerar().addActionListener(e -> generar());
+        c.btnGenerar().addActionListener(e -> generar(c.chkIA().isSelected()));
+        demoraFiltros.setRepeats(false);
+        c.fechaDesde().addPropertyChangeListener("date", e -> demoraFiltros.restart());
+        c.fechaHasta().addPropertyChangeListener("date", e -> demoraFiltros.restart());
+        c.cmbAgrupar().addActionListener(e -> demoraFiltros.restart());
+        c.spnPronosticar().addChangeListener(e -> demoraFiltros.restart());
         c.btnPDF().addActionListener(e -> exportarPDF());
         mostrarHtml("<html><body style='font-family:Segoe UI; font-size:12pt; color:#6b7280; padding:20px'>"
                 + "Generando el informe...</body></html>");
-        javax.swing.SwingUtilities.invokeLater(this::generar);
+        javax.swing.SwingUtilities.invokeLater(() -> generar(false));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -161,7 +168,7 @@ public class ControladorInformeIA {
                 .filter(v -> v.cantidad() > 0)
                 .map(v -> new ItemRanking(v.usuario(), v.cantidad(), v.cantidad()))
                 .toList();
-        poner(panelVendedorTorta, new ChartPanel(
+        poner(panelVendedorTorta, grafico(
                 GraficosInformeIA.tortaCantidades("Total de ventas por usuario", cantidades, "ventas")));
         mostrarVendedorSeleccionado();
     }
@@ -174,31 +181,33 @@ public class ControladorInformeIA {
                 + FormatoAR.pesos(v.ingresos()) + "</b> &nbsp;·&nbsp; " + v.cantidad() + " ventas"
                 + " &nbsp;·&nbsp; Ticket promedio: " + FormatoAR.pesos(v.ticketPromedio())
                 + (v.cantidad() == 0 ? " &nbsp;<i>(sin ventas en el período)</i>" : "") + "</html>");
-        poner(panelVendedorBarras, new ChartPanel(GraficosInformeIA.ventasVendedor(v, resultadoActual.informe().granularidad())));
+        poner(panelVendedorBarras, grafico(GraficosInformeIA.ventasVendedor(v, resultadoActual.informe().granularidad())));
     }
 
-    private void generar() {
+    private void generar(boolean usarIA) {
+        demoraFiltros.stop();
         if (c.fechaDesde().getDate() == null || c.fechaHasta().getDate() == null) {
-            JOptionPane.showMessageDialog(c.ventana(), "Completá las dos fechas.");
+            c.lblEstado().setText("Completá las dos fechas para generar el informe.");
             return;
         }
         LocalDate desde = aLocalDate(c.fechaDesde().getDate());
         LocalDate hasta = aLocalDate(c.fechaHasta().getDate());
+        if (hasta.isBefore(desde)) {
+            c.lblEstado().setText("La fecha 'hasta' es anterior a 'desde'.");
+            return;
+        }
         Granularidad g = (Granularidad) c.cmbAgrupar().getSelectedItem();
         int horizonte = (Integer) c.spnPronosticar().getValue();
-        boolean usarIA = c.chkIA().isSelected();
+        long solicitud = ++solicitudActual;
 
-        c.btnGenerar().setEnabled(false);
         c.btnPDF().setEnabled(false);
         c.ventana().setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        c.lblEstado().setText(usarIA
-                ? "Calculando estadísticas y redactando con la IA (con Ollama puede tardar un par de minutos)..."
-                : "Calculando estadísticas...");
+        c.lblEstado().setText("Calculando estadísticas...");
 
         new SwingWorker<ResultadoInforme, Void>() {
             @Override
             protected ResultadoInforme doInBackground() throws Exception {
-                InformeIA informe = negocio.generar(desde, hasta, g, horizonte, usarIA);
+                InformeIA informe = negocio.generar(desde, hasta, g, horizonte, false);
                 ResumenDevoluciones devoluciones = null;
                 try {
                     devoluciones = new DEstadistica().resumirDevoluciones(desde, hasta);
@@ -210,16 +219,20 @@ public class ControladorInformeIA {
 
             @Override
             protected void done() {
+                if (solicitud != solicitudActual) {
+                    return;
+                }
                 c.ventana().setCursor(Cursor.getDefaultCursor());
-                c.btnGenerar().setEnabled(true);
                 try {
                     ResultadoInforme resultado = get();
                     resultadoActual = resultado;
-                    InformeIA informe = resultado.informe();
-                    mostrar(informe, resultado.devoluciones());
+                    mostrar(resultado.informe(), resultado.devoluciones());
                     c.btnPDF().setEnabled(true);
-                    c.lblEstado().setText(informe.errorIA() != null ? informe.errorIA()
-                            : "Informe generado · IA: " + (usarIA ? negocio.descripcionIA() : "no usada"));
+                    if (usarIA) {
+                        redactarConIA(solicitud, resultado);
+                    } else {
+                        c.lblEstado().setText("Informe actualizado · IA: no usada");
+                    }
                 } catch (Exception ex) {
                     Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
                     c.lblEstado().setText("Error: " + causa.getMessage());
@@ -229,6 +242,42 @@ public class ControladorInformeIA {
                 }
             }
         }.execute();
+    }
+
+    private void redactarConIA(long solicitud, ResultadoInforme base) {
+        c.lblEstado().setText("Gráficos actualizados. Redactando el análisis con la IA "
+                + "(con Ollama puede tardar un par de minutos)...");
+        new SwingWorker<InformeIA, Void>() {
+            @Override
+            protected InformeIA doInBackground() {
+                return negocio.conIA(base.informe());
+            }
+
+            @Override
+            protected void done() {
+                if (solicitud != solicitudActual) {
+                    return;
+                }
+                try {
+                    InformeIA informe = get();
+                    resultadoActual = new ResultadoInforme(informe, base.devoluciones());
+                    mostrarAnalisis(informe, base.devoluciones());
+                    c.lblEstado().setText(informe.errorIA() != null ? informe.errorIA()
+                            : "Informe generado · IA: " + negocio.descripcionIA());
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    c.lblEstado().setText("No se pudo redactar con la IA: " + causa.getMessage());
+                }
+            }
+        }.execute();
+    }
+
+    private void mostrarAnalisis(InformeIA inf, ResumenDevoluciones devoluciones) {
+        java.time.LocalDateTime generado = java.time.LocalDateTime.now();
+        mostrarHtml(DocumentoInformeHtml.analisis(inf, devoluciones, generado,
+                inf.analisis() != null && !inf.analisis().fuente().startsWith("Automático") ? negocio.descripcionIA() : null));
+        c.txtCalidad().setText(DocumentoInformeHtml.calidad(inf, generado));
+        c.txtCalidad().setCaretPosition(0);
     }
 
     private void mostrar(InformeIA inf, ResumenDevoluciones devoluciones) {
@@ -244,24 +293,20 @@ public class ControladorInformeIA {
         colorear(c.lblVentasVar(), k.variacionCantidad());
         colorear(c.lblTicketVar(), k.variacionTicket());
 
-        java.time.LocalDateTime generado = java.time.LocalDateTime.now();
-        mostrarHtml(DocumentoInformeHtml.analisis(inf, devoluciones, generado,
-                inf.analisis() != null && !inf.analisis().fuente().startsWith("Automático") ? negocio.descripcionIA() : null));
-        c.txtCalidad().setText(DocumentoInformeHtml.calidad(inf, generado));
-        c.txtCalidad().setCaretPosition(0);
+        mostrarAnalisis(inf, devoluciones);
 
         JPanel pron = c.panelPronostico();
         pron.removeAll();
-        pron.add(new ChartPanel(GraficosInformeIA.ventasYPronostico(inf)), BorderLayout.CENTER);
+        pron.add(grafico(GraficosInformeIA.ventasYPronostico(inf)), BorderLayout.CENTER);
         pron.add(new JLabel(textoPronostico(inf)), BorderLayout.SOUTH);
         pron.revalidate();
         pron.repaint();
 
-        poner(c.panelProductos(), new ChartPanel(GraficosInformeIA.productos(inf.topProductos())));
-        poner(c.panelDias(), new ChartPanel(GraficosInformeIA.promedioPorDia(inf.promedioPorDiaSemana())));
-        poner(c.panelTortaRubros(), new ChartPanel(GraficosInformeIA.torta(
+        poner(c.panelProductos(), grafico(GraficosInformeIA.productos(inf.topProductos())));
+        poner(c.panelDias(), grafico(GraficosInformeIA.promedioPorDia(inf.promedioPorDiaSemana())));
+        poner(c.panelTortaRubros(), grafico(GraficosInformeIA.torta(
                 NLecturasGraficos.TITULO_RUBROS, inf.ventasPorRubro())));
-        poner(c.panelTortaPagos(), new ChartPanel(GraficosInformeIA.torta(
+        poner(c.panelTortaPagos(), grafico(GraficosInformeIA.torta(
                 NLecturasGraficos.TITULO_MEDIOS, inf.ventasPorMetodoPago())));
 
         mostrarVendedores(inf);
@@ -286,6 +331,18 @@ public class ControladorInformeIA {
             tabla.getColumnModel().getColumn(i).setCellRenderer(centro);
         }
         tabla.setRowHeight(30);
+    }
+
+    static ChartPanel grafico(org.jfree.chart.JFreeChart chart) {
+        ChartPanel panel = new ChartPanel(chart, true);
+        panel.setMinimumDrawWidth(0);
+        panel.setMinimumDrawHeight(0);
+        panel.setMaximumDrawWidth(4000);
+        panel.setMaximumDrawHeight(3000);
+        panel.setMouseWheelEnabled(false);
+        panel.setDomainZoomable(false);
+        panel.setRangeZoomable(false);
+        return panel;
     }
 
     private static void poner(JPanel panel, ChartPanel grafico) {

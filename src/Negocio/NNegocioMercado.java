@@ -4,14 +4,12 @@ import Conexiones.ConfigIA;
 import Conexiones.ServicioIA;
 import Datos.DAnalisisVentas;
 import Datos.DAnalisisVentas.VentaProducto;
-import Datos.DMercadoLibre.MasVendido;
 import Datos.DMercadoLibre.Tendencia;
 import Modelos.InformeIA.AnalisisIA;
 import Modelos.InformeIA.Hallazgo;
 import Modelos.InformeIA.Recomendacion;
 import Modelos.Producto;
 import Negocio.NMercado.Coincidencia;
-import Negocio.NMercado.FilaMasVendido;
 import Negocio.NMercado.FilaTendencia;
 import Negocio.NMercado.Resumen;
 import Negocio.NMercado.Seccion;
@@ -60,12 +58,8 @@ public class NNegocioMercado {
         }
     }
 
-    public record PrecioComparado(String categoria, int posicion, String titulo, Double precioML,
-            ProductoNegocio propio, Double diferenciaPct, String url) {
-    }
-
     public record Indicadores(int busquedas, int cubiertas, int sinCatalogo, int stockBajo, int sePocoVende,
-            int vendesBien, int propiosEnTendencia, boolean masVendidosDisponible) {
+            int vendesBien, int propiosEnTendencia) {
 
         public double coberturaPct() {
             return busquedas == 0 ? 0 : 100.0 * cubiertas / busquedas;
@@ -73,7 +67,7 @@ public class NNegocioMercado {
     }
 
     public record Comparacion(LocalDate fechaMercado, LocalDate desde, LocalDate hasta, Indicadores indicadores,
-            List<FilaMercado> mercado, List<FilaPropia> propios, List<PrecioComparado> precios,
+            List<FilaMercado> mercado, List<FilaPropia> propios,
             List<Hallazgo> hallazgos, AnalisisIA analisis, String avisoIA) {
     }
 
@@ -178,37 +172,15 @@ public class NNegocioMercado {
             top.add(new FilaPropia(pn, busquedas));
         }
 
-        boolean masVendidosDisponible = false;
-        List<PrecioComparado> precios = new ArrayList<>();
-        for (Seccion s : resumen.secciones()) {
-            if (s.actualizacion() == null || s.actualizacion().masVendidosOk()) {
-                masVendidosDisponible |= !s.masVendidos().isEmpty() || s.actualizacion() != null;
-            }
-            for (FilaMasVendido f : s.masVendidos()) {
-                MasVendido m = f.masVendido();
-                ProductoNegocio propio = null;
-                if (!f.coincidencias().isEmpty()) {
-                    Coincidencia c = f.coincidencias().get(0);
-                    propio = propios.getOrDefault(c.codigo(), producto(c.codigo(), c.descripcion(), 0, 0, 0,
-                            porCodigo.get(c.codigo())));
-                }
-                Double precioML = m.precio() == null ? null : m.precio().doubleValue();
-                Double dif = propio != null && propio.precio() != null && propio.precio() > 0 && precioML != null
-                        && precioML > 0 ? 100.0 * (propio.precio() / precioML - 1) : null;
-                precios.add(new PrecioComparado(s.categoria().nombre(), m.posicion(),
-                        m.titulo() == null ? "Producto " + m.idML() : m.titulo(), precioML, propio, dif, m.url()));
-            }
-        }
-
         Indicadores ind = new Indicadores(filas.size(),
                 (int) filas.stream().filter(f -> f.estado() != Estado.NO_LO_TENES).count(),
                 contar(filas, Estado.NO_LO_TENES), contar(filas, Estado.STOCK_BAJO),
                 contar(filas, Estado.SE_VENDE_POCO), contar(filas, Estado.VENDES_BIEN),
-                (int) top.stream().filter(FilaPropia::enTendencia).count(), masVendidosDisponible);
+                (int) top.stream().filter(FilaPropia::enTendencia).count());
 
         List<Hallazgo> hallazgos = new ArrayList<>();
-        AnalisisIA automatico = hallazgosYAnalisis(resumen, ind, filas, top, precios, totalVendido, hallazgos);
-        return new Comparacion(resumen.fecha(), desde, hasta, ind, filas, top, precios, hallazgos, automatico, null);
+        AnalisisIA automatico = hallazgosYAnalisis(resumen, ind, filas, top, totalVendido, hallazgos);
+        return new Comparacion(resumen.fecha(), desde, hasta, ind, filas, top, hallazgos, automatico, null);
     }
 
     private static ProductoNegocio producto(int codigo, String descripcion, double unidades, double importe,
@@ -244,7 +216,7 @@ public class NNegocioMercado {
     }
 
     private static AnalisisIA hallazgosYAnalisis(Resumen resumen, Indicadores ind, List<FilaMercado> filas,
-            List<FilaPropia> top, List<PrecioComparado> precios, double totalVendido, List<Hallazgo> h) {
+            List<FilaPropia> top, double totalVendido, List<Hallazgo> h) {
         List<String> interpretacion = new ArrayList<>();
         List<Recomendacion> recs = new ArrayList<>();
         List<String> alertas = new ArrayList<>();
@@ -338,33 +310,6 @@ public class NNegocioMercado {
                     "Baja", List.of(id)));
         }
 
-        if (!ind.masVendidosDisponible()) {
-            agregar(h, "masvendidos", 1, "El ranking de más vendidos de MercadoLibre todavía no está disponible: "
-                    + "la comparación usa las búsquedas en tendencia.");
-        } else {
-            List<PrecioComparado> conPrecio = precios.stream().filter(p -> p.diferenciaPct() != null).toList();
-            if (!conPrecio.isEmpty()) {
-                StringBuilder sb = new StringBuilder("Precios frente a los más vendidos de MercadoLibre: ");
-                for (int i = 0; i < Math.min(4, conPrecio.size()); i++) {
-                    PrecioComparado p = conPrecio.get(i);
-                    sb.append(i > 0 ? "; " : "").append("\"").append(p.propio().descripcion()).append("\" ")
-                            .append(FormatoAR.pesos(p.propio().precio())).append(" contra ")
-                            .append(FormatoAR.pesos(p.precioML())).append(" (puesto ").append(p.posicion())
-                            .append(" en ").append(p.categoria()).append(", ").append(signo(p.diferenciaPct()))
-                            .append(")");
-                }
-                String id = agregar(h, "precios", 2, sb.append(".").toString());
-                interpretacion.add(texto(h, id));
-                boolean masCaro = conPrecio.stream().anyMatch(p -> p.diferenciaPct() > 10);
-                if (masCaro) {
-                    recs.add(new Recomendacion("Revisar precios frente a MercadoLibre",
-                            "Algunos productos parecidos a los más vendidos de MercadoLibre están más caros en tu "
-                            + "negocio. Revisá costos y márgenes, o destacá lo que ofrecés y MercadoLibre no "
-                            + "(asesoramiento, entrega inmediata).", "Media", List.of(id)));
-                }
-            }
-        }
-
         String resumenTexto = "Comparado con MercadoLibre, tu catálogo cubre " + ind.cubiertas() + " de las "
                 + ind.busquedas() + " búsquedas en tendencia de tus rubros (" + pct(ind.coberturaPct()) + ")."
                 + (ind.stockBajo() == 1 ? " Hay 1 búsqueda en tendencia que coincide con un producto con stock bajo."
@@ -413,9 +358,9 @@ public class NNegocioMercado {
     private static final String INSTRUCCIONES = """
             Sos un asesor comercial de un comercio de materiales eléctricos de Argentina.
             Vas a recibir HALLAZGOS que comparan el negocio con MercadoLibre (búsquedas en tendencia de la
-            última semana en sus rubros y, si están, los más vendidos), calculados por el sistema AMPADMIN.
+            última semana en sus rubros), calculados por el sistema AMPADMIN.
             Cada hallazgo tiene un id (H1, H2...). Tu trabajo: explicar al dueño cómo está su negocio frente
-            al mercado y decirle qué hacer (qué comprar, qué mostrar, qué precios revisar, qué incorporar).
+            al mercado y decirle qué hacer (qué comprar, qué mostrar, qué incorporar).
 
             Reglas obligatorias:
             1. Usá SOLO números que aparezcan textualmente en los hallazgos. No hagas cuentas nuevas.
@@ -486,7 +431,7 @@ public class NNegocioMercado {
 
     private static Comparacion conAnalisis(Comparacion c, AnalisisIA a, String aviso) {
         return new Comparacion(c.fechaMercado(), c.desde(), c.hasta(), c.indicadores(), c.mercado(), c.propios(),
-                c.precios(), c.hallazgos(), a, aviso);
+                c.hallazgos(), a, aviso);
     }
 
     private static String unidades(double v) {
@@ -495,10 +440,6 @@ public class NNegocioMercado {
 
     private static String pct(double v) {
         return FormatoAR.pct(v);
-    }
-
-    private static String signo(double v) {
-        return (v > 0 ? "+" : "") + FormatoAR.pct(v);
     }
 
     static String capitalizar(String t) {

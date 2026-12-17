@@ -8,10 +8,8 @@ import Datos.DMercadoLibre;
 import Datos.DMercadoLibre.Actualizacion;
 import Datos.DMercadoLibre.Categoria;
 import Datos.DMercadoLibre.Cuenta;
-import Datos.DMercadoLibre.MasVendido;
 import Datos.DMercadoLibre.Tendencia;
 import Modelos.Producto;
-import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -44,11 +42,7 @@ public class NMercado {
     public record FilaTendencia(Tendencia tendencia, List<Coincidencia> coincidencias) {
     }
 
-    public record FilaMasVendido(MasVendido masVendido, List<Coincidencia> coincidencias) {
-    }
-
-    public record Seccion(Categoria categoria, Actualizacion actualizacion, List<FilaTendencia> tendencias,
-            List<FilaMasVendido> masVendidos) {
+    public record Seccion(Categoria categoria, Actualizacion actualizacion, List<FilaTendencia> tendencias) {
     }
 
     public record Resumen(LocalDate fecha, List<Seccion> secciones) {
@@ -171,8 +165,7 @@ public class NMercado {
         if (!forzar) {
             LocalDateTime reintento = LocalDateTime.now().minusMinutes(MINUTOS_ENTRE_REINTENTOS);
             for (Actualizacion a : datos.actualizaciones(hoy)) {
-                boolean completa = a.tendenciasOk() && a.masVendidosOk();
-                if (completa || (a.cuando() != null && a.cuando().isAfter(reintento))) {
+                if (a.tendenciasOk() || (a.cuando() != null && a.cuando().isAfter(reintento))) {
                     hechas.add(a.idCategoria());
                 }
             }
@@ -188,10 +181,8 @@ public class NMercado {
                 continue;
             }
             List<Tendencia> tendencias = new ArrayList<>();
-            List<MasVendido> masVendidos = new ArrayList<>();
             List<String> detalle = new ArrayList<>();
             boolean tendenciasOk = true;
-            boolean masVendidosOk = true;
 
             try {
                 if (consulta.get("/trends/" + sitio + "/" + cat.id()) instanceof List<?> lista) {
@@ -212,28 +203,7 @@ public class NMercado {
                 }
             }
 
-            try {
-                if (consulta.get("/highlights/" + sitio + "/category/" + cat.id()) instanceof Map<?, ?> m
-                        && m.get("content") instanceof List<?> contenido) {
-                    for (Object o : contenido) {
-                        if (o instanceof Map<?, ?> item && item.get("id") instanceof String id) {
-                            int posicion = item.get("position") instanceof Number n ? n.intValue() : masVendidos.size() + 1;
-                            String tipo = texto(item.get("type"));
-                            masVendidos.add(detalleMasVendido(consulta, cat.id(), posicion, id, tipo));
-                        }
-                    }
-                    masVendidos.sort(Comparator.comparingInt(MasVendido::posicion));
-                }
-            } catch (Fallo f) {
-                if (f.problema() == Problema.RED) {
-                    throw new Aviso(f.getMessage());
-                }
-                masVendidosOk = f.problema() == Problema.NO_ENCONTRADO;
-                if (!masVendidosOk) {
-                    detalle.add("Más vendidos: " + explicar(f));
-                }
-            }
-            datos.guardarResultado(hoy, cat.id(), tendencias, masVendidos, tendenciasOk, masVendidosOk,
+            datos.guardarResultado(hoy, cat.id(), tendencias, tendenciasOk,
                     detalle.isEmpty() ? null : String.join(" ", detalle));
         }
         return resumen(hoy);
@@ -242,36 +212,6 @@ public class NMercado {
     public Resumen ultimoResumen() throws Exception {
         LocalDate fecha = datos.ultimaFecha();
         return fecha == null ? new Resumen(null, List.of()) : resumen(fecha);
-    }
-
-    private MasVendido detalleMasVendido(Consulta consulta, String idCategoria, int posicion, String id, String tipo)
-            throws Fallo, Exception {
-        String titulo = null;
-        BigDecimal precio = null;
-        String url = null;
-        String ruta = switch (tipo == null ? "" : tipo) {
-            case "PRODUCT" -> "/products/" + id;
-            case "USER_PRODUCT" -> "/user-products/" + id;
-            default -> "/items/" + id;
-        };
-        try {
-            if (consulta.get(ruta) instanceof Map<?, ?> d) {
-                titulo = texto(d.get("title") != null ? d.get("title") : d.get("name"));
-                url = texto(d.get("permalink"));
-                Object p = d.get("price");
-                if (p == null && d.get("buy_box_winner") instanceof Map<?, ?> bbw) {
-                    p = bbw.get("price");
-                }
-                if (p instanceof Number n) {
-                    precio = new BigDecimal(n.toString());
-                }
-            }
-        } catch (Fallo f) {
-            if (f.problema() == Problema.RED) {
-                throw f;
-            }
-        }
-        return new MasVendido(idCategoria, posicion, id, tipo, titulo, precio, url);
     }
 
     private static String explicar(Fallo f) {
@@ -301,7 +241,7 @@ public class NMercado {
             try {
                 return cliente.get(ruta, token);
             } catch (Fallo f) {
-                if ((f.problema() != Problema.TOKEN_INVALIDO && f.problema() != Problema.SIN_PERMISO) || renovado) {
+                if (f.problema() != Problema.TOKEN_INVALIDO || renovado) {
                     throw f;
                 }
                 renovado = true;
@@ -316,7 +256,6 @@ public class NMercado {
         Map<String, Actualizacion> acts = new HashMap<>();
         datos.actualizaciones(fecha).forEach(a -> acts.put(a.idCategoria(), a));
         List<Tendencia> tendencias = datos.tendencias(fecha);
-        List<MasVendido> masVendidos = datos.masVendidos(fecha);
         Buscador buscador = new Buscador(productos.get());
 
         List<Seccion> secciones = new ArrayList<>();
@@ -327,13 +266,7 @@ public class NMercado {
                     ft.add(new FilaTendencia(t, buscador.coincidencias(t.keyword())));
                 }
             }
-            List<FilaMasVendido> fm = new ArrayList<>();
-            for (MasVendido m : masVendidos) {
-                if (m.idCategoria().equals(cat.id())) {
-                    fm.add(new FilaMasVendido(m, m.titulo() == null ? List.of() : buscador.coincidencias(m.titulo())));
-                }
-            }
-            secciones.add(new Seccion(cat, acts.get(cat.id()), ft, fm));
+            secciones.add(new Seccion(cat, acts.get(cat.id()), ft));
         }
         return new Resumen(fecha, secciones);
     }

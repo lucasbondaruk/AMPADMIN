@@ -71,7 +71,7 @@ public final class GeneradorPDFInformeIA {
                 doc.add(new Paragraph(a.resumen(), NORMAL));
             }
 
-            seccion(doc, "Ventas y pronóstico");
+            seccion(doc, "Ingresos y pronóstico");
             doc.add(imagen(GraficosInformeIA.ventasYPronostico(inf), 760, 380));
             lectura(doc, NLecturasGraficos.historialPronostico(inf.historico(), inf.granularidad()));
             pronostico(doc, inf.pronostico());

@@ -159,30 +159,46 @@ public class DProveedor {
 
         ArrayList<Proveedor> proveedores = new ArrayList<>();
 
-        String sql = "SELECT idProveedor, nombre, telefono, domicilio, mail, "
-                + "cuit, rubro, estado, fechaModificacion "
-                + "FROM dbo.Proveedor "
-                + "WHERE (nombre LIKE ? OR cuit LIKE ?) "
-                + "AND (rubro LIKE ? OR (? = '' AND rubro IS NULL)) ";
+        java.util.List<String> palabras = Utilidades.Busqueda.palabras(nombre);
+        String digitos = Utilidades.Busqueda.soloDigitos(nombre);
+        java.util.List<String> palabrasRubro = Utilidades.Busqueda.palabras(rubro);
+        java.util.List<String> parametros = new java.util.ArrayList<>();
 
-        if (!estado.equalsIgnoreCase("Todos")) {
-            sql += "AND estado = ? ";
+        StringBuilder sql = new StringBuilder("SELECT idProveedor, nombre, telefono, domicilio, mail, "
+                + "cuit, rubro, estado, fechaModificacion "
+                + "FROM dbo.Proveedor WHERE 1 = 1");
+
+        if (!palabras.isEmpty()) {
+            sql.append(" AND ((");
+            for (int i = 0; i < palabras.size(); i++) {
+                sql.append(i == 0 ? "" : " AND ").append(Utilidades.Busqueda.columnaLike("nombre"));
+                parametros.add(Utilidades.Busqueda.patronLike(palabras.get(i)));
+            }
+            sql.append(")");
+            if (!digitos.isEmpty()) {
+                sql.append(" OR REPLACE(REPLACE(REPLACE(ISNULL(cuit, ''), '-', ''), ' ', ''), '.', '') LIKE ?");
+                parametros.add("%" + digitos + "%");
+            }
+            sql.append(")");
         }
 
+        for (String palabra : palabrasRubro) {
+            sql.append(" AND ").append(Utilidades.Busqueda.columnaLike("rubro"));
+            parametros.add(Utilidades.Busqueda.patronLike(palabra));
+        }
+
+        if (!estado.equalsIgnoreCase("Todos")) {
+            sql.append(" AND estado = ?");
+            parametros.add(estado);
+        }
+
+        sql.append(" ORDER BY nombre");
+
         try (Connection con = conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
 
-            // El mismo texto busca tanto por Razón Social como por CUIT
-            ps.setString(1, "%" + nombre + "%");
-            ps.setString(2, "%" + nombre + "%");
-
-            // Filtro por rubro
-            ps.setString(3, "%" + rubro + "%");
-            ps.setString(4, rubro);
-
-            // Filtro por estado, salvo que esté seleccionado "Todos"
-            if (!estado.equalsIgnoreCase("Todos")) {
-                ps.setString(5, estado);
+            for (int i = 0; i < parametros.size(); i++) {
+                ps.setString(i + 1, parametros.get(i));
             }
 
             try (ResultSet rs = ps.executeQuery()) {

@@ -137,14 +137,14 @@ public class DAnalisisVentas {
                     WHERE v.fecha >= ? AND v.fecha < ? AND v.total > 0
                     GROUP BY dv.idProducto
                 ) vend ON vend.idProducto = p.idProducto
-                WHERE s.stockAct <= s.stockMin
-                   OR (vend.cantidad > 0 AND CAST(s.stockAct AS FLOAT) * ? < CAST(? AS FLOAT) * vend.cantidad)
+                WHERE @ACTIVOS AND (s.stockAct <= s.stockMin
+                   OR (vend.cantidad > 0 AND CAST(s.stockAct AS FLOAT) * ? < CAST(? AS FLOAT) * vend.cantidad))
                 ORDER BY CASE WHEN COALESCE(vend.cantidad, 0) = 0 THEN 1 ELSE 0 END,
                          CAST(s.stockAct AS FLOAT) / NULLIF(vend.cantidad, 0)
                 """;
         List<ProductoCritico> lista = new ArrayList<>();
         try (Connection con = conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+             PreparedStatement ps = con.prepareStatement(sql.replace("@ACTIVOS", DProducto.filtroActivos(con, "p")))) {
             setRango(ps, 1, hoy.minusDays(29), hoy);
             ps.setDouble(3, habiles);
             ps.setInt(4, diasAlerta);

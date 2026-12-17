@@ -124,12 +124,9 @@ public class NUsuario {
         if (texto == null || texto.trim().isEmpty()) {
             return todos;
         }
-        String t = texto.trim().toLowerCase();
         List<Usuario> filtrados = new ArrayList<>();
         for (Usuario u : todos) {
-            String nombre = (u.getUsuario() == null) ? "" : u.getUsuario().toLowerCase();
-            String mail = (u.getMail() == null) ? "" : u.getMail().toLowerCase();
-            if (nombre.contains(t) || mail.contains(t)) {
+            if (Utilidades.Busqueda.coincide(texto, u.getUsuario(), u.getMail())) {
                 filtrados.add(u);
             }
         }

@@ -53,13 +53,10 @@ public final class VincularMercadoLibre {
             NMercado.Resumen r = mercado.actualizar(true);
             System.out.println("   Datos del " + r.fecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ":");
             for (NMercado.Seccion s : r.secciones()) {
-                String mv = s.actualizacion() != null && !s.actualizacion().masVendidosOk()
-                        ? "todavía no habilitados por MercadoLibre"
-                        : s.masVendidos().size() + " productos";
                 System.out.println("   - " + s.categoria().nombre() + ": " + s.tendencias().size()
-                        + " búsquedas en tendencia, más vendidos: " + mv);
+                        + " búsquedas en tendencia");
             }
-            System.out.println("\nTodo listo. Ya podés abrir Informes > Mercado.");
+            System.out.println("\nTodo listo. Ya podés abrir Informes > Mi negocio y el mercado.");
         } catch (Exception e) {
             System.out.println("   La cuenta quedó vinculada, pero la prueba falló: " + e.getMessage());
         }

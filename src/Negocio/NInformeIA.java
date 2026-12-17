@@ -106,7 +106,30 @@ public class NInformeIA {
         List<VentasVendedor> vendedores = ventasPorVendedor(desde, hasta, g);
 
         return new InformeIA(desde, hasta, g, kpis, historico, pronostico, top, rubros, pagos, porDia, stock,
-                calidad, hallazgos.hallazgos(), vendedores, redaccion.analisis(), redaccion.error());
+                calidad, hallazgos.hallazgos(), vendedores, redaccion.analisis(), redaccion.error(),
+                periodoEnCurso(diarias, hasta, g));
+    }
+
+    static PuntoSerie periodoEnCurso(Map<LocalDate, Double> diarias, LocalDate hasta, Granularidad g) {
+        LocalDate inicio = g.inicioDePeriodo(hasta);
+        if (!g.siguiente(inicio).minusDays(1).isAfter(hasta)) {
+            return null;
+        }
+        double total = 0;
+        for (Map.Entry<LocalDate, Double> e : diarias.entrySet()) {
+            if (!e.getKey().isBefore(inicio) && !e.getKey().isAfter(hasta)) {
+                total += e.getValue();
+            }
+        }
+        return new PuntoSerie(inicio, total);
+    }
+
+    public InformeIA conIA(InformeIA inf) {
+        Redaccion r = redactar(inf.hallazgos(), inf.analisis(), true);
+        return new InformeIA(inf.desde(), inf.hasta(), inf.granularidad(), inf.kpis(), inf.historico(),
+                inf.pronostico(), inf.topProductos(), inf.ventasPorRubro(), inf.ventasPorMetodoPago(),
+                inf.promedioPorDiaSemana(), inf.stockCritico(), inf.calidad(), inf.hallazgos(), inf.vendedores(),
+                r.analisis(), r.error(), inf.periodoEnCurso());
     }
 
     record Redaccion(AnalisisIA analisis, String error) {}

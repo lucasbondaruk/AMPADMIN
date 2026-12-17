@@ -27,7 +27,7 @@ public class DPagoCuentaCorriente {
     private final SqlConection sqlCon = new SqlConection();
 
     public List<Object[]> buscarClientes(String razonSocial, String cuit) throws Exception {
-        String rs = razonSocial == null ? "" : razonSocial.trim();
+        List<String> palabras = Utilidades.Busqueda.palabras(razonSocial);
         String cu = cuit == null ? "" : cuit.replaceAll("[^0-9]", "");
         StringBuilder sql = new StringBuilder(
                 "SELECT c.*, ci.descripcion AS condIva FROM Cliente c "
@@ -35,8 +35,12 @@ public class DPagoCuentaCorriente {
                 + "WHERE UPPER(c.estado) = 'ACTIVO' AND (c.tipoCliente = 'Cuenta Corriente' "
                 + "OR EXISTS (SELECT 1 FROM dbo.Venta v WHERE v.idCliente = c.idCliente "
                 + "AND v.estado = 'Pendiente' AND v.modalidad = 'CuentaCorriente')) AND (1 = 0");
-        if (!rs.isEmpty()) {
-            sql.append(" OR c.razonSocial LIKE ?");
+        if (!palabras.isEmpty()) {
+            sql.append(" OR (");
+            for (int k = 0; k < palabras.size(); k++) {
+                sql.append(k == 0 ? "" : " AND ").append(Utilidades.Busqueda.columnaLike("c.razonSocial"));
+            }
+            sql.append(")");
         }
         if (!cu.isEmpty()) {
             sql.append(" OR REPLACE(REPLACE(REPLACE(c.cuit, '-', ''), ' ', ''), '.', '') LIKE ?");
@@ -46,8 +50,8 @@ public class DPagoCuentaCorriente {
         List<Object[]> lista = new ArrayList<>();
         try (Connection con = sqlCon.getConexion(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
             int i = 1;
-            if (!rs.isEmpty()) {
-                ps.setString(i++, "%" + rs + "%");
+            for (String palabra : palabras) {
+                ps.setString(i++, Utilidades.Busqueda.patronLike(palabra));
             }
             if (!cu.isEmpty()) {
                 ps.setString(i++, "%" + cu + "%");

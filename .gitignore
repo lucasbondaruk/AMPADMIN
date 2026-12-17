@@ -7,3 +7,6 @@
 
 # Configuración local de MercadoLibre (contiene el Client Secret)
 /ml.properties
+
+# Configuración local de la base de datos (contiene la contraseña)
+/db.properties

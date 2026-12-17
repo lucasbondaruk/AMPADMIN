@@ -37,6 +37,7 @@ public final class GraficosInformeIA {
     public static final Color AZUL = new Color(0x2a78d6);
     public static final Color NARANJA = new Color(0xeb6834);
     public static final Color ROJO = new Color(0xe34948);
+    public static final Color GRIS_EN_CURSO = new Color(0x8a8f98);
     private static final Color FONDO = new Color(0xfcfcfb);
     private static final Color GRILLA = new Color(0xe4e3df);
     private static final Color TEXTO = new Color(0x52514e);
@@ -52,7 +53,7 @@ public final class GraficosInformeIA {
     }
 
     public static JFreeChart ventasYPronostico(InformeIA informe) {
-        TimeSeries reales = new TimeSeries("Ventas reales");
+        TimeSeries reales = new TimeSeries("Ingresos reales");
         for (PuntoSerie p : informe.historico()) {
             reales.add(dia(p.inicio()), p.valor());
         }
@@ -67,7 +68,8 @@ public final class GraficosInformeIA {
             colReales.addSeries(atipicos);
         }
         JFreeChart chart = ChartFactory.createTimeSeriesChart(
-                "Ventas por período " + informe.granularidad().toString().toLowerCase() + " y pronóstico",
+                (informe.granularidad() == InformeIA.Granularidad.MENSUAL ? "Ingresos por mes" : "Ingresos por semana")
+                        + " y pronóstico",
                 null, null, colReales, true, true, false);
         XYPlot plot = chart.getXYPlot();
         estilo(chart);
@@ -96,7 +98,7 @@ public final class GraficosInformeIA {
 
         Pronostico pr = informe.pronostico();
         if (pr != null) {
-            YIntervalSeries serie = new YIntervalSeries("Pronóstico (banda 95 %)");
+            YIntervalSeries serie = new YIntervalSeries("Ingresos pronosticados (banda 95 %)");
             if (!informe.historico().isEmpty()) {
                 PuntoSerie ultimo = informe.historico().get(informe.historico().size() - 1);
                 serie.add(millis(ultimo.inicio()), ultimo.valor(), ultimo.valor(), ultimo.valor());
@@ -107,7 +109,13 @@ public final class GraficosInformeIA {
             }
             YIntervalSeriesCollection datos = new YIntervalSeriesCollection();
             datos.addSeries(serie);
-            DeviationRenderer banda = new DeviationRenderer(true, true);
+            boolean conPuente = !informe.historico().isEmpty();
+            DeviationRenderer banda = new DeviationRenderer(true, true) {
+                @Override
+                public boolean getItemShapeVisible(int fila, int columna) {
+                    return !(conPuente && columna == 0) && super.getItemShapeVisible(fila, columna);
+                }
+            };
             banda.setSeriesPaint(0, NARANJA);
             banda.setSeriesFillPaint(0, NARANJA);
             banda.setAlpha(0.18f);
@@ -119,15 +127,88 @@ public final class GraficosInformeIA {
             plot.setDatasetRenderingOrder(DatasetRenderingOrder.FORWARD);
         }
 
+        PuntoSerie enCurso = informe.periodoEnCurso();
+        if (enCurso != null) {
+            boolean mensualEnCurso = informe.granularidad() == InformeIA.Granularidad.MENSUAL;
+            String hastaTexto = informe.hasta().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM", ES_AR));
+            TimeSeries progreso = new TimeSeries((mensualEnCurso ? "Mes en curso" : "Semana en curso")
+                    + " (ingresos al " + hastaTexto + ")");
+            boolean puenteEnCurso = false;
+            if (!informe.historico().isEmpty()) {
+                PuntoSerie ultimo = informe.historico().get(informe.historico().size() - 1);
+                if (ultimo.inicio().isBefore(enCurso.inicio())) {
+                    progreso.add(dia(ultimo.inicio()), ultimo.valor());
+                    puenteEnCurso = true;
+                }
+            }
+            progreso.add(dia(enCurso.inicio()), enCurso.valor());
+            final boolean conPuenteEnCurso = puenteEnCurso;
+            XYLineAndShapeRenderer gris = new XYLineAndShapeRenderer(true, true) {
+                @Override
+                public boolean getItemShapeVisible(int fila, int columna) {
+                    return !(conPuenteEnCurso && columna == 0);
+                }
+            };
+            gris.setSeriesPaint(0, GRIS_EN_CURSO);
+            gris.setSeriesStroke(0, new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+                    1f, new float[]{2f, 4f}, 0f));
+            gris.setSeriesShape(0, new java.awt.geom.Ellipse2D.Double(-5, -5, 10, 10));
+            gris.setDefaultToolTipGenerator(new org.jfree.chart.labels.StandardXYToolTipGenerator(
+                    "{0}: {2}", new SimpleDateFormat("MMM yy", ES_AR), formatoPesos()));
+            plot.setDataset(2, new TimeSeriesCollection(progreso));
+            plot.setRenderer(2, gris);
+            org.jfree.chart.annotations.XYTextAnnotation etiqueta = new org.jfree.chart.annotations.XYTextAnnotation(
+                    formatoPesos().format(enCurso.valor()) + " al " + hastaTexto, millis(enCurso.inicio()),
+                    enCurso.valor());
+            etiqueta.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+            etiqueta.setPaint(GRIS_EN_CURSO);
+            etiqueta.setTextAnchor(org.jfree.chart.ui.TextAnchor.BOTTOM_RIGHT);
+            etiqueta.setBackgroundPaint(new Color(255, 255, 255, 210));
+            plot.addAnnotation(etiqueta);
+            plot.setDatasetRenderingOrder(DatasetRenderingOrder.FORWARD);
+        }
+
         NumberAxis eje = (NumberAxis) plot.getRangeAxis();
         eje.setNumberFormatOverride(formatoPesos());
         eje.setAutoRangeIncludesZero(true);
         eje.setMinorTickCount(2);
         estiloEje(eje);
         DateAxis fechas = (DateAxis) plot.getDomainAxis();
-        fechas.setDateFormatOverride(new SimpleDateFormat(
-                informe.granularidad() == InformeIA.Granularidad.MENSUAL ? "MMM yy" : "dd/MM/yy", ES_AR));
+        boolean mensual = informe.granularidad() == InformeIA.Granularidad.MENSUAL;
+        fechas.setDateFormatOverride(new SimpleDateFormat(mensual ? "MMM yy" : "dd/MM/yy", ES_AR));
+        int periodos = informe.historico().size() + (pr == null ? 0 : pr.valores().size());
+        int paso = mensual ? (periodos <= 18 ? 1 : periodos <= 36 ? 2 : 3) : Math.max(1, (int) Math.ceil(periodos / 14.0));
+        fechas.setTickUnit(new org.jfree.chart.axis.DateTickUnit(mensual
+                ? org.jfree.chart.axis.DateTickUnitType.MONTH : org.jfree.chart.axis.DateTickUnitType.DAY,
+                mensual ? paso : 7 * paso));
         estiloEje(fechas);
+        if (!informe.historico().isEmpty()) {
+            PuntoSerie ultimo = informe.historico().get(informe.historico().size() - 1);
+            String nombre = mensual
+                    ? ultimo.inicio().format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", ES_AR))
+                    : "semana del " + ultimo.inicio().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM", ES_AR));
+            org.jfree.chart.plot.ValueMarker marca = new org.jfree.chart.plot.ValueMarker(millis(ultimo.inicio()),
+                    TEXTO, new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1f, new float[]{3f, 3f}, 0f));
+            marca.setLabel("Último " + (mensual ? "mes" : "período") + " completo: " + nombre);
+            marca.setLabelFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+            marca.setLabelPaint(TEXTO);
+            marca.setLabelBackgroundColor(new Color(255, 255, 255, 220));
+            marca.setLabelAnchor(org.jfree.chart.ui.RectangleAnchor.TOP_LEFT);
+            marca.setLabelTextAnchor(org.jfree.chart.ui.TextAnchor.TOP_RIGHT);
+            plot.addDomainMarker(marca);
+            if (pr != null && !pr.valores().isEmpty()) {
+                org.jfree.chart.plot.IntervalMarker zona = new org.jfree.chart.plot.IntervalMarker(
+                        millis(ultimo.inicio()), millis(pr.valores().get(pr.valores().size() - 1).inicio()),
+                        new Color(0xfff4ec));
+                zona.setLabel("Pronóstico");
+                zona.setLabelFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+                zona.setLabelPaint(NARANJA);
+                zona.setLabelBackgroundColor(new Color(0, 0, 0, 0));
+                zona.setLabelAnchor(org.jfree.chart.ui.RectangleAnchor.BOTTOM);
+                zona.setLabelTextAnchor(org.jfree.chart.ui.TextAnchor.BOTTOM_CENTER);
+                plot.addDomainMarker(zona, org.jfree.chart.ui.Layer.BACKGROUND);
+            }
+        }
         return chart;
     }
 
@@ -283,7 +364,7 @@ public final class GraficosInformeIA {
                     v.ventasPorPeriodo().get(i)));
         }
         boolean mensual = g == Modelos.InformeIA.Granularidad.MENSUAL;
-        return barrasSemaforo("Ventas de " + v.usuario() + (mensual ? " por mes" : " por semana"), "Ventas",
+        return barrasSemaforo("Ingresos de " + v.usuario() + (mensual ? " por mes" : " por semana"), "Ingresos",
                 items, mensual ? "Mejor mes" : "Mejor semana", mensual ? "Peor mes" : "Peor semana");
     }
 
