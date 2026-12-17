@@ -26,8 +26,14 @@ public class DRol {
     }
 
     public Rol buscarPorId(int idRol) throws SQLException {
+        try (Connection cn = Conexion.getConexion()) {
+            return buscarPorId(cn, idRol);
+        }
+    }
+
+    public Rol buscarPorId(Connection cn, int idRol) throws SQLException {
         String sql = "SELECT idRol, nomRol, descripcion FROM Rol WHERE idRol = ?";
-        try (Connection cn = Conexion.getConexion(); PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setInt(1, idRol);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {

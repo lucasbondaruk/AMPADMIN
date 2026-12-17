@@ -25,9 +25,14 @@ public class DAccesosRol {
 
     /** String de accesos de un rol ("" si todavía no tiene fila). */
     public String obtenerPorRol(int idRol) throws SQLException {
+        try (Connection cn = conectar()) {
+            return obtenerPorRol(cn, idRol);
+        }
+    }
+
+    public String obtenerPorRol(Connection cn, int idRol) throws SQLException {
         String sql = "SELECT TOP 1 descripcion FROM AccesosRol WHERE idRol = ? ORDER BY idAccesoRol";
-        try (Connection cn = conectar();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
             ps.setInt(1, idRol);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() && rs.getString(1) != null ? rs.getString(1) : "";

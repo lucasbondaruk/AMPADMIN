@@ -233,11 +233,17 @@ public class DUsuario {
      * tenga rol.
      */
     public Usuario buscarParaAccesos(int id) throws Exception {
+        try (Connection con = conexion.getConexion()) {
+            return buscarParaAccesos(con, id);
+        }
+    }
+
+    public Usuario buscarParaAccesos(Connection con, int id) throws Exception {
         String sql = "SELECT u.id, u.usuario, u.estado, u.telefono, u.domicilio, u.mail, r.idRol, r.nomRol "
                 + "FROM dbo.Usuario u "
                 + "LEFT JOIN dbo.Rol r ON u.idRol = r.idRol "
                 + "WHERE u.id = ?";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? mapearConRolOpcional(rs) : null;
@@ -249,8 +255,14 @@ public class DUsuario {
      * Cambia SOLO el rol del usuario (no toca ningún otro campo).
      */
     public boolean actualizarRol(int idUsuario, int idRol) throws Exception {
+        try (Connection con = conexion.getConexion()) {
+            return actualizarRol(con, idUsuario, idRol);
+        }
+    }
+
+    public boolean actualizarRol(Connection con, int idUsuario, int idRol) throws Exception {
         String sql = "UPDATE dbo.Usuario SET idRol = ? WHERE id = ?";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idRol);
             ps.setInt(2, idUsuario);
             return ps.executeUpdate() > 0;
