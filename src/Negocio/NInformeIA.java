@@ -28,7 +28,7 @@ import java.util.Map;
 
 public class NInformeIA {
 
-    private static final int TOP_PRODUCTOS = 10;
+    private static final int TOP_PRODUCTOS = 20;
     private static final int DIAS_ALERTA_STOCK = 15;
     private static final int INTENTOS_IA = 2;
 
@@ -75,7 +75,12 @@ public class NInformeIA {
         double[] anterior = datos.totales(antDesde, antHasta);
         Kpis kpis = new Kpis(actual[0], (long) actual[1], anterior[0], (long) anterior[1]);
         List<ItemRanking> productos = datos.topProductos(desde, hasta, Integer.MAX_VALUE);
-        List<ItemRanking> top = productos.subList(0, Math.min(TOP_PRODUCTOS, productos.size()));
+        List<ItemRanking> top = List.copyOf(productos.subList(0, Math.min(TOP_PRODUCTOS, productos.size())));
+        List<ItemRanking> masVendidos = productos.stream()
+                .sorted(java.util.Comparator.comparingDouble(ItemRanking::cantidad).reversed()
+                        .thenComparing(java.util.Comparator.comparingDouble(ItemRanking::importe).reversed()))
+                .limit(TOP_PRODUCTOS)
+                .toList();
         List<ItemRanking> rubros = datos.ventasPorRubro(desde, hasta);
         List<ItemRanking> pagos = datos.ventasPorMetodoPago(desde, hasta);
         List<ProductoCritico> stock = datos.stockCritico(LocalDate.now(), DIAS_ALERTA_STOCK);
@@ -107,7 +112,7 @@ public class NInformeIA {
 
         return new InformeIA(desde, hasta, g, kpis, historico, pronostico, top, rubros, pagos, porDia, stock,
                 calidad, hallazgos.hallazgos(), vendedores, redaccion.analisis(), redaccion.error(),
-                periodoEnCurso(diarias, hasta, g));
+                periodoEnCurso(diarias, hasta, g), masVendidos);
     }
 
     static PuntoSerie periodoEnCurso(Map<LocalDate, Double> diarias, LocalDate hasta, Granularidad g) {
@@ -129,7 +134,7 @@ public class NInformeIA {
         return new InformeIA(inf.desde(), inf.hasta(), inf.granularidad(), inf.kpis(), inf.historico(),
                 inf.pronostico(), inf.topProductos(), inf.ventasPorRubro(), inf.ventasPorMetodoPago(),
                 inf.promedioPorDiaSemana(), inf.stockCritico(), inf.calidad(), inf.hallazgos(), inf.vendedores(),
-                r.analisis(), r.error(), inf.periodoEnCurso());
+                r.analisis(), r.error(), inf.periodoEnCurso(), inf.masVendidos());
     }
 
     record Redaccion(AnalisisIA analisis, String error) {}
