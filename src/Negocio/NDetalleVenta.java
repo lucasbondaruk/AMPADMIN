@@ -15,6 +15,14 @@ public class NDetalleVenta {
         return dDetalleVenta.insertar(dv);
     }
 
+    /**
+     * Igual que listarPorVenta, pero si falla la consulta lanza la excepción
+     * en vez de devolver una lista vacía (para no generar comprobantes incompletos).
+     */
+    public List<DetalleVenta> listarPorVentaOFallar(int idVenta) throws Exception {
+        return new DDetalleVenta().listarPorVenta(idVenta);
+    }
+
     public List<DetalleVenta> listarPorVenta(int idVenta) {
 
         DDetalleVenta dDetalle = new DDetalleVenta();

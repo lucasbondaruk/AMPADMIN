@@ -91,6 +91,7 @@ public class ControladorInformeIA {
     private JPanel panelVendedorBarras;
     private JPanel panelVendedorTorta;
     private boolean cargandoVendedores;
+    private ValidadorRangoFechas validadorFechas;
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public ControladorInformeIA(Componentes componentes) {
@@ -129,8 +130,8 @@ public class ControladorInformeIA {
             }
         });
         demoraFiltros.setRepeats(false);
-        c.fechaDesde().addPropertyChangeListener("date", e -> programarRegeneracion());
-        c.fechaHasta().addPropertyChangeListener("date", e -> programarRegeneracion());
+        validadorFechas = new ValidadorRangoFechas(c.fechaDesde(), c.fechaHasta(),
+                mensaje -> c.lblEstado().setText(mensaje), this::programarRegeneracion).instalar();
         c.cmbAgrupar().addActionListener(e -> programarRegeneracion());
         c.spnPronosticar().addChangeListener(e -> programarRegeneracion());
         c.btnPDF().addActionListener(e -> exportarPDF());
@@ -349,8 +350,9 @@ public class ControladorInformeIA {
         }
         LocalDate desde = aLocalDate(c.fechaDesde().getDate());
         LocalDate hasta = aLocalDate(c.fechaHasta().getDate());
-        if (hasta.isBefore(desde)) {
-            c.lblEstado().setText("La fecha 'hasta' es anterior a 'desde'.");
+        String errorFechas = validadorFechas.errorActual();
+        if (errorFechas != null) {
+            c.lblEstado().setText(errorFechas);
             return;
         }
         Granularidad g = (Granularidad) c.cmbAgrupar().getSelectedItem();
