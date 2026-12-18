@@ -188,7 +188,98 @@ public class PPanelAMP extends javax.swing.JFrame {
     private boolean cierreCajaOcupado;
     private boolean cierreCajaImprimiendo;
 
+    public PPanelAMP() {
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("AMPADMIN");
+        setIconImage(new ImageIcon(getClass().getResource("/img/ampadmin_icon_64.png")).getImage());
+        mostrarInicioSesion();
+    }
+
     public PPanelAMP(Usuario usuarioLogueado) {
+        iniciar(usuarioLogueado);
+    }
+
+    private void mostrarInicioSesion() {
+        PanelLogin login = new PanelLogin(this::ingresar);
+        int estado = getExtendedState();
+        setContentPane(login);
+        setResizable(true);
+        if ((estado & MAXIMIZED_BOTH) == 0) {
+            pack();
+            setMinimumSize(getSize());
+            setLocationRelativeTo(null);
+        } else {
+            revalidate();
+            repaint();
+        }
+        setExtendedState(MAXIMIZED_BOTH);
+        javax.swing.SwingUtilities.invokeLater(login::enfocar);
+    }
+
+    private void ingresar(Usuario autenticado) {
+        java.awt.Component login = getContentPane();
+        java.awt.image.BufferedImage foto = new java.awt.image.BufferedImage(
+                Math.max(1, login.getWidth()), Math.max(1, login.getHeight()), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = foto.createGraphics();
+        login.paint(g);
+        g.dispose();
+        javax.swing.JComponent tapa = new javax.swing.JComponent() {
+            @Override
+            protected void paintComponent(java.awt.Graphics gr) {
+                gr.setColor(java.awt.Color.WHITE);
+                gr.fillRect(0, 0, getWidth(), getHeight());
+                gr.drawImage(foto, 0, 0, null);
+            }
+        };
+        java.awt.event.MouseAdapter bloqueo = new java.awt.event.MouseAdapter() {
+        };
+        tapa.addMouseListener(bloqueo);
+        tapa.addMouseMotionListener(bloqueo);
+        tapa.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        java.awt.Component vidrio = getGlassPane();
+        setGlassPane(tapa);
+        tapa.setVisible(true);
+        conservarTamano = (getExtendedState() & MAXIMIZED_BOTH) == MAXIMIZED_BOTH;
+        try {
+            iniciar(autenticado);
+        } catch (RuntimeException ex) {
+            conservarTamano = false;
+            logger.log(java.util.logging.Level.SEVERE, "No se pudo abrir el sistema", ex);
+            this.usuarioLogueado = null;
+            tapa.setVisible(false);
+            setGlassPane(vidrio);
+            mostrarInicioSesion();
+            JOptionPane.showMessageDialog(this, "No se pudo abrir el sistema. Intente nuevamente.",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        conservarTamano = false;
+        tapa.setCursor(java.awt.Cursor.getDefaultCursor());
+        JOptionPane.showMessageDialog(this, "Bienvenido " + autenticado.getUsuario());
+        tapa.setVisible(false);
+        setGlassPane(vidrio);
+        revalidate();
+        repaint();
+    }
+
+    @Override
+    public void pack() {
+        if (conservarTamano) {
+            validate();
+            return;
+        }
+        super.pack();
+    }
+
+    @Override
+    public void setResizable(boolean redimensionable) {
+        if (conservarTamano && !redimensionable) {
+            return;
+        }
+        super.setResizable(redimensionable);
+    }
+
+    private void iniciar(Usuario usuarioLogueado) {
         setContentPane(new javax.swing.JPanel() {
             @Override
             public boolean isOptimizedDrawingEnabled() {
@@ -208,12 +299,15 @@ public class PPanelAMP extends javax.swing.JFrame {
         InicioProdPanel.setLayout(new BienvenidaCentrada(jLabel30, 420, false, jLabel28, jLabel34, jLabel33));
         configurarNavbar();
         Utilidades.LayoutProporcional.aplicar(getContentPane());
+        acomodarBotonesInicio();
         configurarVistasCaja();
         configurarSubNavBars();
         formatearTablaVenta();
         configurarTablasResponsive();
         setResizable(true);
-        setMinimumSize(getSize());
+        if (!conservarTamano) {
+            setMinimumSize(getSize());
+        }
         setIconImage(new ImageIcon(getClass().getResource("/img/ampadmin_icon_64.png")).getImage());
         this.usuarioLogueado = usuarioLogueado;
         panelListaCobros.remove(panelTarjetaCobro);
@@ -226,7 +320,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         configurarCierreCaja();
         configurarTransferenciasCaja();
         configurarDevolucionesCaja();
-        setLocationRelativeTo(null);
+        if (!conservarTamano) {
+            setLocationRelativeTo(null);
+        }
         iniciarPaneles();
         opc = false;
         cargarCbCondIva();
@@ -249,6 +345,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                         btnAccDescartar, btnAccGuardar, btnAccVolver));
     }
     private boolean opc;
+    private boolean conservarTamano;
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -292,6 +389,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtDetalleDCC3 = new javax.swing.JLabel();
         navbarADMInicio = new javax.swing.JPanel();
         lblimg4 = new javax.swing.JLabel();
+        btnInicio4 = new javax.swing.JButton();
         btnInformes = new javax.swing.JButton();
         btnCaja4 = new javax.swing.JButton();
         btnProveedores4 = new javax.swing.JButton();
@@ -302,6 +400,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         barritaEncabezado = new javax.swing.JPanel();
         PanelInicioPresentacion = new javax.swing.JPanel();
         btnConfiguracion = new javax.swing.JButton();
+        btnCerrarSesionAMP = new javax.swing.JButton();
         imgAmp1 = new javax.swing.JLabel();
         PanelConfiguracion = new javax.swing.JPanel();
         PanelConfigSeleccion = new javax.swing.JPanel();
@@ -1107,7 +1206,16 @@ public class PPanelAMP extends javax.swing.JFrame {
                 lblimg4MouseClicked(evt);
             }
         });
-        navbarADMInicio.add(lblimg4, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 240, 50));
+        navbarADMInicio.add(lblimg4, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 200, 50));
+
+        btnInicio4.setBackground(new java.awt.Color(204, 255, 255));
+        btnInicio4.setForeground(new java.awt.Color(0, 51, 102));
+        btnInicio4.setText("Inicio");
+        btnInicio4.setBorderPainted(false);
+        btnInicio4.setContentAreaFilled(false);
+        btnInicio4.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnInicio4.addActionListener(this::btnInicio4ActionPerformed);
+        navbarADMInicio.add(btnInicio4, new org.netbeans.lib.awtextra.AbsoluteConstraints(210, 0, 110, 50));
 
         btnInformes.setBackground(new java.awt.Color(204, 255, 255));
         btnInformes.setForeground(new java.awt.Color(0, 51, 102));
@@ -1117,7 +1225,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnInformes.setContentAreaFilled(false);
         btnInformes.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnInformes.addActionListener(this::btnInformes4ActionPerformed);
-        navbarADMInicio.add(btnInformes, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 0, 120, 50));
+        navbarADMInicio.add(btnInformes, new org.netbeans.lib.awtextra.AbsoluteConstraints(320, 0, 110, 50));
 
         btnCaja4.setBackground(new java.awt.Color(204, 255, 255));
         btnCaja4.setForeground(new java.awt.Color(0, 51, 102));
@@ -1126,7 +1234,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnCaja4.setContentAreaFilled(false);
         btnCaja4.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnCaja4.addActionListener(this::btnCaja4ActionPerformed);
-        navbarADMInicio.add(btnCaja4, new org.netbeans.lib.awtextra.AbsoluteConstraints(860, 0, 120, 50));
+        navbarADMInicio.add(btnCaja4, new org.netbeans.lib.awtextra.AbsoluteConstraints(870, 0, 110, 50));
 
         btnProveedores4.setBackground(new java.awt.Color(204, 255, 255));
         btnProveedores4.setForeground(new java.awt.Color(0, 51, 102));
@@ -1135,7 +1243,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnProveedores4.setContentAreaFilled(false);
         btnProveedores4.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnProveedores4.addActionListener(this::btnProveedores4ActionPerformed);
-        navbarADMInicio.add(btnProveedores4, new org.netbeans.lib.awtextra.AbsoluteConstraints(740, 0, 120, 50));
+        navbarADMInicio.add(btnProveedores4, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 0, 110, 50));
 
         btnAdministracion4.setBackground(new java.awt.Color(204, 255, 255));
         btnAdministracion4.setForeground(new java.awt.Color(0, 51, 102));
@@ -1144,7 +1252,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAdministracion4.setContentAreaFilled(false);
         btnAdministracion4.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAdministracion4.addActionListener(this::btnAdministracion4ActionPerformed);
-        navbarADMInicio.add(btnAdministracion4, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 0, 120, 50));
+        navbarADMInicio.add(btnAdministracion4, new org.netbeans.lib.awtextra.AbsoluteConstraints(540, 0, 110, 50));
 
         btnVentas4.setBackground(new java.awt.Color(204, 255, 255));
         btnVentas4.setForeground(new java.awt.Color(0, 51, 102));
@@ -1153,7 +1261,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnVentas4.setContentAreaFilled(false);
         btnVentas4.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnVentas4.addActionListener(this::btnVentas4ActionPerformed);
-        navbarADMInicio.add(btnVentas4, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 0, 120, 50));
+        navbarADMInicio.add(btnVentas4, new org.netbeans.lib.awtextra.AbsoluteConstraints(430, 0, 110, 50));
 
         btnProductos4.setBackground(new java.awt.Color(204, 255, 255));
         btnProductos4.setForeground(new java.awt.Color(0, 51, 102));
@@ -1162,7 +1270,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnProductos4.setContentAreaFilled(false);
         btnProductos4.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnProductos4.addActionListener(this::btnProductos4ActionPerformed);
-        navbarADMInicio.add(btnProductos4, new org.netbeans.lib.awtextra.AbsoluteConstraints(620, 0, 120, 50));
+        navbarADMInicio.add(btnProductos4, new org.netbeans.lib.awtextra.AbsoluteConstraints(650, 0, 110, 50));
 
         getContentPane().add(navbarADMInicio, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 50));
 
@@ -1199,8 +1307,24 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnConfiguracion.setBorderPainted(false);
         btnConfiguracion.setContentAreaFilled(false);
         btnConfiguracion.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnConfiguracion.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnConfiguracion.setIconTextGap(8);
         btnConfiguracion.addActionListener(this::btnConfiguracionActionPerformed);
-        PanelInicioPresentacion.add(btnConfiguracion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 640, -1, 40));
+        PanelInicioPresentacion.add(btnConfiguracion, new org.netbeans.lib.awtextra.AbsoluteConstraints(180, 630, 170, 40));
+
+        btnCerrarSesionAMP.setBackground(new java.awt.Color(253, 202, 202));
+        btnCerrarSesionAMP.setFont(new java.awt.Font("Segoe UI", 0, 20)); // NOI18N
+        btnCerrarSesionAMP.setForeground(new java.awt.Color(80, 0, 0));
+        btnCerrarSesionAMP.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/icono-cerrar-sesion.png"))); // NOI18N
+        btnCerrarSesionAMP.setText("Cerrar sesión");
+        btnCerrarSesionAMP.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(102, 0, 0)));
+        btnCerrarSesionAMP.setBorderPainted(false);
+        btnCerrarSesionAMP.setContentAreaFilled(false);
+        btnCerrarSesionAMP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCerrarSesionAMP.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnCerrarSesionAMP.setIconTextGap(8);
+        btnCerrarSesionAMP.addActionListener(this::btnCerrarSesionAMPActionPerformed);
+        PanelInicioPresentacion.add(btnCerrarSesionAMP, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 630, 160, 40));
 
         imgAmp1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/imgPanelInicio.jpeg"))); // NOI18N
         PanelInicioPresentacion.add(imgAmp1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 0, 980, 680));
@@ -1220,56 +1344,61 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelConfigSeleccion.setPreferredSize(new java.awt.Dimension(980, 690));
         PanelConfigSeleccion.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
+        btnAccesos.setBackground(new java.awt.Color(255, 255, 255));
         btnAccesos.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnAccesos.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/accesos.png"))); // NOI18N
         btnAccesos.setText("ACCESOS");
-        btnAccesos.setBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(37, 75, 143), new java.awt.Color(37, 75, 143)));
-        btnAccesos.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnAccesos.setBorder(javax.swing.BorderFactory.createMatteBorder(1, 0, 0, 1, new java.awt.Color(0, 0, 0)));
+        btnAccesos.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAccesos.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnAccesos.setOpaque(true);
         btnAccesos.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnAccesos.addActionListener(this::btnAccesosActionPerformed);
-        PanelConfigSeleccion.add(btnAccesos, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 340, 400, 250));
+        PanelConfigSeleccion.add(btnAccesos, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 330, 400, 250));
 
+        btnMiNegocio.setBackground(new java.awt.Color(255, 255, 255));
         btnMiNegocio.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnMiNegocio.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/empresa.png"))); // NOI18N
         btnMiNegocio.setText("MI NEGOCIO");
-        btnMiNegocio.setBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(37, 75, 143), new java.awt.Color(37, 75, 143)));
-        btnMiNegocio.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnMiNegocio.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 1, new java.awt.Color(0, 0, 0)));
+        btnMiNegocio.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnMiNegocio.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnMiNegocio.setOpaque(true);
         btnMiNegocio.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnMiNegocio.addActionListener(this::btnMiNegocioActionPerformed);
-        PanelConfigSeleccion.add(btnMiNegocio, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 70, 400, 250));
+        PanelConfigSeleccion.add(btnMiNegocio, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 70, 410, 250));
 
+        btnPersonal.setBackground(new java.awt.Color(255, 255, 255));
         btnPersonal.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnPersonal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/personas.png"))); // NOI18N
         btnPersonal.setText("PERSONAL");
-        btnPersonal.setBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(37, 75, 143), new java.awt.Color(37, 75, 143)));
-        btnPersonal.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnPersonal.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 1, 1, 0, new java.awt.Color(0, 0, 0)));
+        btnPersonal.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPersonal.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnPersonal.setOpaque(true);
         btnPersonal.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnPersonal.addActionListener(this::btnPersonalActionPerformed);
         PanelConfigSeleccion.add(btnPersonal, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 70, 400, 250));
 
+        btnRoles.setBackground(new java.awt.Color(255, 255, 255));
         btnRoles.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnRoles.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/roles.png"))); // NOI18N
         btnRoles.setText("ROLES");
-        btnRoles.setBorder(javax.swing.BorderFactory.createEtchedBorder(new java.awt.Color(37, 75, 143), new java.awt.Color(37, 75, 143)));
-        btnRoles.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnRoles.setBorder(javax.swing.BorderFactory.createMatteBorder(1, 1, 0, 0, new java.awt.Color(0, 0, 0)));
+        btnRoles.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnRoles.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         btnRoles.setOpaque(true);
         btnRoles.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
         btnRoles.addActionListener(this::btnRolesActionPerformed);
-        PanelConfigSeleccion.add(btnRoles, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 340, 400, 250));
+        PanelConfigSeleccion.add(btnRoles, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 330, 400, 250));
 
         btnVolverAInicio.setBackground(new java.awt.Color(117, 41, 27));
         btnVolverAInicio.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         btnVolverAInicio.setForeground(new java.awt.Color(255, 255, 255));
+        btnVolverAInicio.setIcon(new javax.swing.ImageIcon(getClass().getResource("/img/btn-eliminar.png"))); // NOI18N
         btnVolverAInicio.setText("Volver");
         btnVolverAInicio.setBorderPainted(false);
-        btnVolverAInicio.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
+        btnVolverAInicio.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnVolverAInicio.setFocusPainted(false);
         btnVolverAInicio.addActionListener(this::btnVolverAInicioActionPerformed);
         PanelConfigSeleccion.add(btnVolverAInicio, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 610, 120, 40));
@@ -1432,7 +1561,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtClaveUsuario.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
         txtClaveUsuario.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtClaveUsuario.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(java.awt.Color.gray, java.awt.Color.darkGray), "Clave de acceso: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 2, 16))); // NOI18N
-        DatosEmpleado.add(txtClaveUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 320, 500, -1));
+        DatosEmpleado.add(txtClaveUsuario, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 320, 500, 60));
 
         btnLimpiarCamposP.setBackground(new java.awt.Color(102, 153, 255));
         btnLimpiarCamposP.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
@@ -5876,7 +6005,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 navbarADMInicio.setVisible(true);
             }
         });
-        marcarNavbar(null);
+        marcarNavbar(btnInicio4);
     }
 
     private void configurarSubNavBars() {
@@ -5893,7 +6022,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private javax.swing.JButton[] botonesNavbar() {
-        return new javax.swing.JButton[]{btnInformes, btnVentas4, btnAdministracion4,
+        return new javax.swing.JButton[]{btnInicio4, btnInformes, btnVentas4, btnAdministracion4,
             btnProductos4, btnProveedores4, btnCaja4};
     }
 
@@ -5961,7 +6090,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void clickLogoAMP() {
         ocultarModulos();
-        marcarNavbar(null);
+        marcarNavbar(btnInicio4);
         administracionPanel.setVisible(false);
         ventasPanel.setVisible(false);
         metodoPago.setVisible(false);
@@ -6164,6 +6293,18 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void escribirComprobante(Document documento, Venta venta, String condicionIva, boolean esProforma,
             MNegocio negocio) throws Exception {
+        escribirComprobante(documento, venta, clienteVenta, usuarioLogueado.getUsuario(),
+                String.valueOf(cbMpVentas.getSelectedItem()), ListaVentas, descuentoTotal,
+                condicionIva, esProforma, negocio, null);
+    }
+
+    /**
+     * Escribe un comprobante con los datos recibidos (no lee el carrito actual), para poder
+     * reimprimir ventas ya registradas.
+     */
+    private void escribirComprobante(Document documento, Venta venta, Cliente cliente, String vendedor,
+            String metodoPago, List<DetalleVenta> detalles, double descuento, String condicionIva,
+            boolean esProforma, MNegocio negocio, String referencia) throws Exception {
         BaseColor colorPrimario = new BaseColor(30, 41, 59);    // Azul oscuro (slate)
         BaseColor colorAcento = new BaseColor(37, 99, 235);   // Azul vivo
         BaseColor colorGrisClaro = new BaseColor(241, 245, 249); // Gris muy claro (fondo filas)
@@ -6215,6 +6356,11 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
 
         documento.add(encabezado);
+        if (referencia != null) {
+            Paragraph ref = new Paragraph(referencia, subtituloFont);
+            ref.setAlignment(Element.ALIGN_RIGHT);
+            documento.add(ref);
+        }
 
         LineSeparator linea = new LineSeparator();
         linea.setLineColor(colorPrimario);
@@ -6234,11 +6380,11 @@ public class PPanelAMP extends javax.swing.JFrame {
         datos.setSpacingAfter(15);
 
         agregarDato(datos, "Fecha", sdf.format(venta.getFecha()), subtituloFont, normalFont);
-        agregarDato(datos, "Cliente", clienteVenta.getRazonSocial(), subtituloFont, normalFont);
-        agregarDato(datos, "Vendedor", usuarioLogueado.getUsuario(), subtituloFont, normalFont);
-        agregarDato(datos, "CUIT", clienteVenta.getCuit(), subtituloFont, normalFont);
+        agregarDato(datos, "Cliente", cliente.getRazonSocial(), subtituloFont, normalFont);
+        agregarDato(datos, "Vendedor", vendedor, subtituloFont, normalFont);
+        agregarDato(datos, "CUIT", cliente.getCuit(), subtituloFont, normalFont);
         agregarDato(datos, "Factura a emitir", String.valueOf(venta.getTipoComprobante()), subtituloFont, normalFont);
-        agregarDato(datos, "Dirección", clienteVenta.getDomicilio(), subtituloFont, normalFont);
+        agregarDato(datos, "Dirección", cliente.getDomicilio(), subtituloFont, normalFont);
         datos.completeRow();
         documento.add(datos);
 
@@ -6263,7 +6409,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         double iva27 = 0;
         boolean filaClara = true;
 
-        for (DetalleVenta dv : ListaVentas) {
+        for (DetalleVenta dv : detalles) {
 
             Producto p = np.select(dv.getIdProducto());
             BaseColor fondoFila = filaClara ? colorGrisClaro : colorBlanco;
@@ -6301,10 +6447,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         boolean esExento = "Exento".equals(condicionIva);
         boolean esResponsableInscripto = "Responsable Inscripto".equals(condicionIva);
 
-        agregarResumenFila(resumen, "Método de Pago:", String.valueOf(cbMpVentas.getSelectedItem()), totalLabelFont, normalFont);
+        agregarResumenFila(resumen, "Método de Pago:", metodoPago, totalLabelFont, normalFont);
         agregarResumenFila(resumen, "Cuotas:", String.valueOf(venta.getCuotas()), totalLabelFont, normalFont);
         agregarResumenFila(resumen, "Interés:", "$" + nf.format(venta.getInteres()), totalLabelFont, normalFont);
-        agregarResumenFila(resumen, "Descuento:", "$" + nf.format(descuentoTotal), totalLabelFont, normalFont);
+        agregarResumenFila(resumen, "Descuento:", "$" + nf.format(descuento), totalLabelFont, normalFont);
 
         if (esResponsableInscripto) {
             agregarResumenFila(resumen, "IVA 10.5%:", "$" + nf.format(iva105), totalLabelFont, normalGrisFont);
@@ -6728,6 +6874,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         ListaPanel.setVisible(false);
         verDetallePanel.setVisible(true);
+        clienteDetalleCC = null;
         String rs = tablaListaCC.getValueAt(fila, 0).toString();
         txtNomCC.setText(rs);
 
@@ -6739,6 +6886,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
             if (cliente != null) {
                 this.actual = cliente;
+                clienteDetalleCC = cliente;
                 cargarCardsVentas(cliente.getIdCliente());
             }
 
@@ -7343,8 +7491,127 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnAVolverActionPerformed
 
     private void btnAExportarbtnExportarCliente(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAExportarbtnExportarCliente
-        // TODO add your handling code here:
+        descargarBoletasCuentaCorriente();
     }//GEN-LAST:event_btnAExportarbtnExportarCliente
+
+    private Cliente clienteDetalleCC;
+
+    /** Datos de una venta pendiente, ya leídos, para armar su boleta. */
+    private record BoletaPendiente(Venta venta, List<DetalleVenta> detalles, double descuento,
+            String vendedor, String metodoPago) {
+    }
+
+    /**
+     * Descarga en un solo PDF las boletas de todas las ventas pendientes de pago del cliente
+     * (las que se ven en "Ventas del Cliente"), una por página.
+     */
+    private void descargarBoletasCuentaCorriente() {
+        Cliente cliente = clienteDetalleCC;
+        if (cliente == null) {
+            JOptionPane.showMessageDialog(this, "No hay una cuenta corriente seleccionada.",
+                    "Descargar boletas", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        List<NPagoCuentaCorriente.VentaPendiente> ventas;
+        try {
+            ventas = nPagoCC.ventasPendientes(cliente.getIdCliente());
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "No se pudieron leer las ventas del cliente.\n" + ex.getMessage(),
+                    "Descargar boletas", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (ventas.isEmpty()) {
+            JOptionPane.showMessageDialog(this, cliente.getRazonSocial() + " no tiene ventas pendientes de pago.",
+                    "Descargar boletas", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String nombreCliente = cliente.getRazonSocial() == null ? "cliente"
+                : cliente.getRazonSocial().trim().replaceAll("[^A-Za-z0-9áéíóúÁÉÍÓÚñÑ]+", "_");
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Descargar boletas pendientes");
+        chooser.setFileFilter(new FileNameExtensionFilter("PDF", "pdf"));
+        chooser.setSelectedFile(new File("Boletas_" + nombreCliente + "_"
+                + new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date()) + ".pdf"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File elegido = chooser.getSelectedFile();
+        if (!elegido.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            elegido = new File(elegido.getAbsolutePath() + ".pdf");
+        }
+        if (elegido.exists()) {
+            int r = JOptionPane.showConfirmDialog(this, "Ya existe " + elegido.getName() + ". ¿Querés reemplazarlo?",
+                    "Descargar boletas", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (r != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+        final File archivo = elegido;
+        final List<NPagoCuentaCorriente.VentaPendiente> pendientes = ventas;
+
+        btnAExportar.setEnabled(false);
+        setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        new SwingWorker<Integer, Void>() {
+            @Override
+            protected Integer doInBackground() throws Exception {
+                MNegocio negocio = new NNegocio().obtenerParaComprobante();
+                String condicionIva = nPagoCC.condicionIva(cliente);
+                NDetalleVenta nDetalle = new NDetalleVenta();
+                List<BoletaPendiente> boletas = new ArrayList<>();
+                for (NPagoCuentaCorriente.VentaPendiente p : pendientes) {
+                    Venta v = p.venta;
+                    boletas.add(new BoletaPendiente(v, nDetalle.listarPorVentaOFallar(v.getIdVenta()), p.descuento,
+                            nombreVendedor(v.getIdVendedor()), nombreMetodoPago(v.getIdMetodoPago())));
+                }
+                java.nio.file.Path destino = archivo.toPath();
+                java.nio.file.Path temporal = java.nio.file.Files.createTempFile(
+                        destino.toAbsolutePath().getParent(), ".ampadmin-boletas-", ".pdf");
+                java.nio.file.Files.delete(temporal);
+                try {
+                    Utilidades.ComprobanteVentaPdf.guardar(temporal, documento -> {
+                        boolean primera = true;
+                        for (BoletaPendiente b : boletas) {
+                            if (!primera) {
+                                documento.newPage();
+                            }
+                            primera = false;
+                            escribirComprobante(documento, b.venta(), cliente, b.vendedor(), b.metodoPago(),
+                                    b.detalles(), b.descuento(), condicionIva, false, negocio,
+                                    "Venta #" + b.venta().getNumVenta() + "  ·  Pendiente de pago");
+                        }
+                    });
+                    java.nio.file.Files.move(temporal, destino, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } finally {
+                    java.nio.file.Files.deleteIfExists(temporal);
+                }
+                return boletas.size();
+            }
+
+            @Override
+            protected void done() {
+                btnAExportar.setEnabled(true);
+                setCursor(java.awt.Cursor.getDefaultCursor());
+                try {
+                    int cantidad = get();
+                    JOptionPane.showMessageDialog(PPanelAMP.this, "Se descargaron " + cantidad
+                            + (cantidad == 1 ? " boleta" : " boletas") + " de " + cliente.getRazonSocial()
+                            + " en:\n" + archivo.getAbsolutePath(), "Descargar boletas", JOptionPane.INFORMATION_MESSAGE);
+                    try {
+                        if (java.awt.Desktop.isDesktopSupported()) {
+                            java.awt.Desktop.getDesktop().open(archivo);
+                        }
+                    } catch (Exception ignorada) {
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() == null ? ex : ex.getCause();
+                    logger.log(java.util.logging.Level.WARNING, "No se pudieron descargar las boletas.", causa);
+                    JOptionPane.showMessageDialog(PPanelAMP.this, "No se pudieron descargar las boletas.\n"
+                            + causa.getMessage(), "Descargar boletas", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
 
     private void btnACobrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnACobrarActionPerformed
         cobrarDesdeDetalle();
@@ -8634,7 +8901,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     public static void main(String args[]) {
 
-        java.awt.EventQueue.invokeLater(() -> new PLogin().setVisible(true));
+        java.awt.EventQueue.invokeLater(() -> new PPanelAMP().setVisible(true));
     }
 
     private void btnCancelarRegistroProveedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarRegistroProveedorActionPerformed
@@ -9770,6 +10037,37 @@ public class PPanelAMP extends javax.swing.JFrame {
         agregarStockSeleccionado();
     }//GEN-LAST:event_AgregarStockPActionPerformed
 
+    private void btnInicio4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnInicio4ActionPerformed
+        clickLogoAMP();
+    }//GEN-LAST:event_btnInicio4ActionPerformed
+
+    private void btnCerrarSesionAMPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarSesionAMPActionPerformed
+        cerrarSesion();
+    }//GEN-LAST:event_btnCerrarSesionAMPActionPerformed
+
+    /**
+     * Cierra la sesión del usuario actual y vuelve a la pantalla de inicio de sesión.
+     * Se abre una ventana nueva para que no quede ningún dato ni estado del usuario anterior.
+     */
+    private void cerrarSesion() {
+        if (cierreCajaOcupado || cierreCajaImprimiendo) {
+            JOptionPane.showMessageDialog(this, "Esperá a que termine el cierre de caja antes de cerrar la sesión.",
+                    "Cerrar sesión", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String nombre = usuarioLogueado == null ? "" : " de " + usuarioLogueado.getUsuario();
+        int respuesta = JOptionPane.showConfirmDialog(this,
+                "¿Querés cerrar la sesión" + nombre + "?\nLo que no hayas guardado se va a perder.",
+                "Cerrar sesión", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (respuesta != JOptionPane.YES_OPTION) {
+            return;
+        }
+        usuarioLogueado = null;
+        PPanelAMP inicioSesion = new PPanelAMP();
+        inicioSesion.setVisible(true);
+        dispose();
+    }
+
     private void configurarInformeVentasDia() {
         tablaMetodosPagoInformeCaja.setModel(modeloInformeVentasDia());
         btnImprimirInformeCaja.setEnabled(false);
@@ -10672,10 +10970,89 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
+    /**
+     * Mantiene "Cerrar sesión" y "Configuración" juntos en la esquina inferior izquierda
+     * del inicio. El layout proporcional estira las posiciones al maximizar pero no el
+     * texto, y los botones se separaban; acá se acomodan según el ancho de su contenido.
+     */
+    private void acomodarBotonesInicio() {
+        java.awt.LayoutManager original = PanelInicioPresentacion.getLayout();
+        if (!(original instanceof java.awt.LayoutManager2 proporcional)) {
+            return;
+        }
+        PanelInicioPresentacion.setLayout(new java.awt.LayoutManager2() {
+            @Override
+            public void layoutContainer(java.awt.Container padre) {
+                proporcional.layoutContainer(padre);
+                ubicarBotonesInicio();
+            }
+
+            @Override
+            public void addLayoutComponent(Component c, Object restriccion) {
+                proporcional.addLayoutComponent(c, restriccion);
+            }
+
+            @Override
+            public void addLayoutComponent(String nombre, Component c) {
+                proporcional.addLayoutComponent(nombre, c);
+            }
+
+            @Override
+            public void removeLayoutComponent(Component c) {
+                proporcional.removeLayoutComponent(c);
+            }
+
+            @Override
+            public Dimension preferredLayoutSize(java.awt.Container padre) {
+                return proporcional.preferredLayoutSize(padre);
+            }
+
+            @Override
+            public Dimension minimumLayoutSize(java.awt.Container padre) {
+                return proporcional.minimumLayoutSize(padre);
+            }
+
+            @Override
+            public Dimension maximumLayoutSize(java.awt.Container padre) {
+                return proporcional.maximumLayoutSize(padre);
+            }
+
+            @Override
+            public float getLayoutAlignmentX(java.awt.Container padre) {
+                return proporcional.getLayoutAlignmentX(padre);
+            }
+
+            @Override
+            public float getLayoutAlignmentY(java.awt.Container padre) {
+                return proporcional.getLayoutAlignmentY(padre);
+            }
+
+            @Override
+            public void invalidateLayout(java.awt.Container padre) {
+                proporcional.invalidateLayout(padre);
+            }
+        });
+        PanelInicioPresentacion.revalidate();
+    }
+
+    private void ubicarBotonesInicio() {
+        final int margen = 20;
+        final int separacion = 12;
+        int alto = Math.max(btnCerrarSesionAMP.getPreferredSize().height,
+                btnConfiguracion.getPreferredSize().height);
+        int y = PanelInicioPresentacion.getHeight() - alto - margen;
+        int anchoCerrar = btnCerrarSesionAMP.getPreferredSize().width;
+        btnCerrarSesionAMP.setBounds(margen, y, anchoCerrar, alto);
+        btnConfiguracion.setBounds(margen + anchoCerrar + separacion, y,
+                btnConfiguracion.getPreferredSize().width, alto);
+    }
+
     private void configurarInicioResponsive() {
-        btnConfiguracion.setOpaque(false);
-        btnConfiguracion.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 14));
-        btnConfiguracion.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        for (JButton b : new JButton[]{btnConfiguracion, btnCerrarSesionAMP}) {
+            b.setOpaque(false);
+            b.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 10, 4, 14));
+            b.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        }
         if (!(imgAmp1.getIcon() instanceof ImageIcon original)) {
             return;
         }
@@ -12221,6 +12598,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnCancelarPCC;
     private javax.swing.JButton btnCancelarRegistroProveedor;
     private javax.swing.JButton btnCerrarDCC;
+    private javax.swing.JButton btnCerrarSesionAMP;
     private javax.swing.JButton btnCerrarTransferencia;
     private javax.swing.JButton btnCobrarVenta;
     private javax.swing.JButton btnConfiguracion;
@@ -12243,6 +12621,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnImprimirInformeCaja;
     private javax.swing.JButton btnImprimirVentaDCC;
     private javax.swing.JButton btnInformes;
+    private javax.swing.JButton btnInicio4;
     private javax.swing.JButton btnIrDevolucionCaja;
     private javax.swing.JButton btnIrTransferenciaCaja;
     private javax.swing.JButton btnLimpiar;
