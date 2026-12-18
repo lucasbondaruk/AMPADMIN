@@ -88,11 +88,15 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         scrollNM.getVerticalScrollBar().setUnitIncrement(18);
         scrollNM.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         btnAnalizarNM.addActionListener(e -> analizar());
-        btnAnalizarNM.setEnabled(false);
-        analizar();
+        btnAnalizarNM.setText("Analizar con IA");
+        btnAnalizarNM.setEnabled(true);
+        lblEstadoNM.setText("Tocá «Analizar con IA» para comparar tu negocio con el mercado.");
+        panelContenidoNM.removeAll();
+        panelContenidoNM.revalidate();
+        panelContenidoNM.repaint();
     }
 
-    private void analizar() {
+    void analizar() {
         if (ocupado) {
             return;
         }
@@ -104,7 +108,7 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         }
         barraIA = new BarraIA();
         if (comparacion == null) {
-            mensaje("Comparando tu negocio con el mercado...");
+            mensajeCargando("Comparando tu negocio con el mercado...");
         } else {
             mostrar(true);
         }
@@ -135,6 +139,7 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
             protected void done() {
                 ocupado = false;
                 btnAnalizarNM.setEnabled(true);
+                btnAnalizarNM.setText("Volver a analizar con IA");
                 try {
                     Comparacion lista = get();
                     barraIA.completar(() -> {
@@ -243,6 +248,16 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
                 return;
             }
         }
+    }
+
+    private void mensajeCargando(String texto) {
+        panelContenidoNM.removeAll();
+        JPanel caja = tarjetaBase(CELESTE);
+        caja.add(areaTexto(texto, 16, Font.PLAIN, TEXTO), BorderLayout.NORTH);
+        caja.add(barraIA, BorderLayout.CENTER);
+        agregar(caja);
+        panelContenidoNM.revalidate();
+        panelContenidoNM.repaint();
     }
 
     private void mensaje(String texto) {

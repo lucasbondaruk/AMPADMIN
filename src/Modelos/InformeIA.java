@@ -20,7 +20,23 @@ public record InformeIA(
         List<VentasVendedor> vendedores,
         AnalisisIA analisis,
         String errorIA,
-        PuntoSerie periodoEnCurso) {
+        PuntoSerie periodoEnCurso,
+        List<ItemRanking> masVendidos) {
+
+    public InformeIA {
+        masVendidos = masVendidos == null ? List.of() : masVendidos;
+    }
+
+    public InformeIA(LocalDate desde, LocalDate hasta, Granularidad granularidad, Kpis kpis,
+            List<PuntoSerie> historico, Pronostico pronostico, List<ItemRanking> topProductos,
+            List<ItemRanking> ventasPorRubro, List<ItemRanking> ventasPorMetodoPago,
+            List<ItemRanking> promedioPorDiaSemana, List<ProductoCritico> stockCritico, CalidadDatos calidad,
+            List<Hallazgo> hallazgos, List<VentasVendedor> vendedores, AnalisisIA analisis, String errorIA,
+            PuntoSerie periodoEnCurso) {
+        this(desde, hasta, granularidad, kpis, historico, pronostico, topProductos, ventasPorRubro,
+                ventasPorMetodoPago, promedioPorDiaSemana, stockCritico, calidad, hallazgos, vendedores, analisis,
+                errorIA, periodoEnCurso, null);
+    }
 
     public InformeIA(LocalDate desde, LocalDate hasta, Granularidad granularidad, Kpis kpis,
             List<PuntoSerie> historico, Pronostico pronostico, List<ItemRanking> topProductos,
@@ -29,7 +45,7 @@ public record InformeIA(
             List<Hallazgo> hallazgos, List<VentasVendedor> vendedores, AnalisisIA analisis, String errorIA) {
         this(desde, hasta, granularidad, kpis, historico, pronostico, topProductos, ventasPorRubro,
                 ventasPorMetodoPago, promedioPorDiaSemana, stockCritico, calidad, hallazgos, vendedores, analisis,
-                errorIA, null);
+                errorIA, null, null);
     }
 
     public enum Granularidad {

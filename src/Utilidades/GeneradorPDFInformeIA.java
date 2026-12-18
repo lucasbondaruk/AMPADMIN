@@ -104,7 +104,7 @@ public final class GeneradorPDFInformeIA {
             doc.newPage();
             seccion(doc, "Productos más facturados");
             if (!inf.topProductos().isEmpty()) {
-                doc.add(imagen(GraficosInformeIA.productos(inf.topProductos()), 760, 420));
+                doc.add(imagen(GraficosInformeIA.productos(inf.topProductos()), 760, 680));
             }
             lectura(doc, NLecturasGraficos.productos(inf));
 

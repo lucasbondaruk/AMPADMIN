@@ -94,6 +94,10 @@ public final class GraficosInformeIA {
             linea.setSeriesPaint(1, ROJO);
             linea.setSeriesShape(1, new java.awt.geom.Rectangle2D.Double(-5, -5, 10, 10));
         }
+        boolean mensualTip = informe.granularidad() == InformeIA.Granularidad.MENSUAL;
+        linea.setDefaultToolTipGenerator((datos, serie, item) -> periodoTip(datos.getXValue(serie, item), mensualTip)
+                + (serie == 0 ? "  ·  Ingresos: " : "  ·  Atípico: ")
+                + formatoPesos().format(datos.getYValue(serie, item)));
         plot.setRenderer(0, linea);
 
         Pronostico pr = informe.pronostico();
@@ -122,6 +126,17 @@ public final class GraficosInformeIA {
             banda.setSeriesStroke(0, new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
                     1f, new float[]{6f, 4f}, 0f));
             banda.setSeriesShape(0, new java.awt.geom.Ellipse2D.Double(-4, -4, 8, 8));
+            banda.setDefaultToolTipGenerator((d, serieTip, item) -> {
+                YIntervalSeriesCollection col = (YIntervalSeriesCollection) d;
+                if (conPuente && item == 0) {
+                    return periodoTip(col.getXValue(serieTip, item), mensualTip) + "  ·  Ingresos: "
+                            + formatoPesos().format(col.getYValue(serieTip, item));
+                }
+                return periodoTip(col.getXValue(serieTip, item), mensualTip) + "  ·  Pronóstico: "
+                        + formatoPesos().format(col.getYValue(serieTip, item)) + " (entre "
+                        + formatoPesos().format(col.getStartYValue(serieTip, item)) + " y "
+                        + formatoPesos().format(col.getEndYValue(serieTip, item)) + ")";
+            });
             plot.setDataset(1, datos);
             plot.setRenderer(1, banda);
             plot.setDatasetRenderingOrder(DatasetRenderingOrder.FORWARD);
@@ -153,8 +168,9 @@ public final class GraficosInformeIA {
             gris.setSeriesStroke(0, new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
                     1f, new float[]{2f, 4f}, 0f));
             gris.setSeriesShape(0, new java.awt.geom.Ellipse2D.Double(-5, -5, 10, 10));
-            gris.setDefaultToolTipGenerator(new org.jfree.chart.labels.StandardXYToolTipGenerator(
-                    "{0}: {2}", new SimpleDateFormat("MMM yy", ES_AR), formatoPesos()));
+            gris.setDefaultToolTipGenerator((d, serieTip, item) -> periodoTip(d.getXValue(serieTip, item), mensualEnCurso)
+                    + (conPuenteEnCurso && item == 0 ? "" : " (en curso, al " + hastaTexto + ")")
+                    + "  ·  Ingresos: " + formatoPesos().format(d.getYValue(serieTip, item)));
             plot.setDataset(2, new TimeSeriesCollection(progreso));
             plot.setRenderer(2, gris);
             org.jfree.chart.annotations.XYTextAnnotation etiqueta = new org.jfree.chart.annotations.XYTextAnnotation(
@@ -259,6 +275,34 @@ public final class GraficosInformeIA {
                 "Mayor facturación", "Menor del ranking");
     }
 
+    public static JFreeChart rankingProductos(List<ItemRanking> productos, boolean porUnidades, String resumen) {
+        java.text.NumberFormat unidades = java.text.NumberFormat.getIntegerInstance(ES_AR);
+        List<ItemRanking> valores = porUnidades
+                ? productos.stream().map(p -> new ItemRanking(p.nombre(), p.cantidad(), p.importe())).toList()
+                : productos;
+        JFreeChart chart = barrasSemaforo(
+                porUnidades ? "Productos que más se venden (unidades)" : "Productos que más facturan",
+                porUnidades ? "Unidades" : "Importe", valores,
+                porUnidades ? "Más vendido" : "Mayor facturación", "Menor del ranking", i -> true, null,
+                porUnidades ? unidades : formatoPesos());
+        if (resumen != null) {
+            org.jfree.chart.title.TextTitle sub = new org.jfree.chart.title.TextTitle(resumen,
+                    new Font("SansSerif", Font.PLAIN, 12));
+            sub.setPaint(TEXTO);
+            chart.addSubtitle(sub);
+        }
+        BarRenderer r = (BarRenderer) chart.getCategoryPlot().getRenderer();
+        r.setDefaultToolTipGenerator((datos, fila, columna) -> {
+            if (columna >= productos.size()) {
+                return null;
+            }
+            ItemRanking p = productos.get(columna);
+            return p.nombre() + "  ·  Facturado: " + formatoPesos().format(p.importe())
+                    + "  ·  Unidades vendidas: " + unidades.format(p.cantidad());
+        });
+        return chart;
+    }
+
     private static JFreeChart barrasSemaforo(String titulo, String serie, List<ItemRanking> items,
                                              String textoMaximo, String textoMinimo) {
         return barrasSemaforo(titulo, serie, items, textoMaximo, textoMinimo, i -> true, null);
@@ -267,6 +311,13 @@ public final class GraficosInformeIA {
     private static JFreeChart barrasSemaforo(String titulo, String serie, List<ItemRanking> items,
                                              String textoMaximo, String textoMinimo,
                                              java.util.function.Predicate<ItemRanking> compara, String textoAparte) {
+        return barrasSemaforo(titulo, serie, items, textoMaximo, textoMinimo, compara, textoAparte, formatoPesos());
+    }
+
+    private static JFreeChart barrasSemaforo(String titulo, String serie, List<ItemRanking> items,
+                                             String textoMaximo, String textoMinimo,
+                                             java.util.function.Predicate<ItemRanking> compara, String textoAparte,
+                                             java.text.NumberFormat formato) {
         DefaultCategoryDataset ds = new DefaultCategoryDataset();
         java.util.Set<Integer> aparte = new java.util.HashSet<>();
         for (ItemRanking d : items) {
@@ -310,7 +361,7 @@ public final class GraficosInformeIA {
         r.setDrawBarOutline(false);
         r.setMaximumBarWidth(0.12);
         r.setDefaultItemLabelGenerator(new org.jfree.chart.labels.StandardCategoryItemLabelGenerator(
-                "{2}", formatoPesos()));
+                "{2}", formato));
         r.setDefaultItemLabelsVisible(true);
         r.setDefaultItemLabelPaint(TEXTO);
         r.setDefaultPositiveItemLabelPosition(new org.jfree.chart.labels.ItemLabelPosition(
@@ -321,7 +372,7 @@ public final class GraficosInformeIA {
         marca.setPaint(new Color(0x52514e));
         marca.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1f,
                 new float[]{6f, 4f}, 0f));
-        marca.setLabel("Promedio " + formatoPesos().format(promedio));
+        marca.setLabel("Promedio " + formato.format(promedio));
         marca.setLabelPaint(new Color(0x52514e));
         marca.setLabelFont(new Font("SansSerif", Font.PLAIN, 11));
         marca.setLabelAnchor(org.jfree.chart.ui.RectangleAnchor.TOP_RIGHT);
@@ -339,7 +390,7 @@ public final class GraficosInformeIA {
         plot.setFixedLegendItems(leyenda);
 
         NumberAxis eje = (NumberAxis) plot.getRangeAxis();
-        eje.setNumberFormatOverride(formatoPesos());
+        eje.setNumberFormatOverride(formato);
         eje.setUpperMargin(0.18);
         estiloEje(eje);
         estiloEje(plot.getDomainAxis());
@@ -454,6 +505,15 @@ public final class GraficosInformeIA {
         eje.setAxisLinePaint(GRILLA);
         eje.setTickMarkPaint(GRILLA);
         eje.setTickLabelFont(new Font("SansSerif", Font.PLAIN, 11));
+    }
+
+    private static String periodoTip(double x, boolean mensual) {
+        LocalDate fecha = java.time.Instant.ofEpochMilli((long) x).atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        if (mensual) {
+            String mes = fecha.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", ES_AR));
+            return Character.toUpperCase(mes.charAt(0)) + mes.substring(1);
+        }
+        return "Semana del " + fecha.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy", ES_AR));
     }
 
     private static Day dia(LocalDate d) {

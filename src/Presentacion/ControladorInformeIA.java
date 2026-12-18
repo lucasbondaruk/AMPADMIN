@@ -74,7 +74,17 @@ public class ControladorInformeIA {
     };
     private ResultadoInforme resultadoActual;
     private long solicitudActual;
-    private final javax.swing.Timer demoraFiltros = new javax.swing.Timer(450, e -> generar(false));
+    private final javax.swing.Timer demoraFiltros = new javax.swing.Timer(450, e -> generar(false, false));
+    private final AnimacionCarga carga = new AnimacionCarga(true);
+    private final AnimacionCarga cargaIA = new AnimacionCarga(false);
+    private javax.swing.Timer demoraCarga;
+    private boolean generadoAlgunaVez;
+    private Runnable alGenerar;
+    private JComboBox<String> cmbRankingProductos;
+    private JLabel lblResumenProductos;
+    private LienzoRanking lienzoProductos;
+    private javax.swing.JScrollPane scrollProductos;
+    private javax.swing.JScrollPane scrollAnalisis;
 
     private JComboBox<Object> cmbVendedor;
     private JLabel lblTotalVendedor;
@@ -111,16 +121,163 @@ public class ControladorInformeIA {
         formatearTablaStock(c.tablaStock());
 
         c.lblEstado().setText("IA: " + negocio.descripcionIA());
-        c.btnGenerar().addActionListener(e -> generar(c.chkIA().isSelected()));
+        c.lblEstado().setText("Elegí el período y tocá Generar · IA: " + negocio.descripcionIA());
+        c.btnGenerar().addActionListener(e -> {
+            generar(c.chkIA().isSelected(), true);
+            if (alGenerar != null) {
+                alGenerar.run();
+            }
+        });
         demoraFiltros.setRepeats(false);
-        c.fechaDesde().addPropertyChangeListener("date", e -> demoraFiltros.restart());
-        c.fechaHasta().addPropertyChangeListener("date", e -> demoraFiltros.restart());
-        c.cmbAgrupar().addActionListener(e -> demoraFiltros.restart());
-        c.spnPronosticar().addChangeListener(e -> demoraFiltros.restart());
+        c.fechaDesde().addPropertyChangeListener("date", e -> programarRegeneracion());
+        c.fechaHasta().addPropertyChangeListener("date", e -> programarRegeneracion());
+        c.cmbAgrupar().addActionListener(e -> programarRegeneracion());
+        c.spnPronosticar().addChangeListener(e -> programarRegeneracion());
         c.btnPDF().addActionListener(e -> exportarPDF());
+        if (c.ventana() instanceof javax.swing.RootPaneContainer contenedor) {
+            contenedor.setGlassPane(carga);
+        }
+        configurarPanelProductos();
+        scrollAnalisis();
+        estadoInicial();
+    }
+
+    public ControladorInformeIA alGenerar(Runnable accion) {
+        this.alGenerar = accion;
+        return this;
+    }
+
+    private void programarRegeneracion() {
+        if (generadoAlgunaVez) {
+            demoraFiltros.restart();
+        }
+    }
+
+    private void estadoInicial() {
+        for (JLabel l : new JLabel[]{c.lblIngresos(), c.lblIngresosVar(), c.lblVentas(), c.lblVentasVar(),
+                c.lblTicket(), c.lblTicketVar()}) {
+            l.setText("");
+        }
         mostrarHtml("<html><body style='font-family:Segoe UI; font-size:12pt; color:#6b7280; padding:20px'>"
-                + "Generando el informe...</body></html>");
-        javax.swing.SwingUtilities.invokeLater(() -> generar(false));
+                + "Elegí el período y tocá <b>Generar</b>. Marcá <b>Analizar con IA</b> si querés que la IA "
+                + "redacte el análisis.</body></html>");
+        c.txtCalidad().setText("");
+        for (JPanel p : new JPanel[]{c.panelPronostico(), c.panelDias(), c.panelTortaRubros(), c.panelTortaPagos()}) {
+            p.removeAll();
+            p.revalidate();
+            p.repaint();
+        }
+        mostrarRankingProductos();
+    }
+
+    private void configurarPanelProductos() {
+        JPanel p = c.panelProductos();
+        p.removeAll();
+        p.setLayout(new BorderLayout());
+        cmbRankingProductos = new JComboBox<>(new String[]{"Productos que más facturan", "Productos que más se venden"});
+        cmbRankingProductos.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 13));
+        cmbRankingProductos.addActionListener(e -> mostrarRankingProductos());
+        JLabel ver = new JLabel("Ver:");
+        ver.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13));
+        lblResumenProductos = new JLabel(" ");
+        lblResumenProductos.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 13));
+        lblResumenProductos.setForeground(GRIS_NEUTRO);
+        JPanel barra = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 6));
+        barra.setBackground(java.awt.Color.WHITE);
+        barra.add(ver);
+        barra.add(cmbRankingProductos);
+        barra.add(lblResumenProductos);
+        lienzoProductos = new LienzoRanking();
+        scrollProductos = new javax.swing.JScrollPane(lienzoProductos,
+                javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollProductos.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+        scrollProductos.getViewport().setBackground(java.awt.Color.WHITE);
+        scrollProductos.getVerticalScrollBar().setUnitIncrement(24);
+        scrollProductos.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                lienzoProductos.revalidate();
+            }
+        });
+        p.add(barra, BorderLayout.NORTH);
+        p.add(scrollProductos, BorderLayout.CENTER);
+    }
+
+    private void mostrarRankingProductos() {
+        lienzoProductos.removeAll();
+        InformeIA inf = resultadoActual == null ? null : resultadoActual.informe();
+        boolean porUnidades = cmbRankingProductos.getSelectedIndex() == 1;
+        if (inf == null) {
+            lienzoProductos.filas = 0;
+            lblResumenProductos.setText(" ");
+        } else {
+            List<ItemRanking> lista = porUnidades ? inf.masVendidos() : inf.topProductos();
+            lienzoProductos.filas = lista.size();
+            lblResumenProductos.setText(resumenRanking(lista, porUnidades));
+            if (!lista.isEmpty()) {
+                lienzoProductos.add(grafico(GraficosInformeIA.rankingProductos(lista, porUnidades, null)),
+                        BorderLayout.CENTER);
+            }
+        }
+        lienzoProductos.revalidate();
+        lienzoProductos.repaint();
+        javax.swing.SwingUtilities.invokeLater(() -> scrollProductos.getVerticalScrollBar().setValue(0));
+    }
+
+    private static String resumenRanking(List<ItemRanking> lista, boolean porUnidades) {
+        if (lista.isEmpty()) {
+            return "No hubo ventas de productos en el período.";
+        }
+        java.text.NumberFormat entero = java.text.NumberFormat.getIntegerInstance(FormatoAR.ES_AR);
+        double unidades = lista.stream().mapToDouble(ItemRanking::cantidad).sum();
+        double importe = lista.stream().mapToDouble(ItemRanking::importe).sum();
+        String cuantos = lista.size() == 1 ? "el producto" : "los " + lista.size() + " productos";
+        return porUnidades
+                ? "Total vendido por " + cuantos + ": " + entero.format(unidades) + " unidades (" + FormatoAR.pesos(importe) + ")"
+                : "Total facturado por " + cuantos + ": " + FormatoAR.pesos(importe) + " (" + entero.format(unidades) + " unidades)";
+    }
+
+    private static final class LienzoRanking extends JPanel implements javax.swing.Scrollable {
+        private static final int FILAS_VISIBLES = 10;
+        private int filas;
+
+        LienzoRanking() {
+            super(new BorderLayout());
+            setBackground(java.awt.Color.WHITE);
+        }
+
+        @Override
+        public java.awt.Dimension getPreferredSize() {
+            int visible = getParent() instanceof javax.swing.JViewport v && v.getHeight() > 0 ? v.getHeight() : 400;
+            int alto = filas <= FILAS_VISIBLES ? visible : (int) Math.round(visible * (double) filas / FILAS_VISIBLES);
+            return new java.awt.Dimension(10, alto);
+        }
+
+        @Override
+        public java.awt.Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle r, int orientacion, int direccion) {
+            return 24;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle r, int orientacion, int direccion) {
+            return Math.max(24, r.height - 40);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return filas <= FILAS_VISIBLES;
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -184,7 +341,7 @@ public class ControladorInformeIA {
         poner(panelVendedorBarras, grafico(GraficosInformeIA.ventasVendedor(v, resultadoActual.informe().granularidad())));
     }
 
-    private void generar(boolean usarIA) {
+    private void generar(boolean usarIA, boolean desdeBoton) {
         demoraFiltros.stop();
         if (c.fechaDesde().getDate() == null || c.fechaHasta().getDate() == null) {
             c.lblEstado().setText("Completá las dos fechas para generar el informe.");
@@ -199,10 +356,14 @@ public class ControladorInformeIA {
         Granularidad g = (Granularidad) c.cmbAgrupar().getSelectedItem();
         int horizonte = (Integer) c.spnPronosticar().getValue();
         long solicitud = ++solicitudActual;
+        generadoAlgunaVez = true;
 
         c.btnPDF().setEnabled(false);
+        c.btnGenerar().setEnabled(false);
         c.ventana().setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         c.lblEstado().setText("Calculando estadísticas...");
+        quitarCargaIA();
+        mostrarCarga(solicitud, desdeBoton, usarIA);
 
         new SwingWorker<ResultadoInforme, Void>() {
             @Override
@@ -223,17 +384,20 @@ public class ControladorInformeIA {
                     return;
                 }
                 c.ventana().setCursor(Cursor.getDefaultCursor());
+                c.btnGenerar().setEnabled(true);
                 try {
                     ResultadoInforme resultado = get();
                     resultadoActual = resultado;
                     mostrar(resultado.informe(), resultado.devoluciones());
                     c.btnPDF().setEnabled(true);
+                    ocultarCarga(desdeBoton ? 700 : 0);
                     if (usarIA) {
                         redactarConIA(solicitud, resultado);
                     } else {
                         c.lblEstado().setText("Informe actualizado · IA: no usada");
                     }
                 } catch (Exception ex) {
+                    ocultarCarga(-1);
                     Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
                     c.lblEstado().setText("Error: " + causa.getMessage());
                     JOptionPane.showMessageDialog(c.ventana(),
@@ -244,9 +408,71 @@ public class ControladorInformeIA {
         }.execute();
     }
 
+    private void mostrarCarga(long solicitud, boolean inmediata, boolean usarIA) {
+        if (demoraCarga != null) {
+            demoraCarga.stop();
+        }
+        String detalle = usarIA ? "Gráficos y pronóstico primero, después la IA"
+                : "Calculando estadísticas, gráficos y pronóstico";
+        if (inmediata) {
+            carga.mostrar("Generando el informe", detalle);
+            return;
+        }
+        demoraCarga = new javax.swing.Timer(250, e -> {
+            if (solicitud == solicitudActual && !c.btnGenerar().isEnabled()) {
+                carga.mostrar("Actualizando el informe", detalle);
+            }
+        });
+        demoraCarga.setRepeats(false);
+        demoraCarga.start();
+    }
+
+    private void ocultarCarga(long minimoMs) {
+        if (demoraCarga != null) {
+            demoraCarga.stop();
+        }
+        if (minimoMs < 0) {
+            carga.ocultarYa();
+        } else {
+            carga.ocultar(minimoMs, null);
+        }
+    }
+
+    private javax.swing.JScrollPane scrollAnalisis() {
+        if (scrollAnalisis == null) {
+            scrollAnalisis = (javax.swing.JScrollPane) javax.swing.SwingUtilities.getAncestorOfClass(
+                    javax.swing.JScrollPane.class, c.txtAnalisis());
+        }
+        return scrollAnalisis;
+    }
+
+    private void ponerCargaIA() {
+        javax.swing.JScrollPane sp = scrollAnalisis();
+        if (sp == null) {
+            return;
+        }
+        cargaIA.mostrar("La IA está redactando el análisis",
+                "Puede tardar un par de minutos con Ollama");
+        javax.swing.JPanel fondo = new javax.swing.JPanel(new BorderLayout());
+        fondo.setBackground(java.awt.Color.WHITE);
+        fondo.add(cargaIA, BorderLayout.CENTER);
+        sp.setViewportView(fondo);
+    }
+
+    private void quitarCargaIA() {
+        if (cargaIA.isVisible()) {
+            cargaIA.ocultarYa();
+        }
+        javax.swing.JScrollPane sp = scrollAnalisis();
+        if (sp != null && sp.getViewport().getView() != c.txtAnalisis()) {
+            sp.setViewportView(c.txtAnalisis());
+        }
+    }
+
     private void redactarConIA(long solicitud, ResultadoInforme base) {
         c.lblEstado().setText("Gráficos actualizados. Redactando el análisis con la IA "
                 + "(con Ollama puede tardar un par de minutos)...");
+        ponerCargaIA();
         new SwingWorker<InformeIA, Void>() {
             @Override
             protected InformeIA doInBackground() {
@@ -258,6 +484,7 @@ public class ControladorInformeIA {
                 if (solicitud != solicitudActual) {
                     return;
                 }
+                quitarCargaIA();
                 try {
                     InformeIA informe = get();
                     resultadoActual = new ResultadoInforme(informe, base.devoluciones());
@@ -302,7 +529,7 @@ public class ControladorInformeIA {
         pron.revalidate();
         pron.repaint();
 
-        poner(c.panelProductos(), grafico(GraficosInformeIA.productos(inf.topProductos())));
+        mostrarRankingProductos();
         poner(c.panelDias(), grafico(GraficosInformeIA.promedioPorDia(inf.promedioPorDiaSemana())));
         poner(c.panelTortaRubros(), grafico(GraficosInformeIA.torta(
                 NLecturasGraficos.TITULO_RUBROS, inf.ventasPorRubro())));
@@ -342,6 +569,9 @@ public class ControladorInformeIA {
         panel.setMouseWheelEnabled(false);
         panel.setDomainZoomable(false);
         panel.setRangeZoomable(false);
+        panel.setInitialDelay(80);
+        panel.setReshowDelay(0);
+        panel.setDismissDelay(60000);
         return panel;
     }
 

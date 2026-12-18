@@ -241,6 +241,12 @@ public class PPanelAMP extends javax.swing.JFrame {
         aplicarPermisos();
         iniciarPanelRoles();
         iniciarPanelAccesos();
+        EstiloPermisos.aplicar(
+                new EstiloPermisos.Roles(PanelConfigRoles, jLabel8, cmbRolesRol, txtRolesDescripcion,
+                        pnlRolesModulos, scrollRoles, btnRolesDescartar, btnRolesGuardar, btnRolesVolver),
+                new EstiloPermisos.Accesos(PanelConfigAccesos, jLabel11, txtAccBuscar, cmbAccUsuario, txtAccMail,
+                        cmbAccRol, txtAccRolActual, lblAccNota, pnlRolesModulos1, scrollAccModulos,
+                        btnAccDescartar, btnAccGuardar, btnAccVolver));
     }
     private boolean opc;
 

@@ -33,7 +33,9 @@ public class PInformeIADiseno extends javax.swing.JFrame {
                 tablaStock, txtCalidad));
                 controlador.agregarVendedores(cmbVendedor, new javax.swing.JLabel(),
                 panelVendedorBarras, panelVendedorTorta);
-        jTabbedPane1.addTab("Mi negocio y el mercado", new PanelNegocioMercado());
+        PanelNegocioMercado mercado = new PanelNegocioMercado();
+        controlador.alGenerar(mercado::analizar);
+        jTabbedPane1.addTab("Mi negocio y el mercado", mercado);
     }
 
     private static void repartir(javax.swing.JPanel contenedor, boolean vertical, java.awt.Component primero,
