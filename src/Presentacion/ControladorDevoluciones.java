@@ -13,7 +13,6 @@ import Negocio.NDevolucion.RenglonDisponible;
 import Negocio.NDevolucion.RenglonSolicitado;
 import Utilidades.ComprobanteDevolucionPdf;
 import java.awt.Component;
-import java.awt.Desktop;
 import java.io.File;
 import java.math.BigDecimal;
 import java.nio.file.Path;
@@ -447,13 +446,7 @@ final class ControladorDevoluciones {
         ejecutar(() -> {
             ComprobanteDevolucionPdf.guardar(destino, datos);
             return destino;
-        }, archivo -> {
-            if (dialogos.elegir("Comprobante PDF guardado.", TITULO, "Abrir PDF", "Cerrar") == 0) {
-                abrirComprobante(archivo, finalizar);
-            } else {
-                finalizar.run();
-            }
-        }, error -> {
+        }, archivo -> abrirComprobante(archivo, finalizar), error -> {
             LOG.log(Level.WARNING, "No se pudo guardar el PDF de una devolución registrada.", error);
             advertir("No se pudo guardar el PDF. La devolución sigue registrada. "
                     + "Podés elegir otro destino desde el historial.");
@@ -463,10 +456,9 @@ final class ControladorDevoluciones {
 
     private void abrirComprobante(Path archivo, Runnable finalizar) {
         ejecutar(() -> {
-            if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+            if (!Utilidades.AbrirArchivo.abrir(archivo.toFile())) {
                 throw new java.io.IOException("El sistema no ofrece una acción para abrir archivos.");
             }
-            Desktop.getDesktop().open(archivo.toFile());
             return archivo;
         }, abierto -> finalizar.run(), error -> {
             LOG.log(Level.WARNING, "No se pudo abrir el PDF de devolución.", error);

@@ -76,7 +76,6 @@ import Modelos.MNegocio;
 import Modelos.Proveedor;
 import Modelos.StockProducto;
 import Negocio.NOferta;
-import Negocio.NPromocion;
 import Negocio.NProveedor;
 import Negocio.NStockProducto;
 import java.text.DecimalFormat;
@@ -331,6 +330,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         configurarFiltrosListaCC();
         configurarInventario();
         configurarBusquedasEnVivo();
+        configurarCamposNumericos();
         revalidate();
         repaint();
         inicializarPaneles();
@@ -670,7 +670,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         lblInfoMetodoPago = new javax.swing.JLabel();
         productosPanel = new javax.swing.JPanel();
         SubNavBarProductos = new javax.swing.JPanel();
-        btnActualizarP = new javax.swing.JButton();
         btnListasP = new javax.swing.JButton();
         btnGestionarP = new javax.swing.JButton();
         InicioProdPanel = new javax.swing.JPanel();
@@ -3183,17 +3182,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         SubNavBarProductos.setBackground(new java.awt.Color(0, 0, 0));
         SubNavBarProductos.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        btnActualizarP.setBackground(new java.awt.Color(20, 52, 83));
-        btnActualizarP.setForeground(new java.awt.Color(255, 255, 255));
-        btnActualizarP.setText("Actualizar");
-        btnActualizarP.setBorderPainted(false);
-        btnActualizarP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnActualizarP.addActionListener(this::btnActualizarPActionPerformed);
-        SubNavBarProductos.add(btnActualizarP, new org.netbeans.lib.awtextra.AbsoluteConstraints(765, 0, 100, 50));
-
         btnListasP.setBackground(new java.awt.Color(20, 52, 83));
         btnListasP.setForeground(new java.awt.Color(255, 255, 255));
-        btnListasP.setText("Listas");
+        btnListasP.setText("Descuentos");
         btnListasP.setBorderPainted(false);
         btnListasP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnListasP.addActionListener(this::btnListasPActionPerformed);
@@ -5193,27 +5184,100 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private void inicializarPaneles() {
-        cbProductoOferta.setModel(nOferta.cargarComboProductos());
-        cbProductoOferta.setRenderer(new javax.swing.DefaultListCellRenderer() {
+        instalarGestion(PanelOfertas, new GestionOfertas());
+        instalarGestion(PanelPromociones, new GestionPromociones());
+        configurarListasOfertas();
+    }
+
+    private void configurarListasOfertas() {
+        javax.swing.JLabel titulo = new javax.swing.JLabel("     OFERTAS Y PROMOCIONES");
+        titulo.setOpaque(true);
+        titulo.setBackground(new Color(13, 48, 66));
+        titulo.setForeground(Color.WHITE);
+        titulo.setFont(lblTituloMovimientoCaja.getFont());
+        titulo.setPreferredSize(new java.awt.Dimension(10, 50));
+        estiloSelectorListas(btnAOfertas, "  Ofertas por porcentaje", "/img/oferta-icon.png");
+        estiloSelectorListas(btnAPromociones, "  Promociones (combos)", "/img/promocion-icon.png");
+        javax.swing.JPanel selector = new javax.swing.JPanel(new java.awt.GridLayout(1, 2, 10, 0));
+        selector.setBackground(Color.WHITE);
+        selector.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 20, 12, 20));
+        selector.add(btnAOfertas);
+        selector.add(btnAPromociones);
+        selector.setPreferredSize(new java.awt.Dimension(10, 90));
+        javax.swing.JPanel arriba = new javax.swing.JPanel(new java.awt.BorderLayout());
+        arriba.setBackground(Color.WHITE);
+        arriba.add(titulo, java.awt.BorderLayout.NORTH);
+        arriba.add(selector, java.awt.BorderLayout.CENTER);
+        javax.swing.JPanel contenido = new javax.swing.JPanel(new java.awt.LayoutManager() {
             @Override
-            public java.awt.Component getListCellRendererComponent(
-                    javax.swing.JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+            public void addLayoutComponent(String nombre, java.awt.Component c) {
+            }
 
-                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+            @Override
+            public void removeLayoutComponent(java.awt.Component c) {
+            }
 
-                if (value instanceof Modelos.Producto) {
-                    Modelos.Producto p = (Modelos.Producto) value;
-                    setText(p.getDescripcion() + " - $" + String.format("%.2f", p.getPrecioUnitario()));
+            @Override
+            public java.awt.Dimension preferredLayoutSize(java.awt.Container padre) {
+                return new java.awt.Dimension(10, 10);
+            }
+
+            @Override
+            public java.awt.Dimension minimumLayoutSize(java.awt.Container padre) {
+                return new java.awt.Dimension(10, 10);
+            }
+
+            @Override
+            public void layoutContainer(java.awt.Container padre) {
+                java.awt.Insets in = padre.getInsets();
+                for (java.awt.Component c : padre.getComponents()) {
+                    c.setBounds(in.left, in.top, padre.getWidth() - in.left - in.right,
+                            padre.getHeight() - in.top - in.bottom);
                 }
-                return this;
             }
         });
+        contenido.setBackground(Color.WHITE);
+        contenido.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 14, 12, 14));
+        contenido.add(PanelOfertas);
+        contenido.add(PanelPromociones);
+        ListasPPanel.removeAll();
+        ListasPPanel.setLayout(new java.awt.BorderLayout());
+        ListasPPanel.add(arriba, java.awt.BorderLayout.NORTH);
+        ListasPPanel.add(contenido, java.awt.BorderLayout.CENTER);
+        seleccionarListas(true);
+    }
 
-        tblPromo.setModel(nPromocion.cargarTablaPromociones());
-        tblOferta.setModel(nOferta.cargarTablaOfertas());
+    private static void estiloSelectorListas(javax.swing.JButton boton, String texto, String icono) {
+        boton.setText(texto);
+        boton.setIcon(UIOfertas.icono(icono, 30));
+        boton.setFont(new java.awt.Font("Microsoft JhengHei", java.awt.Font.BOLD, 18));
+        boton.setFocusPainted(false);
+        boton.setBorderPainted(true);
+        boton.setContentAreaFilled(true);
+        boton.setOpaque(true);
+        boton.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+    }
 
-        tblPromo.getTableHeader().setReorderingAllowed(false);
-        tblOferta.getTableHeader().setReorderingAllowed(false);
+    private void seleccionarListas(boolean ofertas) {
+        pintarSelectorListas(btnAOfertas, ofertas, new Color(38, 80, 129));
+        pintarSelectorListas(btnAPromociones, !ofertas, new Color(33, 112, 105));
+        PanelOfertas.setVisible(ofertas);
+        PanelPromociones.setVisible(!ofertas);
+    }
+
+    private static void pintarSelectorListas(javax.swing.JButton boton, boolean activo, Color color) {
+        Color apagado = new Color((color.getRed() + 2 * 168) / 3, (color.getGreen() + 2 * 176) / 3, (color.getBlue() + 2 * 186) / 3);
+        boton.setBackground(activo ? color : apagado);
+        boton.setForeground(Color.WHITE);
+        boton.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 5, 0, activo ? color.darker() : apagado));
+    }
+
+    private static void instalarGestion(javax.swing.JPanel destino, javax.swing.JComponent contenido) {
+        destino.removeAll();
+        destino.setLayout(new java.awt.BorderLayout());
+        destino.add(contenido, java.awt.BorderLayout.CENTER);
+        destino.revalidate();
+        destino.repaint();
     }
 
     //ADMINISTRACION - REGISTRO CUENTA CORRIENTE
@@ -5619,7 +5683,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 pw.println("</table></body></html>");
             }
 
-            JOptionPane.showMessageDialog(this, "Listado Excel generado correctamente");
+            Utilidades.AbrirArchivo.abrirOAvisar(this, archivo);
 
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error al generar Excel: " + e.getMessage());
@@ -5694,7 +5758,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             documento.add(tablaPDF);
             documento.close();
 
-            JOptionPane.showMessageDialog(this, "Listado PDF generado correctamente");
+            Utilidades.AbrirArchivo.abrirOAvisar(this, archivo);
 
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Error al generar PDF: " + e.getMessage());
@@ -5889,19 +5953,27 @@ public class PPanelAMP extends javax.swing.JFrame {
         tablaVenta.setColumnSelectionAllowed(false);
         tablaVenta.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tablaVenta.setRowSorter(null);
-        tablaVenta.getColumnModel().getColumn(0).setPreferredWidth(150);
-        tablaVenta.getColumnModel().getColumn(1).setPreferredWidth(405);
-        tablaVenta.getColumnModel().getColumn(2).setPreferredWidth(100);
-        tablaVenta.getColumnModel().getColumn(3).setPreferredWidth(150);
-        tablaVenta.getColumnModel().getColumn(4).setPreferredWidth(132);
+        int columnas = tablaVenta.getColumnModel().getColumnCount();
+        int[] anchos = columnas >= 6 ? new int[]{120, 345, 90, 130, 130, 122} : new int[]{150, 405, 100, 150, 132};
         tablaVenta.setRowHeight(30);
-        DefaultTableCellRenderer centro = new DefaultTableCellRenderer();
+        DefaultTableCellRenderer centro = new DefaultTableCellRenderer() {
+            @Override
+            public java.awt.Component getTableCellRendererComponent(javax.swing.JTable t, Object v, boolean sel,
+                    boolean foco, int fila, int col) {
+                super.getTableCellRendererComponent(t, v, sel, foco, fila, col);
+                String detalle = fila >= 0 && fila < ListaVentas.size() ? detalleOfertasVenta.get(ListaVentas.get(fila)) : null;
+                setToolTipText(detalle == null || detalle.isEmpty() ? null : detalle);
+                boolean oferta = "P. Oferta".equals(t.getColumnName(col)) && detalle != null;
+                setForeground(sel ? t.getSelectionForeground() : oferta ? new Color(46, 125, 50) : t.getForeground());
+                setFont(oferta ? getFont().deriveFont(java.awt.Font.BOLD) : t.getFont());
+                return this;
+            }
+        };
         centro.setHorizontalAlignment(SwingConstants.CENTER);
-        tablaVenta.getColumnModel().getColumn(0).setCellRenderer(centro);
-        tablaVenta.getColumnModel().getColumn(1).setCellRenderer(centro);
-        tablaVenta.getColumnModel().getColumn(2).setCellRenderer(centro);
-        tablaVenta.getColumnModel().getColumn(3).setCellRenderer(centro);
-        tablaVenta.getColumnModel().getColumn(4).setCellRenderer(centro);
+        for (int i = 0; i < columnas && i < anchos.length; i++) {
+            tablaVenta.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+            tablaVenta.getColumnModel().getColumn(i).setCellRenderer(centro);
+        }
 
     }
 
@@ -6082,7 +6154,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         productosPanel.setVisible(true);
         btnGestionarP.setBackground(new Color(20, 52, 83));
         btnListasP.setBackground(new Color(20, 52, 83));
-        btnActualizarP.setBackground(new Color(20, 52, 83));
         PanelOfertas.setVisible(false);
         PanelPromociones.setVisible(false);
         NAVPAGOS.setVisible(false);
@@ -6108,9 +6179,13 @@ public class PPanelAMP extends javax.swing.JFrame {
                     "Seleccione una fila del carrito.");
             return;
         }
+        Negocio.CalculadoraPrecios.Grupo grupoFila = gruposPromoVenta.get(ListaVentas.get(indice));
         int opcion = JOptionPane.showConfirmDialog(
                 this,
-                "¿Desea eliminar el producto seleccionado de la venta?",
+                grupoFila == null ? "¿Desea eliminar el producto seleccionado de la venta?"
+                : "Este producto es parte de la promoción \"" + grupoFila.promocion().getNombre() + "\".\n"
+                + "¿Desea quitar la promoción completa (" + GestionPromociones.detalleItems(grupoFila.promocion(), " + ")
+                + (grupoFila.veces() > 1 ? ", ×" + grupoFila.veces() : "") + ") de la venta?",
                 "Confirmar",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
@@ -6125,7 +6200,16 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private void eliminarFilaCarrito(int indice) {
-        ListaVentas.remove(indice);
+        Negocio.CalculadoraPrecios.Grupo grupo = gruposPromoVenta.get(ListaVentas.get(indice));
+        if (grupo == null) {
+            ListaVentas.remove(indice);
+        } else {
+            ListaVentas.removeIf(dv -> {
+                Negocio.CalculadoraPrecios.Grupo g = gruposPromoVenta.get(dv);
+                return g != null && g.id() == grupo.id();
+            });
+            gruposPromoVenta.values().removeIf(g -> g.id() == grupo.id());
+        }
         calcularDescuento();
         calcularIVA();
         determinarCondicionIva();
@@ -6201,7 +6285,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             if (!validarDatosCobro()) {
                 return;
             }
-            cuotas = Integer.parseInt(txtCuotas.getText().trim());
+            cuotas = cuotasIngresadas();
         }
         float interes = interesCalculado;
 
@@ -6216,25 +6300,16 @@ public class PPanelAMP extends javax.swing.JFrame {
         venta.setIdCliente(clienteVenta.getIdCliente());
         venta.setIdVendedor(usuarioLogueado.getId());
 
+        List<DetalleVenta> detallesRegistrados = detallesParaRegistrar();
         if (esProforma) {
-            if (pdfComprobante(venta, condCliente.getDescripcion(), true)) {
+            if (pdfComprobante(venta, condCliente.getDescripcion(), true, detallesRegistrados)) {
                 reiniciarFormularioVenta();
             }
             return;
         }
 
         try {
-            Map<DetalleVenta, BigDecimal> tasasAplicadas = tasasIvaVenta;
-            if ("Exento".equals(condCliente.getDescripcion())) {
-                tasasAplicadas = new HashMap<>();
-                for (DetalleVenta detalle : ListaVentas) {
-                    tasasAplicadas.put(detalle, BigDecimal.ZERO);
-                }
-            }
-            if (!NVenta.capturarImportesHistoricos(totalVenta, ListaVentas, tasasAplicadas)) {
-                logger.warning("No se pudo conciliar el importe histórico de los renglones con el total de venta.");
-            }
-            NVenta.registrar(venta, ListaVentas);
+            NVenta.registrar(venta, detallesRegistrados);
         } catch (NVenta.ResultadoIncierto e) {
             ventaPendienteDeVerificacion = true;
             JOptionPane.showMessageDialog(this, e.getMessage(), "Venta por verificar", JOptionPane.WARNING_MESSAGE);
@@ -6254,14 +6329,14 @@ public class PPanelAMP extends javax.swing.JFrame {
             int opcion = JOptionPane.showOptionDialog(this, "Venta registrada correctamente.", "Venta",
                     JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opciones, opciones[0]);
             if (opcion == 0) {
-                pdfComprobante(venta, condCliente.getDescripcion(), false);
+                pdfComprobante(venta, condCliente.getDescripcion(), false, detallesRegistrados);
             }
         } finally {
             reiniciarFormularioVenta();
         }
     }//GEN-LAST:event_ConfirmarVentaActionPerformed
 
-    private boolean pdfComprobante(Venta venta, String condicionIva, boolean esProforma) {
+    private boolean pdfComprobante(Venta venta, String condicionIva, boolean esProforma, List<DetalleVenta> detalles) {
         try {
             MNegocio negocio = new NNegocio().obtenerParaComprobante();
             JFileChooser chooser = new JFileChooser();
@@ -6279,8 +6354,8 @@ public class PPanelAMP extends javax.swing.JFrame {
             }
 
             Utilidades.ComprobanteVentaPdf.guardar(archivo.toPath(),
-                    documento -> escribirComprobante(documento, venta, condicionIva, esProforma, negocio));
-            JOptionPane.showMessageDialog(this, "Comprobante PDF generado correctamente.");
+                    documento -> escribirComprobante(documento, venta, condicionIva, esProforma, negocio, detalles));
+            Utilidades.AbrirArchivo.abrirOAvisar(this, archivo);
             return true;
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this,
@@ -6292,9 +6367,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private void escribirComprobante(Document documento, Venta venta, String condicionIva, boolean esProforma,
-            MNegocio negocio) throws Exception {
+            MNegocio negocio, List<DetalleVenta> detalles) throws Exception {
         escribirComprobante(documento, venta, clienteVenta, usuarioLogueado.getUsuario(),
-                String.valueOf(cbMpVentas.getSelectedItem()), ListaVentas, descuentoTotal,
+                String.valueOf(cbMpVentas.getSelectedItem()), detalles, descuentoTotal,
                 condicionIva, esProforma, negocio, null);
     }
 
@@ -6407,24 +6482,34 @@ public class PPanelAMP extends javax.swing.JFrame {
         double iva105 = 0;
         double iva21 = 0;
         double iva27 = 0;
+        double ivaOtros = 0;
+        double netoTotal = 0;
         boolean filaClara = true;
+        boolean discriminaIva = "Responsable Inscripto".equals(condicionIva);
 
         for (DetalleVenta dv : detalles) {
 
             Producto p = np.select(dv.getIdProducto());
             BaseColor fondoFila = filaClara ? colorGrisClaro : colorBlanco;
+            float porcentaje = p == null || p.getIdIVA() == null ? 0f : p.getIdIVA().getPorcentaje();
+            double neto = dv.getImporte();
+            double bruto = dv.getImporteConImpuestos() != null ? dv.getImporteConImpuestos().doubleValue()
+                    : neto * (1 + porcentaje / 100.0);
+            double mostrado = discriminaIva ? neto : bruto;
+            netoTotal += neto;
 
-            agregarCeldaFila(tabla, String.valueOf(p.getCodigo()), celdaTablaFont, fondoFila, Element.ALIGN_CENTER);
-            agregarCeldaFila(tabla, p.getDescripcion(), celdaTablaFont, fondoFila, Element.ALIGN_LEFT);
+            agregarCeldaFila(tabla, p == null ? "" : String.valueOf(p.getCodigo()), celdaTablaFont, fondoFila, Element.ALIGN_CENTER);
+            agregarCeldaFila(tabla, p == null ? "" : p.getDescripcion(), celdaTablaFont, fondoFila, Element.ALIGN_LEFT);
             agregarCeldaFila(tabla, String.valueOf(dv.getCantidad()), celdaTablaFont, fondoFila, Element.ALIGN_CENTER);
-            agregarCeldaFila(tabla, "$" + nf.format(dv.getPrecioUnitario()), celdaTablaFont, fondoFila, Element.ALIGN_RIGHT);
-            agregarCeldaFila(tabla, "$" + nf.format(dv.getImporte()), celdaTablaFont, fondoFila, Element.ALIGN_RIGHT);
+            agregarCeldaFila(tabla, "$" + nf.format(dv.getCantidad() == 0 ? 0 : mostrado / dv.getCantidad()), celdaTablaFont, fondoFila, Element.ALIGN_RIGHT);
+            agregarCeldaFila(tabla, "$" + nf.format(mostrado), celdaTablaFont, fondoFila, Element.ALIGN_RIGHT);
 
             filaClara = !filaClara;
 
-            double base = dv.getImporte();
-            float porcentaje = p.getIdIVA().getPorcentaje();
-            double importeIVA = base * porcentaje / 100;
+            double importeIVA = bruto - neto;
+            if (porcentaje != 10.5f && porcentaje != 21f && porcentaje != 27f) {
+                ivaOtros += importeIVA;
+            }
 
             if (porcentaje == 10.5f) {
                 iva105 += importeIVA;
@@ -6444,8 +6529,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         resumen.setWidths(new float[]{1.4f, 1f});
         resumen.setSpacingBefore(5);
 
-        boolean esExento = "Exento".equals(condicionIva);
-        boolean esResponsableInscripto = "Responsable Inscripto".equals(condicionIva);
+        boolean esResponsableInscripto = discriminaIva;
 
         agregarResumenFila(resumen, "Método de Pago:", metodoPago, totalLabelFont, normalFont);
         agregarResumenFila(resumen, "Cuotas:", String.valueOf(venta.getCuotas()), totalLabelFont, normalFont);
@@ -6453,13 +6537,19 @@ public class PPanelAMP extends javax.swing.JFrame {
         agregarResumenFila(resumen, "Descuento:", "$" + nf.format(descuento), totalLabelFont, normalFont);
 
         if (esResponsableInscripto) {
+            agregarResumenFila(resumen, "Subtotal neto:", "$" + nf.format(netoTotal), totalLabelFont, normalFont);
             agregarResumenFila(resumen, "IVA 10.5%:", "$" + nf.format(iva105), totalLabelFont, normalGrisFont);
             agregarResumenFila(resumen, "IVA 21%:", "$" + nf.format(iva21), totalLabelFont, normalGrisFont);
             agregarResumenFila(resumen, "IVA 27%:", "$" + nf.format(iva27), totalLabelFont, normalGrisFont);
-        } else if (!esExento) {
-            agregarResumenFila(resumen, "IVA:", "Incluido", totalLabelFont, normalGrisFont);
-        } else if (esExento) {
-            agregarResumenFila(resumen, "IVA:", "No incluye (Excento)", totalLabelFont, normalGrisFont);
+        } else {
+            agregarResumenFila(resumen, "IVA contenido:", "$" + nf.format(iva105 + iva21 + iva27 + ivaOtros),
+                    totalLabelFont, normalGrisFont);
+        }
+        if (venta.getInteres() > 0) {
+            agregarResumenFila(resumen, "Total financiado:", "$" + nf.format(venta.getTotal() + venta.getInteres())
+                    + (venta.getCuotas() > 1 ? " (" + venta.getCuotas() + " x $"
+                    + nf.format((venta.getTotal() + venta.getInteres()) / venta.getCuotas()) + ")" : ""),
+                    totalLabelFont, normalFont);
         }
 
         documento.add(resumen);
@@ -6568,6 +6658,9 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void reiniciarFormularioVenta() {
         ListaVentas.clear();
+        productosVenta.clear();
+        gruposPromoVenta.clear();
+        detalleOfertasVenta.clear();
         ventaPendienteDeVerificacion = false;
         clienteVenta = null;
         limpiarMP();
@@ -6790,19 +6883,19 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         String descripcion = mp.getDescripcion();
 
-        if (descripcion.equals("Efectivo")
-                || descripcion.equals("Transferencia")
-                || descripcion.equals("Cheque")
-                || descripcion.equals("Débito")) {
-
+        if (!NPagoCuentaCorriente.permiteCuotas(descripcion)) {
             txtCuotas.setText("");
             txtCuotas.setEnabled(false);
             esCuota = false;
+            lblNotaCuotasMP.setText("Se habilitan seg\u00fan el m\u00e9todo de pago.");
         } else {
             txtCuotas.setEnabled(true);
             esCuota = true;
+            lblNotaCuotasMP.setText("Opcional: vac\u00edo = 1 pago (de 1 a 12).");
         }
         calcularDescuento();
+        calcularIVA();
+        determinarCondicionIva();
     }//GEN-LAST:event_cbMpVentasActionPerformed
 
     private void AgregarCliMPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_AgregarCliMPActionPerformed
@@ -7212,12 +7305,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
         File archivo = guardarResumenPago(pdf, pccCliente.cliente.getRazonSocial(), fechaPago, idPago);
         if (archivo != null) {
-            try {
-                if (java.awt.Desktop.isDesktopSupported()) {
-                    java.awt.Desktop.getDesktop().open(archivo);
-                }
-            } catch (Exception ignorada) {
-            }
+            Utilidades.AbrirArchivo.abrirOAvisar(this, archivo);
             JOptionPane.showMessageDialog(this, "Pago registrado correctamente.\nResumen guardado en:\n"
                     + archivo.getAbsolutePath(), "Pago registrado", JOptionPane.INFORMATION_MESSAGE);
         } else {
@@ -7597,12 +7685,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                     JOptionPane.showMessageDialog(PPanelAMP.this, "Se descargaron " + cantidad
                             + (cantidad == 1 ? " boleta" : " boletas") + " de " + cliente.getRazonSocial()
                             + " en:\n" + archivo.getAbsolutePath(), "Descargar boletas", JOptionPane.INFORMATION_MESSAGE);
-                    try {
-                        if (java.awt.Desktop.isDesktopSupported()) {
-                            java.awt.Desktop.getDesktop().open(archivo);
-                        }
-                    } catch (Exception ignorada) {
-                    }
+                    Utilidades.AbrirArchivo.abrirOAvisar(PPanelAMP.this, archivo);
                 } catch (Exception ex) {
                     Throwable causa = ex.getCause() == null ? ex : ex.getCause();
                     logger.log(java.util.logging.Level.WARNING, "No se pudieron descargar las boletas.", causa);
@@ -7637,35 +7720,65 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void buscarProductoVenta() {
         String codigo = txtCodV.getText().trim();
+        if (codigo.equalsIgnoreCase("PROMO")) {
+            codigo = "";
+        }
         String descripcion = txtDescV.getText().trim();
         if (codigo.isEmpty() && descripcion.isEmpty()) {
             abrirBuscadorProductosV();
             return;
         }
         try {
-            List<Producto> encontrados = new NProducto().buscarParaVenta(codigo, descripcion);
-            if (encontrados.isEmpty()) {
+            List<Modelos.Promocion> promos = codigo.isEmpty() ? promocionesParaVenta(descripcion) : List.of();
+            List<Producto> encontrados;
+            try {
+                encontrados = soloPalabrasDePromo(descripcion) && codigo.isEmpty()
+                        ? List.of() : new NProducto().buscarParaVenta(codigo, descripcion);
+            } catch (Exception ex) {
+                if (promos.isEmpty()) {
+                    throw ex;
+                }
+                encontrados = List.of();
+            }
+            if (encontrados.isEmpty() && promos.isEmpty()) {
                 JOptionPane.showMessageDialog(this, descripcion.isEmpty()
                         ? "No existe un producto con el c\u00f3digo " + codigo + "."
-                        : "No se encontr\u00f3 ning\u00fan producto con esos datos.",
+                        : "No se encontr\u00f3 ning\u00fan producto ni promoci\u00f3n con esos datos.",
                         "Buscar producto", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
-            Producto elegido = encontrados.get(0);
-            if (encontrados.size() > 1) {
-                NumberFormat moneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
-                String aclaracion = (encontrados.size() == 50 ? "Hay muchas coincidencias (se muestran 50). "
-                        : "Se encontraron " + encontrados.size() + " productos. ") + "Eleg\u00ed el que vas a vender:";
-                elegido = DialogosPagoCC.elegir(this, encontrados, "Productos encontrados", aclaracion,
-                        pr -> pr.getCodigo() + "  \u00b7  " + pr.getDescripcion(),
-                        pr -> moneda.format(pr.getPrecioUnitario()) + "   \u00b7   Stock: "
-                        + (pr.getIdStockProducto() == null ? "-" : pr.getIdStockProducto().getStockAct())
-                        + (pr.getIdRubroProducto() == null ? "" : "   \u00b7   " + pr.getIdRubroProducto().getDescripcion()));
-                if (elegido == null) {
-                    return;
-                }
+            if (encontrados.isEmpty() && promos.size() == 1) {
+                cargarPromocionVenta(promos.get(0));
+                return;
             }
-            cargarProductoVenta(elegido);
+            if (encontrados.size() == 1 && promos.isEmpty()) {
+                cargarProductoVenta(encontrados.get(0));
+                return;
+            }
+            NumberFormat moneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
+            List<Object> opciones = new ArrayList<>(promos);
+            opciones.addAll(encontrados);
+            int cantidad = opciones.size();
+            String aclaracion = (encontrados.size() == 50 ? "Hay muchas coincidencias (se muestran 50). "
+                    : "Se encontraron " + cantidad + (cantidad == 1 ? " resultado. " : " resultados. "))
+                    + "Eleg\u00ed el que vas a vender:";
+            Object elegido = DialogosPagoCC.elegir(this, opciones, "Productos encontrados", aclaracion,
+                    o -> o instanceof Modelos.Promocion pr ? "PROMO  \u00b7  " + pr.getNombre()
+                    : ((Producto) o).getCodigo() + "  \u00b7  " + ((Producto) o).getDescripcion(),
+                    o -> {
+                        if (o instanceof Modelos.Promocion pr) {
+                            return moneda.format(pr.getPrecio()) + "   \u00b7   " + GestionPromociones.detalleItems(pr, " + ");
+                        }
+                        Producto pr = (Producto) o;
+                        return moneda.format(pr.getPrecioUnitario()) + "   \u00b7   Stock: "
+                                + (pr.getIdStockProducto() == null ? "-" : pr.getIdStockProducto().getStockAct())
+                                + (pr.getIdRubroProducto() == null ? "" : "   \u00b7   " + pr.getIdRubroProducto().getDescripcion());
+                    });
+            if (elegido instanceof Modelos.Promocion pr) {
+                cargarPromocionVenta(pr);
+            } else if (elegido instanceof Producto pr) {
+                cargarProductoVenta(pr);
+            }
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Buscar producto", JOptionPane.WARNING_MESSAGE);
         } catch (Exception ex) {
@@ -7674,6 +7787,130 @@ public class PPanelAMP extends javax.swing.JFrame {
                     "Buscar producto", JOptionPane.ERROR_MESSAGE);
         }
     }
+
+    private static final java.util.Set<String> PALABRAS_PROMO = java.util.Set.of("promo", "promos", "promocion", "promociones");
+
+    private static boolean soloPalabrasDePromo(String texto) {
+        List<String> palabras = Utilidades.Busqueda.palabras(texto);
+        return !palabras.isEmpty() && palabras.stream().allMatch(PALABRAS_PROMO::contains);
+    }
+
+    private List<Modelos.Promocion> promocionesParaVenta(String descripcion) {
+        List<String> palabras = new ArrayList<>(Utilidades.Busqueda.palabras(descripcion));
+        boolean pidioPromo = palabras.removeIf(PALABRAS_PROMO::contains);
+        if (palabras.isEmpty() && !pidioPromo) {
+            return List.of();
+        }
+        String consulta = String.join(" ", palabras);
+        List<Modelos.Promocion> promos = new ArrayList<>();
+        for (Modelos.Promocion pr : nOferta.reglasParaVenta().promociones()) {
+            if (consulta.isEmpty() || Utilidades.Busqueda.coincide(consulta, pr.getNombre())) {
+                promos.add(pr);
+            }
+        }
+        return promos;
+    }
+
+    private void cargarPromocionVenta(Modelos.Promocion promo) {
+        NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
+        java.util.Map<Integer, Integer> disponibles = stockDisponibleVenta(promo);
+        int alcanza = Negocio.CalculadoraPrecios.vecesDisponibles(promo, disponibles);
+        cargandoProductoVenta = true;
+        try {
+            txtCodV.setText("");
+            txtDescV.setText("PROMO \u00b7 " + promo.getNombre());
+            txtPre1.setText(formatoMoneda.format(promo.precioNormal()));
+            txtPre2.setText(formatoMoneda.format(promo.getPrecio()));
+            txtPre2.setToolTipText("Promoci\u00f3n: " + GestionPromociones.detalleItems(promo, " + ")
+                    + ". La cantidad indica cu\u00e1ntas promociones se cargan.");
+            txtIVA.setText("Promo");
+            txtStock.setText(alcanza == 1 ? "Alcanza 1" : "Alcanza " + alcanza);
+            promoVentaCargada = promo;
+            productoVentaCargado = true;
+        } finally {
+            cargandoProductoVenta = false;
+        }
+        txtCantV.setText("1");
+        txtCantV.selectAll();
+        txtCantV.requestFocusInWindow();
+    }
+
+    private java.util.Map<Integer, Integer> stockDisponibleVenta(Modelos.Promocion promo) {
+        NProducto np = new NProducto();
+        java.util.Map<Integer, Integer> disponibles = new java.util.HashMap<>();
+        for (Modelos.Promocion.Item it : promo.getItems()) {
+            int id = it.producto().getIdProducto();
+            Producto actual = np.select(id);
+            int stock = actual == null || actual.getIdStockProducto() == null ? 0 : actual.getIdStockProducto().getStockAct();
+            int enCarrito = ListaVentas.stream().filter(dv -> dv.getIdProducto() == id).mapToInt(DetalleVenta::getCantidad).sum();
+            disponibles.put(id, Math.max(0, stock - enCarrito));
+        }
+        return disponibles;
+    }
+
+    private void agregarPromocionVenta(Modelos.Promocion promo) {
+        int veces;
+        try {
+            veces = Integer.parseInt(txtCantV.getText().trim());
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Ingrese cu\u00e1ntas promociones va a vender.");
+            return;
+        }
+        if (veces <= 0) {
+            JOptionPane.showMessageDialog(this, "Debe ingresar una cantidad mayor a 0.");
+            return;
+        }
+        java.util.Map<Integer, Integer> disponibles = stockDisponibleVenta(promo);
+        int alcanza = Negocio.CalculadoraPrecios.vecesDisponibles(promo, disponibles);
+        if (veces > alcanza) {
+            StringBuilder faltan = new StringBuilder();
+            for (Modelos.Promocion.Item it : promo.getItems()) {
+                int necesita = it.cantidad() * veces;
+                int hay = disponibles.getOrDefault(it.producto().getIdProducto(), 0);
+                if (necesita > hay) {
+                    faltan.append("\n\u2022 ").append(it.producto().getDescripcion()).append(": hacen falta ")
+                            .append(necesita).append(", hay ").append(hay).append(" disponibles");
+                }
+            }
+            JOptionPane.showMessageDialog(this, "No hay stock para " + veces + (veces == 1 ? " promoci\u00f3n" : " promociones")
+                    + " \"" + promo.getNombre() + "\"." + faltan
+                    + (alcanza > 0 ? "\n\nPod\u00e9s cargar como m\u00e1ximo " + alcanza + "." : ""),
+                    "Stock insuficiente", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        Negocio.CalculadoraPrecios.Grupo existente = gruposPromoVenta.values().stream()
+                .filter(g -> g.promocion().getIdPromocion() == promo.getIdPromocion()).findFirst().orElse(null);
+        Negocio.CalculadoraPrecios.Grupo grupo = existente == null
+                ? new Negocio.CalculadoraPrecios.Grupo(siguienteGrupoPromo++, promo, veces)
+                : new Negocio.CalculadoraPrecios.Grupo(existente.id(), existente.promocion(), existente.veces() + veces);
+        java.util.Map<Integer, DetalleVenta> renglones = new java.util.HashMap<>();
+        for (java.util.Map.Entry<DetalleVenta, Negocio.CalculadoraPrecios.Grupo> e : gruposPromoVenta.entrySet()) {
+            if (existente != null && e.getValue().id() == existente.id()) {
+                renglones.put(e.getKey().getIdProducto(), e.getKey());
+            }
+        }
+        NProducto np = new NProducto();
+        for (Modelos.Promocion.Item it : promo.getItems()) {
+            DetalleVenta dv = renglones.get(it.producto().getIdProducto());
+            if (dv == null) {
+                Producto actual = np.select(it.producto().getIdProducto());
+                dv = new DetalleVenta();
+                dv.setIdProducto(it.producto().getIdProducto());
+                dv.setPrecioUnitario(actual == null ? it.producto().getPrecioUnitario() : actual.getPrecioUnitario());
+                dv.setDescuento(0);
+                ListaVentas.add(dv);
+            }
+            dv.setCantidad(it.cantidad() * grupo.veces());
+            dv.setImporte(dv.getCantidad() * dv.getPrecioUnitario());
+            gruposPromoVenta.put(dv, grupo);
+        }
+        cargarTablaVenta();
+        calcularDescuento();
+        calcularIVA();
+        determinarCondicionIva();
+        rehacerBuscarProductoV();
+    }
+
 
     private boolean cargandoProductoVenta;
     private boolean productoVentaCargado;
@@ -7686,7 +7923,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             txtDescV.setText(p.getDescripcion());
             float preU = p.getPrecioUnitario();
             txtPre1.setText(formatoMoneda.format(preU));
-            txtPre2.setText(formatoMoneda.format(preU - preU / 10));
+            mostrarPrecioOferta(p, formatoMoneda);
             txtIVA.setText(p.getIdIVA() == null ? "IVA" : p.getIdIVA().toString());
             txtStock.setText(p.getIdStockProducto() == null ? "Stock"
                     : String.valueOf(p.getIdStockProducto().getStockAct()));
@@ -7695,6 +7932,53 @@ public class PPanelAMP extends javax.swing.JFrame {
             cargandoProductoVenta = false;
         }
         txtCantV.requestFocusInWindow();
+    }
+
+    private void mostrarPrecioOferta(Producto p, NumberFormat formatoMoneda) {
+        MetodoPago mp = (MetodoPago) cbMpVentas.getSelectedItem();
+        Integer idMetodo = mp == null ? null : mp.getIdMetodoPago();
+        NOferta.ReglasVenta reglas = nOferta.reglasParaVenta();
+        Modelos.Oferta oferta = Negocio.CalculadoraPrecios.mejorOferta(p.getIdProducto(), idMetodo, reglas.ofertas());
+        Modelos.Oferta conOtroMetodo = oferta != null ? null
+                : reglas.ofertas().stream()
+                        .filter(o -> !o.paraCualquierMetodo() && Negocio.CalculadoraPrecios.aplica(o, p.getIdProducto(),
+                        o.getMetodosPago().get(0).getIdMetodoPago()))
+                        .max(java.util.Comparator.comparingDouble(Modelos.Oferta::getDescuentoPorcentaje)).orElse(null);
+        List<String> combos = reglas.promociones().stream()
+                .filter(pr -> pr.getItems().stream().anyMatch(it -> it.producto().getIdProducto() == p.getIdProducto()))
+                .map(pr -> pr.getNombre() + " (" + formatoMoneda.format(pr.getPrecio()) + ")").toList();
+        StringBuilder ayuda = new StringBuilder();
+        if (oferta != null) {
+            txtPre2.setText(formatoMoneda.format(Negocio.CalculadoraPrecios.precioConOferta(p.getPrecioUnitario(), oferta)));
+            ayuda.append(oferta.getNombre()).append(" · ")
+                    .append(Negocio.CalculadoraPrecios.porcentaje(oferta.getDescuentoPorcentaje()));
+        } else if (conOtroMetodo != null) {
+            txtPre2.setText(formatoMoneda.format(Negocio.CalculadoraPrecios.precioConOferta(p.getPrecioUnitario(), conOtroMetodo)) + " *");
+            ayuda.append("* Pagando con ").append(Negocio.CalculadoraPrecios.describirMetodos(conOtroMetodo.getMetodosPago()))
+                    .append(" · ").append(conOtroMetodo.getNombre());
+        } else {
+            txtPre2.setText("Sin oferta");
+        }
+        if (!combos.isEmpty()) {
+            if (ayuda.length() > 0) {
+                ayuda.append(" | ");
+            }
+            ayuda.append("También está en: ").append(String.join(", ", combos)).append(" (buscá la promo por su nombre)");
+        }
+        txtPre2.setToolTipText(ayuda.length() == 0 ? null : ayuda.toString());
+    }
+
+    private void configurarCamposNumericos() {
+        Utilidades.FiltroNumerico.enteros(txtCodV, 9);
+        Utilidades.FiltroNumerico.enteros(txtCantV, 5);
+        Utilidades.FiltroNumerico.enteros(txtCuotas, 2);
+        Utilidades.FiltroNumerico.enteros(txtCodP, 5);
+        Utilidades.FiltroNumerico.importesConPunto(txtPrecioP, 12);
+        Utilidades.FiltroNumerico.enteros(txtStockMinP, 7);
+        Utilidades.FiltroNumerico.enteros(txtStockMaxP, 7);
+        Utilidades.FiltroNumerico.enteros(txtStockActP, 7);
+        Utilidades.FiltroNumerico.importes(txtMontoMovimientoCaja, 19);
+        Utilidades.FiltroNumerico.importes(txtMontoTransferencia, 19);
     }
 
     private void configurarBusquedaProductoVenta() {
@@ -7731,6 +8015,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             return;
         }
         productoVentaCargado = false;
+        promoVentaCargada = null;
         javax.swing.SwingUtilities.invokeLater(() -> {
             if (!productoVentaCargado) {
                 cargandoProductoVenta = true;
@@ -7738,6 +8023,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                     otroCampo.setText("");
                     txtPre1.setText("Precio Unitario");
                     txtPre2.setText("Precio Oferta");
+                    txtPre2.setToolTipText(null);
                     txtIVA.setText("IVA");
                     txtStock.setText("Stock");
                 } finally {
@@ -7835,6 +8121,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(localeAR);
 
         String cod = txtCodV.getText().trim();
+        if (promoVentaCargada != null && productoVentaCargado) {
+            agregarPromocionVenta(promoVentaCargada);
+            return;
+        }
 
         try {
             if (cod.isEmpty()) {
@@ -7879,14 +8169,21 @@ public class PPanelAMP extends javax.swing.JFrame {
                         "Stock insuficiente", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            DetalleVenta dv = new DetalleVenta();
-
-            dv.setIdProducto(p.getIdProducto());
-            dv.setCantidad(cant);
+            productosVenta.put(p.getIdProducto(), p);
+            DetalleVenta dv = ListaVentas.stream()
+                    .filter(item -> item.getIdProducto() == p.getIdProducto() && !gruposPromoVenta.containsKey(item))
+                    .findFirst().orElse(null);
+            if (dv == null) {
+                dv = new DetalleVenta();
+                dv.setIdProducto(p.getIdProducto());
+                dv.setCantidad(cant);
+                ListaVentas.add(dv);
+            } else {
+                dv.setCantidad(dv.getCantidad() + cant);
+            }
             dv.setPrecioUnitario(p.getPrecioUnitario());
-            dv.setImporte(cant * p.getPrecioUnitario());
+            dv.setImporte(dv.getCantidad() * p.getPrecioUnitario());
             dv.setDescuento(0);
-            ListaVentas.add(dv);
             cargarTablaVenta();
             calcularDescuento();
             calcularIVA();
@@ -7922,22 +8219,24 @@ public class PPanelAMP extends javax.swing.JFrame {
         modelo.addColumn("Descripción");
         modelo.addColumn("Cantidad");
         modelo.addColumn("P. Unitario");
+        modelo.addColumn("P. Oferta");
         modelo.addColumn("Importe");
 
         totalVenta = 0;
         subtotalVenta = 0;
 
-        NProducto np = new NProducto();
-
         for (DetalleVenta dv : ListaVentas) {
 
-            Producto p = np.select(dv.getIdProducto());
+            Producto p = productoVenta(dv.getIdProducto());
 
+            Negocio.CalculadoraPrecios.Grupo grupo = gruposPromoVenta.get(dv);
             modelo.addRow(new Object[]{
                 p.getCodigo(),
-                p.getDescripcion(),
+                grupo == null ? p.getDescripcion() : p.getDescripcion() + "  \u00b7  Promo " + grupo.promocion().getNombre(),
                 dv.getCantidad(),
                 formatoMoneda.format(dv.getPrecioUnitario()),
+                dv.getDescuento() > 0 && dv.getCantidad() > 0
+                ? formatoMoneda.format(dv.getImporte() / dv.getCantidad()) : "\u2014",
                 formatoMoneda.format(dv.getImporte())
             });
 
@@ -8021,20 +8320,21 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
 
     }//GEN-LAST:event_cbCondIvaMpActionPerformed
+    private int cuotasIngresadas() {
+        String texto = txtCuotas.getText().trim();
+        return texto.isEmpty() ? 1 : Integer.parseInt(texto);
+    }
+
     private boolean validarDatosCobro() {
-        if (txtCuotas.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Debe ingresar la cantidad de cuotas.");
-            return false;
-        }
         try {
-            int cuotas = Integer.parseInt(txtCuotas.getText().trim());
+            int cuotas = cuotasIngresadas();
 
             if (cuotas <= 0) {
                 JOptionPane.showMessageDialog(this, "La cantidad de cuotas debe ser mayor a cero.");
                 return false;
             }
             if (cuotas > 12) {
-                JOptionPane.showMessageDialog(this, "La cantidad de cuotas debe ser menor a 12.");
+                JOptionPane.showMessageDialog(this, "La cantidad de cuotas puede ser como m\u00e1ximo 12.");
                 return false;
             }
 
@@ -8053,12 +8353,18 @@ public class PPanelAMP extends javax.swing.JFrame {
         Locale localeAR = new Locale("es", "AR");
         NumberFormat formato = NumberFormat.getCurrencyInstance(localeAR);
 
-        int cuotas = Integer.parseInt(txtCuotas.getText().trim());
-        float porcentajeInteres = (cuotas - 1) * 2f;
-        interesCalculado = totalVenta * porcentajeInteres / 100f;
+        int cuotas = cuotasIngresadas();
+        if (cuotas <= 1) {
+            interesCalculado = 0;
+            return;
+        }
+        float porcentajeInteres = (cuotas - 1) * INTERES_POR_CUOTA;
+        interesCalculado = (float) Negocio.CalculadoraPrecios.redondear(totalVenta * porcentajeInteres / 100f);
         float totalFinanciado = totalVenta + interesCalculado;
         float valorCuota = totalFinanciado / cuotas;
-        TotalV.setText(formato.format(valorCuota));
+        TotalV.setText(formato.format(totalFinanciado));
+        TotalV.setToolTipText(cuotas + " cuotas de " + formato.format(valorCuota) + " (incluye "
+                + formato.format(interesCalculado) + " de inter\u00e9s)");
         JOptionPane.showMessageDialog(this,
                 "Plan de Pago\n"
                 + "-------------------------" + "\n"
@@ -8081,11 +8387,17 @@ public class PPanelAMP extends javax.swing.JFrame {
                     "Datos del cobro", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        if (esCuota && !validarDatosCobro()) {
+            txtCuotas.requestFocusInWindow();
+            txtCuotas.selectAll();
+            return;
+        }
         calcularDescuento();
         calcularIVA();
         determinarCondicionIva();
         metodoPago.setVisible(false);
         ventasPanel.setVisible(true);
+        interesCalculado = 0;
         if (esCuota) {
             calcularInteresesCobro();
         }
@@ -8099,9 +8411,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_btnExportarInformeVentasActionPerformed
 
-    private void btnActualizarPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarPActionPerformed
-    }//GEN-LAST:event_btnActualizarPActionPerformed
-
     private void btnListasPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnListasPActionPerformed
         clickListasP();
     }//GEN-LAST:event_btnListasPActionPerformed
@@ -8114,12 +8423,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         ListasPPanel.setVisible(true);
         btnListasP.setBackground(new Color(38, 90, 142));
         btnGestionarP.setBackground(new Color(20, 52, 83));
-        btnActualizarP.setBackground(new Color(20, 52, 83));
-        NAVPAGOS.setVisible(true);
-        btnAPromociones.setBackground(new Color(204, 204, 255));
-        btnAPromociones.setForeground(new Color(51, 0, 255));
-        PanelPromociones.setVisible(true);
-        PanelOfertas.setVisible(false);
+        seleccionarListas(true);
     }
     private void btnGestionarPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGestionarPActionPerformed
         InicioProdPanel.setVisible(false);
@@ -8572,85 +8876,105 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnProductos4ActionPerformed
 
     private void calcularDescuento() {
-        Locale localeAR = new Locale("es", "AR");
-        NumberFormat formato = NumberFormat.getCurrencyInstance(localeAR);
+        NumberFormat formato = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
         MetodoPago mp = (MetodoPago) cbMpVentas.getSelectedItem();
-        boolean aplicaDescuento = mp != null
-                && (mp.getDescripcion().equals("Efectivo") || mp.getDescripcion().equals("Transferencia"));
-        NProducto np = new NProducto();
-        descuentoTotal = 0;
+        Integer idMetodo = mp == null ? null : mp.getIdMetodoPago();
+        List<Negocio.CalculadoraPrecios.Linea> lineas = new ArrayList<>();
         for (DetalleVenta dv : ListaVentas) {
-            Producto p = np.select(dv.getIdProducto());
-            float precioOriginal = p.getPrecioUnitario();
-            float descuentoUnitario = 0;
-            float precioFinal = precioOriginal;
-            if (aplicaDescuento) {
-                descuentoUnitario = precioOriginal * 0.10f;
-                precioFinal = precioOriginal - descuentoUnitario;
-                descuentoTotal += descuentoUnitario * dv.getCantidad();
-            }
-            dv.setPrecioUnitario(precioOriginal);
-            dv.setDescuento(descuentoUnitario);
-            dv.setImporte(precioFinal * dv.getCantidad());
+            Producto p = productoVenta(dv.getIdProducto());
+            lineas.add(new Negocio.CalculadoraPrecios.Linea(dv.getIdProducto(), dv.getCantidad(), p.getPrecioUnitario(),
+                    gruposPromoVenta.get(dv)));
         }
+        NOferta.ReglasVenta reglas = nOferta.reglasParaVenta();
+        Negocio.CalculadoraPrecios.Resultado resultado = Negocio.CalculadoraPrecios.calcular(
+                lineas, idMetodo, reglas.ofertas());
+        descuentoTotal = 0;
+        detalleOfertasVenta.clear();
+        for (int i = 0; i < ListaVentas.size(); i++) {
+            DetalleVenta dv = ListaVentas.get(i);
+            Negocio.CalculadoraPrecios.ResultadoLinea r = resultado.lineas().get(i);
+            float precioOriginal = (float) lineas.get(i).precioUnitario();
+            dv.setPrecioUnitario(precioOriginal);
+            dv.setDescuento((float) r.descuentoUnitario());
+            dv.setImporte((float) r.importe());
+            descuentoTotal += precioOriginal * dv.getCantidad() - (float) r.importe();
+            if (r.tieneDescuento()) {
+                detalleOfertasVenta.put(dv, r.detalle());
+            }
+        }
+        descuentoTotal = (float) Negocio.CalculadoraPrecios.redondear(descuentoTotal);
         DescuentoV.setText(formato.format(descuentoTotal));
         cargarTablaVenta();
     }
 
     private void calcularIVA() {
-        NProducto np = new NProducto();
-        float ivaTotal = 0;
+        BigDecimal ivaTotal = BigDecimal.ZERO;
         tasasIvaVenta.clear();
         for (DetalleVenta dv : ListaVentas) {
-            Producto p = np.select(dv.getIdProducto());
-            float porcentaje = p.getIdIVA().getPorcentaje();
-            ivaTotal += dv.getImporte() * porcentaje / 100f;
-            if (Float.isFinite(porcentaje)) {
-                tasasIvaVenta.put(dv, new BigDecimal(Float.toString(porcentaje)));
+            Producto p = productoVenta(dv.getIdProducto());
+            float porcentaje = p == null || p.getIdIVA() == null ? 0f : p.getIdIVA().getPorcentaje();
+            if (!Float.isFinite(porcentaje) || porcentaje < 0) {
+                porcentaje = 0f;
+            }
+            BigDecimal tasa = new BigDecimal(Float.toString(porcentaje));
+            tasasIvaVenta.put(dv, tasa);
+            BigDecimal bruto = BigDecimal.valueOf((double) dv.getImporte()).setScale(2, java.math.RoundingMode.HALF_UP);
+            ivaTotal = ivaTotal.add(bruto.subtract(netoDesdeFinal(bruto, tasa)));
+        }
+        ivaCalculado = ivaTotal.setScale(2, java.math.RoundingMode.HALF_UP).floatValue();
+    }
+
+    static BigDecimal netoDesdeFinal(BigDecimal bruto, BigDecimal tasa) {
+        return bruto.multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(100).add(tasa), 2, java.math.RoundingMode.HALF_UP);
+    }
+
+    private List<DetalleVenta> detallesParaRegistrar() {
+        calcularIVA();
+        List<DetalleVenta> copias = new ArrayList<>();
+        java.util.Map<DetalleVenta, BigDecimal> tasas = new java.util.HashMap<>();
+        for (DetalleVenta dv : ListaVentas) {
+            BigDecimal tasa = tasasIvaVenta.getOrDefault(dv, BigDecimal.ZERO);
+            BigDecimal bruto = BigDecimal.valueOf((double) dv.getImporte()).setScale(2, java.math.RoundingMode.HALF_UP);
+            DetalleVenta copia = new DetalleVenta();
+            copia.setIdProducto(dv.getIdProducto());
+            copia.setCantidad(dv.getCantidad());
+            copia.setPrecioUnitario(dv.getPrecioUnitario());
+            copia.setDescuento(dv.getDescuento());
+            copia.setImporte(netoDesdeFinal(bruto, tasa).floatValue());
+            copias.add(copia);
+            tasas.put(copia, tasa);
+        }
+        if (!NVenta.capturarImportesHistoricos(totalVenta, copias, tasas)) {
+            logger.warning("No se pudo conciliar el importe con IVA de los renglones con el total de venta.");
+            for (int i = 0; i < copias.size(); i++) {
+                copias.get(i).setImporteConImpuestos(BigDecimal.valueOf((double) ListaVentas.get(i).getImporte())
+                        .setScale(2, java.math.RoundingMode.HALF_UP));
             }
         }
-        ivaCalculado = ivaTotal;
+        return copias;
     }
 
     public void rehacerBuscarProductoV() {
         productoVentaCargado = false;
+        promoVentaCargada = null;
         txtCodV.setText("");
         txtDescV.setText("");
         txtCantV.setText("");
         txtPre1.setText("Precio Unitario");
         txtPre2.setText("Precio Oferta");
+        txtPre2.setToolTipText(null);
         txtIVA.setText("IVA");
         txtStock.setText("Stock");
     }
 
     private void determinarCondicionIva() {
-        CondIVA condCliente = (CondIVA) cbCondIvaMp.getSelectedItem();
-        Locale localeAR = new Locale("es", "AR");
-        NumberFormat formato = NumberFormat.getCurrencyInstance(localeAR);
-
-        if (condCliente == null) {
-            totalVenta = subtotalVenta;
-            IvaV.setText(formato.format(0));
-            TotalV.setText(formato.format(totalVenta));
-            return;
-        }
-
-        String desc = condCliente.getDescripcion();
-        boolean exento = desc.equals("Exento");
-        boolean discrimina = desc.equals("Responsable Inscripto");
-
-        if (exento) {
-            totalVenta = subtotalVenta;
-            IvaV.setText(formato.format(0));
-        } else if (discrimina) {
-            totalVenta = subtotalVenta + ivaCalculado;
-            IvaV.setText(formato.format(ivaCalculado));
-        } else {
-            totalVenta = subtotalVenta + ivaCalculado;
-            IvaV.setText(formato.format(ivaCalculado));
-        }
-
+        NumberFormat formato = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
+        totalVenta = (float) Negocio.CalculadoraPrecios.redondear(subtotalVenta);
+        IvaV.setText(formato.format(ivaCalculado));
+        IvaV.setToolTipText("IVA contenido en los precios (ya est\u00e1 incluido en el total)");
         TotalV.setText(formato.format(totalVenta));
+        TotalV.setToolTipText(null);
     }
 
     private String generarInterpretacionMetodosPago() {
@@ -9212,12 +9536,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 pw.println("</html>");
             }
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Listado de proveedores exportado correctamente.",
-                    "Exportación exitosa",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+            Utilidades.AbrirArchivo.abrirOAvisar(this, archivo);
 
         } catch (Exception e) {
 
@@ -9372,352 +9691,68 @@ public class PPanelAMP extends javax.swing.JFrame {
     }//GEN-LAST:event_btnProveedores4ActionPerformed
 
     private void btnAOfertasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAOfertasActionPerformed
-        NAVPAGOS.setVisible(true);
-        btnAPromociones.setBackground(new Color(204, 204, 204));
-        btnAPromociones.setForeground(new Color(51, 51, 51));
-        btnAOfertas.setForeground(new Color(51, 51, 255));
-        btnAOfertas.setBackground(new Color(204, 204, 255));
-        PanelPromociones.setVisible(false);
-        PanelOfertas.setVisible(true);
+        seleccionarListas(true);
     }//GEN-LAST:event_btnAOfertasActionPerformed
 
     private void btnAPromocionesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAPromocionesActionPerformed
-
-        NAVPAGOS.setVisible(true);
-        btnAPromociones.setBackground(new Color(204, 204, 255));
-        btnAPromociones.setForeground(new Color(51, 51, 255));
-        btnAOfertas.setBackground(new Color(204, 204, 204));
-        btnAOfertas.setForeground(new Color(51, 51, 51));
-        PanelPromociones.setVisible(true);
-        PanelOfertas.setVisible(false);
+        seleccionarListas(false);
     }//GEN-LAST:event_btnAPromocionesActionPerformed
 
     private void EstadodePromoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_EstadodePromoActionPerformed
-        if (EstadodePromo.isSelected()) {
-            EstadodePromo.setText("Activa");
-            EstadodePromo.setBackground(new java.awt.Color(34, 197, 94)); // Verde opcional
-        } else {
-            EstadodePromo.setText("Inactiva");
-            EstadodePromo.setBackground(new java.awt.Color(239, 68, 68)); // Rojo opcional
-        }
     }//GEN-LAST:event_EstadodePromoActionPerformed
 
     private void txtPromocionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPromocionActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_txtPromocionActionPerformed
 
-    private NPromocion nPromocion = new NPromocion();
-    private NOferta nOferta = new NOferta();
+    private final NOferta nOferta = new NOferta();
+    private final java.util.Map<DetalleVenta, String> detalleOfertasVenta = new java.util.IdentityHashMap<>();
+    private final java.util.Map<DetalleVenta, Negocio.CalculadoraPrecios.Grupo> gruposPromoVenta = new java.util.IdentityHashMap<>();
+    private int siguienteGrupoPromo = 1;
+    private Modelos.Promocion promoVentaCargada;
+    private final java.util.Map<Integer, Producto> productosVenta = new java.util.HashMap<>();
+    private static final float INTERES_POR_CUOTA = 2f;
+
+    private Producto productoVenta(int idProducto) {
+        Producto p = productosVenta.get(idProducto);
+        if (p == null) {
+            p = new NProducto().select(idProducto);
+            if (p != null) {
+                productosVenta.put(idProducto, p);
+            }
+        }
+        return p;
+    }
 
     private void btGuardarPromoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btGuardarPromoActionPerformed
-        if (txtPromocion.getText().trim().isEmpty()
-                || txtTipoCondicion.getText().trim().isEmpty()
-                || txtDescuento.getText().trim().isEmpty()) {
-
-            JOptionPane.showMessageDialog(this, "Por favor complete todos los campos (Nombre, Condición y Descuento).", "Atención", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        try {
-            String nombre = txtPromocion.getText().trim();
-            String condicion = txtTipoCondicion.getText().trim();
-            double descuento = Double.parseDouble(txtDescuento.getText().trim().replace(",", "."));
-
-            boolean estado = EstadodePromo.isSelected();
-
-            Modelos.Promocion promo = new Modelos.Promocion(0, nombre, condicion, descuento, estado);
-
-            if (nPromocion.guardarPromocion(promo)) {
-                JOptionPane.showMessageDialog(this, "Promoción guardada exitosamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
-
-                tblPromo.setModel(nPromocion.cargarTablaPromociones());
-
-                txtPromocion.setText("");
-                txtTipoCondicion.setText("");
-                txtDescuento.setText("");
-                EstadodePromo.setSelected(true);
-                EstadodePromo.setText("Activa");
-
-            } else {
-                JOptionPane.showMessageDialog(this, "Error al registrar la promoción en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "El valor del porcentaje de descuento debe ser numérico.", "Error de Formato", JOptionPane.ERROR_MESSAGE);
-        }
     }//GEN-LAST:event_btGuardarPromoActionPerformed
 
     private void btActivarPromoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btActivarPromoActionPerformed
-        int fila = tblPromo.getSelectedRow();
-        if (fila == -1) {
-            JOptionPane.showMessageDialog(this, "Seleccione una promoción de la tabla.", "Atención", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        int idPromo = Integer.parseInt(tblPromo.getValueAt(fila, 0).toString());
-        String estadoActual = tblPromo.getValueAt(fila, 4).toString();
-
-        if ("Activa".equalsIgnoreCase(estadoActual)) {
-            JOptionPane.showMessageDialog(this, "La promoción seleccionada ya se encuentra activa.", "Información", JOptionPane.INFORMATION_MESSAGE);
-        } else {
-            if (nPromocion.cambiarEstadoPromocion(idPromo, true)) {
-                JOptionPane.showMessageDialog(this, "La promoción ha sido activada exitosamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
-                tblPromo.setModel(nPromocion.cargarTablaPromociones());
-            } else {
-                JOptionPane.showMessageDialog(this, "Error al cambiar el estado de la promoción.", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        }
     }//GEN-LAST:event_btActivarPromoActionPerformed
 
     private void btDesactivarPromo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btDesactivarPromo1ActionPerformed
-        int fila = tblPromo.getSelectedRow();
-        if (fila == -1) {
-            JOptionPane.showMessageDialog(this, "Seleccione una promoción de la tabla.", "Atención", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        int idPromo = Integer.parseInt(tblPromo.getValueAt(fila, 0).toString());
-        String estadoActual = tblPromo.getValueAt(fila, 4).toString();
-
-        if ("Inactiva".equalsIgnoreCase(estadoActual)) {
-            JOptionPane.showMessageDialog(this, "La promoción seleccionada ya se encuentra desactivada.", "Información", JOptionPane.INFORMATION_MESSAGE);
-        } else {
-            if (nPromocion.cambiarEstadoPromocion(idPromo, false)) {
-                JOptionPane.showMessageDialog(this, "La promoción ha sido desactivada exitosamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
-                tblPromo.setModel(nPromocion.cargarTablaPromociones());
-            } else {
-                JOptionPane.showMessageDialog(this, "Error al cambiar el estado de la promoción.", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        }
     }//GEN-LAST:event_btDesactivarPromo1ActionPerformed
 
     private void cbProductoOfertaItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_cbProductoOfertaItemStateChanged
-        if (evt.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
-            Modelos.Producto prod = (Modelos.Producto) cbProductoOferta.getSelectedItem();
-            if (prod != null) {
-                txtPrecioOferta.setText(String.format(java.util.Locale.US, "%.2f", prod.getPrecioUnitario()));
-                PrecioNuevo.setText("Precio Nuevo: $ --");
-            }
-        }
     }//GEN-LAST:event_cbProductoOfertaItemStateChanged
 
     private void PrecioNuevoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PrecioNuevoKeyReleased
-        calcularPrecioNuevoOferta();
     }//GEN-LAST:event_PrecioNuevoKeyReleased
 
-    private void calcularPrecioNuevoOferta() {
-        Modelos.Producto prodSeleccionado = (Modelos.Producto) cbProductoOferta.getSelectedItem();
-        if (prodSeleccionado == null) {
-            return;
-        }
-
-        String textoDesc = jTextField11.getText().trim().replace(",", ".");
-        if (textoDesc.isEmpty()) {
-            PrecioNuevo.setText("Precio Nuevo: $" + String.format("%.2f", (double) prodSeleccionado.getPrecioUnitario()));
-            return;
-        }
-
-        try {
-            double descPorcentaje = Double.parseDouble(textoDesc);
-            double precioBase = prodSeleccionado.getPrecioUnitario();
-            double precioNuevo = precioBase - (precioBase * (descPorcentaje / 100.0));
-
-            PrecioNuevo.setText("Precio Nuevo: $" + String.format(java.util.Locale.US, "%.2f", precioNuevo));
-        } catch (NumberFormatException e) {
-            PrecioNuevo.setText("Precio Nuevo: $ --");
-        }
-    }
     private void jTextField11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField11ActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_jTextField11ActionPerformed
 
-    private boolean esPorcentajeValido(String textoPorcentaje) {
-        String texto = textoPorcentaje.trim();
-
-        // 1. Validar que no esté vacío y contenga solo números enteros
-        if (texto.isEmpty() || !texto.matches("^\\d+$")) {
-            JOptionPane.showMessageDialog(this,
-                    "El porcentaje de descuento debe ser un número entero válido (sin letras ni decimales).",
-                    "Error de Formato",
-                    JOptionPane.ERROR_MESSAGE);
-            return false;
-        }
-
-        int porcentaje;
-        try {
-            porcentaje = Integer.parseInt(texto);
-        } catch (NumberFormatException ex) {
-            porcentaje = 0;
-        }
-
-        // 2. Validar rango permitido (entre 1% y 100%)
-        if (porcentaje <= 0 || porcentaje > 100) {
-            JOptionPane.showMessageDialog(this,
-                    "El porcentaje debe ser mayor a 0 y menor o igual a 100.",
-                    "Rango Inválido",
-                    JOptionPane.WARNING_MESSAGE);
-            return false;
-        }
-
-        return true;
-    }
     private void btGuardarOfertaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btGuardarOfertaActionPerformed
-        Modelos.Producto prod = (Modelos.Producto) cbProductoOferta.getSelectedItem();
-
-        if (prod == null) {
-            JOptionPane.showMessageDialog(this, "Seleccione un producto.", "Atención", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        if (FechaInicioOferta.getDate() == null || FechaFinOferta.getDate() == null) {
-            JOptionPane.showMessageDialog(this, "Seleccione las fechas de inicio y fin.", "Atención", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        if (!esPorcentajeValido(jTextField11.getText())) {
-            return;
-        }
-
-        int porcentaje = Integer.parseInt(jTextField11.getText().trim());
-        double precioBase = prod.getPrecioUnitario();
-        double precioNuevo = precioBase - (precioBase * (porcentaje / 100.0));
-
-        Modelos.Oferta oferta = new Modelos.Oferta();
-        oferta.setIdProducto(prod.getIdProducto());
-        oferta.setDescuentoPorcentaje(porcentaje);
-        oferta.setPrecioPromocional(precioNuevo);
-        oferta.setFechaInicio(FechaInicioOferta.getDate());
-        oferta.setFechaFin(FechaFinOferta.getDate());
-
-        oferta.setEstado(NOferta.vigenteEnFecha(oferta, java.time.LocalDate.now()));
-
-        boolean guardada;
-        try {
-            guardada = nOferta.guardarOferta(oferta);
-        } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Oferta", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-        if (guardada) {
-            JOptionPane.showMessageDialog(this, "Oferta guardada correctamente.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
-            tblOferta.setModel(nOferta.cargarTablaOfertas());
-
-            jTextField11.setText("");
-            PrecioNuevo.setText("Precio Nuevo:");
-            FechaInicioOferta.setDate(null);
-            FechaFinOferta.setDate(null);
-        } else {
-            JOptionPane.showMessageDialog(this, "Error al guardar la oferta.", "Error", JOptionPane.ERROR_MESSAGE);
-        }
     }//GEN-LAST:event_btGuardarOfertaActionPerformed
 
     private void btPrevisualizarPrecioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btPrevisualizarPrecioActionPerformed
-        Modelos.Producto prod = (Modelos.Producto) cbProductoOferta.getSelectedItem();
-        if (prod == null) {
-            JOptionPane.showMessageDialog(this, "Seleccione un producto.", "Atención", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        // Validar el texto del JTextField del descuento
-        if (!esPorcentajeValido(jTextField11.getText())) {
-            return; // Detiene la ejecución si no cumple las reglas
-        }
-
-        int porcentaje = Integer.parseInt(jTextField11.getText().trim());
-        double precioBase = prod.getPrecioUnitario();
-        double precioNuevo = precioBase - (precioBase * (porcentaje / 100.0));
-
-        PrecioNuevo.setText("Precio Nuevo: $" + String.format(java.util.Locale.US, "%.2f", precioNuevo));
     }//GEN-LAST:event_btPrevisualizarPrecioActionPerformed
 
     private void btLimpiarOfertaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btLimpiarOfertaActionPerformed
-        if (cbProductoOferta.getItemCount() > 0) {
-            cbProductoOferta.setSelectedIndex(0);
-        }
-
-        jTextField11.setText("");
-        txtPrecioOferta.setText("");
-
-        PrecioNuevo.setText("Precio Nuevo: $ --");
-
-        FechaInicioOferta.setDate(null);
-        FechaFinOferta.setDate(null);
     }//GEN-LAST:event_btLimpiarOfertaActionPerformed
 
     private void btImprimirOfertaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btImprimirOfertaActionPerformed
-        int fila = tblOferta.getSelectedRow();
-
-        if (fila == -1) {
-            JOptionPane.showMessageDialog(this, "Seleccione una oferta de la tabla para imprimir el cartel.", "Atención", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        String nombreProducto = tblOferta.getValueAt(fila, 1).toString(); // Columna 1 -> Producto
-        String descuentoStr = tblOferta.getValueAt(fila, 2).toString();   // Columna 2 -> Desc. (%)
-
-        // Convertimos el descuento a número
-        double descDouble = Double.parseDouble(descuentoStr);
-        int porcentaje = (int) descDouble;
-        // Diálogo emergente con el cartel promocional
-        javax.swing.JDialog dialog = new javax.swing.JDialog();
-        dialog.setTitle("Cartel de Oferta - " + nombreProducto);
-        dialog.setSize(450, 350);
-        dialog.setLocationRelativeTo(this);
-        dialog.setModal(true);
-
-        javax.swing.JPanel panel = new javax.swing.JPanel();
-        panel.setLayout(new javax.swing.BoxLayout(panel, javax.swing.BoxLayout.Y_AXIS));
-        panel.setBackground(java.awt.Color.WHITE);
-        panel.setBorder(javax.swing.BorderFactory.createEmptyBorder(20, 20, 20, 20));
-
-        javax.swing.JLabel lblHeader = new javax.swing.JLabel("¡OFERTA IMPERDIBLE!");
-        lblHeader.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 22));
-        lblHeader.setForeground(new java.awt.Color(220, 38, 38));
-        lblHeader.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
-
-        javax.swing.JLabel lblProducto = new javax.swing.JLabel(nombreProducto.toUpperCase());
-        lblProducto.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 18));
-        lblProducto.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
-
-        javax.swing.JLabel lblDesc = new javax.swing.JLabel(porcentaje + "% OFF");
-        lblDesc.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 40));
-        lblDesc.setForeground(new java.awt.Color(37, 99, 235));
-        lblDesc.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
-
-        javax.swing.JButton btnImprimir = new javax.swing.JButton("Exportar / Imprimir Cartel");
-        btnImprimir.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
-        btnImprimir.addActionListener(e -> {
-            java.awt.print.PrinterJob job = java.awt.print.PrinterJob.getPrinterJob();
-            job.setJobName("Oferta_" + nombreProducto);
-            job.setPrintable((graphics, pageFormat, pageIndex) -> {
-                if (pageIndex > 0) {
-                    return java.awt.print.Printable.NO_SUCH_PAGE;
-                }
-                java.awt.Graphics2D g2d = (java.awt.Graphics2D) graphics;
-                g2d.translate(pageFormat.getImageableX(), pageFormat.getImageableY());
-                panel.paint(g2d);
-                return java.awt.print.Printable.PAGE_EXISTS;
-            });
-            if (job.printDialog()) {
-                try {
-                    job.print();
-                    JOptionPane.showMessageDialog(dialog, "Cartel enviado a la impresora / guardado en PDF.", "Éxito", JOptionPane.INFORMATION_MESSAGE);
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
-            }
-        });
-
-        panel.add(lblHeader);
-        panel.add(javax.swing.Box.createVerticalStrut(15));
-        panel.add(lblProducto);
-        panel.add(javax.swing.Box.createVerticalStrut(15));
-        panel.add(lblDesc);
-        panel.add(javax.swing.Box.createVerticalStrut(25));
-        panel.add(btnImprimir);
-
-        dialog.add(panel);
-        dialog.setVisible(true);
     }//GEN-LAST:event_btImprimirOfertaActionPerformed
     private void btnFiltrarProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarProductoActionPerformed
         filtrarProductosP();
@@ -10249,16 +10284,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             @Override
             protected Boolean doInBackground() throws Exception {
                 Utilidades.CierreCajaPdf.guardar(destino.toPath(), cierre, responsable, emision);
-                try {
-                    if (java.awt.Desktop.isDesktopSupported()
-                            && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.OPEN)) {
-                        java.awt.Desktop.getDesktop().open(destino);
-                        return true;
-                    }
-                } catch (java.io.IOException | RuntimeException ex) {
-                    logger.log(java.util.logging.Level.WARNING, "No se pudo abrir el PDF del cierre.", ex);
-                }
-                return false;
+                return Utilidades.AbrirArchivo.abrir(destino);
             }
 
             @Override
@@ -12419,7 +12445,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         // 3. SubNavBar Productos
         PermisosUI.aplicar(accesos, btnListasP, Modulos.PROD_LISTAS);
         PermisosUI.aplicar(accesos, btnGestionarP, Modulos.PROD_GESTIONAR);
-        PermisosUI.aplicar(accesos, btnActualizarP, Modulos.PROD_ACTUALIZAR);
 
         // 4. SubNavBar Caja y botones de Movimientos
         PermisosUI.aplicar(accesos, btnCajaCobros, Modulos.CAJA_COBROS);
@@ -12582,7 +12607,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnAccGuardar;
     private javax.swing.JButton btnAccVolver;
     private javax.swing.JButton btnAccesos;
-    private javax.swing.JButton btnActualizarP;
     private javax.swing.JButton btnAdministracion4;
     private javax.swing.JButton btnBajoStockP;
     private javax.swing.JButton btnBuscarPCC;

@@ -8,7 +8,6 @@ import Negocio.NTransferencia;
 import Utilidades.InformeTransferenciasPdf;
 import Utilidades.InformeTransferenciasPdf.Resultado;
 import java.awt.Component;
-import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -196,21 +195,16 @@ final class ControladorTransferencias {
     }
 
     private void informarInformeGuardado(Path archivo) {
-        String mensaje = "Informe PDF guardado en:\n" + archivo.toAbsolutePath();
-        if (JOptionPane.showOptionDialog(ventana, mensaje, TITULO, JOptionPane.DEFAULT_OPTION,
-                JOptionPane.INFORMATION_MESSAGE, null, new String[]{"Abrir PDF", "Cerrar"}, "Cerrar") == 0) {
-            ejecutar(() -> {
-                abrirPdf(archivo);
-                return archivo;
-            }, abierto -> {}, "No se pudo abrir el PDF. El informe quedó guardado en:\n" + archivo.toAbsolutePath());
-        }
+        ejecutar(() -> {
+            abrirPdf(archivo);
+            return archivo;
+        }, abierto -> {}, "No se pudo abrir el PDF. El informe quedó guardado en:\n" + archivo.toAbsolutePath());
     }
 
     static void abrirPdf(Path archivo) throws IOException {
-        if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+        if (!Utilidades.AbrirArchivo.abrir(archivo.toFile())) {
             throw new IOException("No hay un lector disponible para abrir el informe.");
         }
-        Desktop.getDesktop().open(archivo.toFile());
     }
 
     private void registrar() {

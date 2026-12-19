@@ -623,7 +623,7 @@ public class ControladorInformeIA {
         }
         try {
             GeneradorPDFInformeIA.generar(archivo, informe, negocio.descripcionIA(), resultado.devoluciones());
-            JOptionPane.showMessageDialog(c.ventana(), "PDF guardado en:\n" + archivo.getAbsolutePath());
+            Utilidades.AbrirArchivo.abrirOAvisar(c.ventana(), archivo);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(c.ventana(), "No se pudo generar el PDF:\n" + ex.getMessage(),
                     "Error", JOptionPane.ERROR_MESSAGE);

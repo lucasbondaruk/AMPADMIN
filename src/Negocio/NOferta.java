@@ -1,53 +1,125 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Negocio;
 
-import Conexiones.SqlConection;
+import Datos.DOferta;
+import Datos.DPromocion;
+import Modelos.MetodoPago;
 import Modelos.Oferta;
 import Modelos.Producto;
-import java.sql.*;
+import Modelos.Promocion;
+import Conexiones.SqlConection;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.table.DefaultTableModel;
+import java.util.Map;
 
-/**
- *
- * @author Tomas Alvarez
- */
 public class NOferta {
 
-    private final SqlConection conexion;
-
-    public NOferta() {
-        this.conexion = new SqlConection();
+    public record ReglasVenta(List<Oferta> ofertas, List<Promocion> promociones, boolean migrada) {
     }
 
-    public boolean existeOfertaSolapada(int idProducto, java.util.Date inicio, java.util.Date fin) {
-        String sql = "SELECT COUNT(*) FROM Oferta "
-                + "WHERE IdProducto = ? AND Estado = 1 "
-                + "AND (? <= FechaFin AND ? >= FechaInicio)";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, idProducto);
-            ps.setTimestamp(2, new java.sql.Timestamp(inicio.getTime()));
-            ps.setTimestamp(3, new java.sql.Timestamp(fin.getTime()));
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt(1) > 0;
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
+    private static final long VIGENCIA_CACHE_MS = 30_000;
+    private static final java.time.format.DateTimeFormatter DIA = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static ReglasVenta cache;
+    private static LocalDate cacheDia;
+    private static long cacheHasta;
+
+    private final DOferta datos = new DOferta();
+    private final DPromocion datosPromocion = new DPromocion();
+
+    public List<Oferta> listarActivas() throws SQLException {
+        return datos.listar(true, LocalDate.now());
+    }
+
+    public List<Oferta> listarTodas() throws SQLException {
+        return datos.listar(false, LocalDate.now());
+    }
+
+    public boolean migrada() throws SQLException {
+        return datos.migrada();
+    }
+
+    public int guardar(Oferta oferta) throws SQLException {
+        validar(oferta, oferta.getIdOferta() > 0 ? datos.fechaInicio(oferta.getIdOferta()) : null, LocalDate.now());
+        int id = datos.guardar(oferta);
+        invalidarCache();
+        return id;
+    }
+
+    public boolean cambiarEstado(int idOferta, boolean activa) throws SQLException {
+        boolean ok = datos.cambiarEstado(idOferta, activa);
+        invalidarCache();
+        return ok;
+    }
+
+    public static void validar(Oferta o) {
+        validar(o, null, LocalDate.now());
+    }
+
+    public static void validarVigencia(String que, LocalDate desde, LocalDate hasta, LocalDate desdeAnterior, LocalDate hoy) {
+        if (desde == null) {
+            throw new IllegalArgumentException("Elija desde qué día vale " + que + ".");
         }
-        return false;
+        LocalDate minimo = desdeAnterior != null && desdeAnterior.isBefore(hoy) ? desdeAnterior : hoy;
+        if (desde.isBefore(minimo)) {
+            throw new IllegalArgumentException(desdeAnterior == null
+                    ? "La fecha de inicio no puede ser anterior a hoy (" + hoy.format(DIA) + ")."
+                    : "La fecha de inicio no puede ser anterior a " + minimo.format(DIA) + ".");
+        }
+        if (desde.isAfter(hoy.plusYears(2))) {
+            throw new IllegalArgumentException("La fecha de inicio no puede ser más de 2 años en el futuro.");
+        }
+        if (hasta != null) {
+            if (hasta.isBefore(desde)) {
+                throw new IllegalArgumentException("La fecha de fin no puede ser anterior a la de inicio.");
+            }
+            if (hasta.isBefore(hoy)) {
+                throw new IllegalArgumentException("La fecha de fin ya pasó. Elija una fecha desde hoy en adelante.");
+            }
+            if (!hasta.isBefore(DOferta.SIN_FIN)) {
+                throw new IllegalArgumentException("La fecha de fin no es válida. Si no tiene vencimiento, marque \"Sin fecha de fin\".");
+            }
+        }
     }
 
-    public List<Producto> obtenerProductos() {
+    public static void validar(Oferta o, LocalDate desdeAnterior, LocalDate hoy) {
+        if (o == null) {
+            throw new IllegalArgumentException("Complete los datos de la oferta.");
+        }
+        String nombre = o.getNombre() == null ? "" : o.getNombre().trim();
+        if (nombre.isEmpty()) {
+            throw new IllegalArgumentException("Ingrese un nombre para la oferta.");
+        }
+        if (nombre.length() > 100) {
+            throw new IllegalArgumentException("El nombre puede tener hasta 100 caracteres.");
+        }
+        o.setNombre(nombre);
+        double p = o.getDescuentoPorcentaje();
+        if (!Double.isFinite(p) || p < 1 || p > 100 || p != Math.rint(p)) {
+            throw new IllegalArgumentException("El descuento debe ser un número entero entre 1 y 100.");
+        }
+        validarVigencia("la oferta", o.getFechaInicio(), o.getFechaFin(), desdeAnterior, hoy);
+        if (o.getProductos().isEmpty() && o.getMetodosPago().isEmpty()) {
+            throw new IllegalArgumentException("Elija al menos un producto o un método de pago.");
+        }
+        Map<Integer, Producto> productos = new LinkedHashMap<>();
+        o.getProductos().forEach(pr -> productos.putIfAbsent(pr.getIdProducto(), pr));
+        o.setProductos(new ArrayList<>(productos.values()));
+        Map<Integer, MetodoPago> metodos = new LinkedHashMap<>();
+        o.getMetodosPago().forEach(m -> metodos.putIfAbsent(m.getIdMetodoPago(), m));
+        o.setMetodosPago(new ArrayList<>(metodos.values()));
+    }
+
+    public List<Producto> productosActivos() throws SQLException {
         List<Producto> lista = new ArrayList<>();
-        String sql = "SELECT p.idProducto, p.codigo, p.descripcion, p.precioUnitario FROM Producto p WHERE @ACTIVOS ORDER BY p.descripcion";
-        try (Connection con = conexion.getConexion();
+        String sql = "SELECT p.idProducto, p.codigo, p.descripcion, p.precioUnitario, r.idRubroProducto, "
+                + "r.descripcion AS rubro FROM Producto p LEFT JOIN RubroProducto r ON r.idRubroProducto = p.idRubroProducto "
+                + "WHERE @ACTIVOS ORDER BY p.descripcion";
+        try (Connection con = new SqlConection().getConexion();
                 PreparedStatement ps = con.prepareStatement(sql.replace("@ACTIVOS", Datos.DProducto.filtroActivos(con, "p")));
                 ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -56,93 +128,67 @@ public class NOferta {
                 p.setCodigo(rs.getInt("codigo"));
                 p.setDescripcion(rs.getString("descripcion"));
                 p.setPrecioUnitario(rs.getFloat("precioUnitario"));
+                if (rs.getString("rubro") != null) {
+                    p.setIdRubroProducto(new Modelos.RubroProducto(rs.getInt("idRubroProducto"), rs.getString("rubro")));
+                }
                 lista.add(p);
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
         return lista;
     }
 
-    public DefaultComboBoxModel<Producto> cargarComboProductos() {
-        DefaultComboBoxModel<Producto> model = new DefaultComboBoxModel<>();
-        for (Producto p : obtenerProductos()) {
-            model.addElement(p);
-        }
-        return model;
+    public List<MetodoPago> metodosPago() {
+        return new NMetodoPago().GetListActivo();
     }
 
-    public boolean guardarOferta(Oferta oferta) {
-        validarOferta(oferta);
-        String sql = "INSERT INTO Oferta (IdProducto, DescuentoPorcentaje, PrecioPromocional, FechaInicio, FechaFin, Estado) VALUES (?, ?, ?, ?, ?, ?)";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, oferta.getIdProducto());
-            ps.setDouble(2, oferta.getDescuentoPorcentaje());
-            ps.setDouble(3, oferta.getPrecioPromocional());
-            ps.setTimestamp(4, new java.sql.Timestamp(oferta.getFechaInicio().getTime()));
-            ps.setTimestamp(5, new java.sql.Timestamp(oferta.getFechaFin().getTime()));
-            ps.setBoolean(6, oferta.isEstado());
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    public static boolean vigenteEnFecha(Oferta oferta, java.time.LocalDate fecha) {
-        var zona = java.time.ZoneId.systemDefault();
-        var inicio = java.time.Instant.ofEpochMilli(oferta.getFechaInicio().getTime()).atZone(zona).toLocalDate();
-        var fin = java.time.Instant.ofEpochMilli(oferta.getFechaFin().getTime()).atZone(zona).toLocalDate();
-        return !fecha.isBefore(inicio) && !fecha.isAfter(fin);
-    }
-
-    static void validarOferta(Oferta oferta) {
-        if (oferta == null || oferta.getIdProducto() <= 0
-                || oferta.getFechaInicio() == null || oferta.getFechaFin() == null) {
-            throw new IllegalArgumentException("Seleccione un producto y las fechas de la oferta.");
-        }
-        if (oferta.getFechaInicio().after(oferta.getFechaFin())) {
-            throw new IllegalArgumentException("La fecha de inicio no puede ser posterior a la de fin.");
-        }
-        double porcentaje = oferta.getDescuentoPorcentaje();
-        if (!Double.isFinite(porcentaje) || porcentaje < 1 || porcentaje > 100
-                || porcentaje != Math.rint(porcentaje)) {
-            throw new IllegalArgumentException("El descuento debe ser un entero entre 1 y 100.");
-        }
-        if (!Double.isFinite(oferta.getPrecioPromocional()) || oferta.getPrecioPromocional() < 0) {
-            throw new IllegalArgumentException("El precio promocional no es v\u00e1lido.");
-        }
-    }
-
-    public DefaultTableModel cargarTablaOfertas() {
-        String[] columnas = {"ID", "Producto", "Desc. (%)", "Precio Promo", "Desde", "Hasta", "Estado"};
-        DefaultTableModel model = new DefaultTableModel(null, columnas) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
+    public ReglasVenta reglasParaVenta() {
+        LocalDate hoy = LocalDate.now();
+        synchronized (NOferta.class) {
+            if (cache != null && hoy.equals(cacheDia) && System.currentTimeMillis() < cacheHasta) {
+                return cache;
             }
-        };
-
-        String sql = "SELECT o.IdOferta, p.descripcion, o.DescuentoPorcentaje, o.PrecioPromocional, "
-                + "o.FechaInicio, o.FechaFin, o.Estado "
-                + "FROM Oferta o INNER JOIN Producto p ON o.IdProducto = p.idProducto";
-
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Object[] fila = {
-                    rs.getInt("IdOferta"),
-                    rs.getString("descripcion"),
-                    String.format("%.2f", rs.getDouble("DescuentoPorcentaje")),
-                    String.format("$ %.2f", rs.getDouble("PrecioPromocional")),
-                    rs.getDate("FechaInicio"),
-                    rs.getDate("FechaFin"),
-                    rs.getBoolean("Estado") ? "Vigente" : "Inactiva"
-                };
-                model.addRow(fila);
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
-        return model;
+        ReglasVenta reglas;
+        try {
+            if (datos.migrada()) {
+                List<Oferta> ofertas = datos.listar(true, hoy).stream().filter(o -> o.vigenteEn(hoy)).toList();
+                List<Promocion> promos = datosPromocion.listar(true, hoy).stream()
+                        .filter(p -> p.vigenteEn(hoy) && CalculadoraPrecios.comboValido(p)).toList();
+                reglas = new ReglasVenta(ofertas, promos, true);
+            } else {
+                reglas = new ReglasVenta(ofertaAnterior(metodosPago()), List.of(), false);
+            }
+        } catch (SQLException | RuntimeException e) {
+            java.util.logging.Logger.getLogger(NOferta.class.getName())
+                    .log(java.util.logging.Level.WARNING, "No se pudieron leer las ofertas", e);
+            reglas = new ReglasVenta(List.of(), List.of(), false);
+        }
+        synchronized (NOferta.class) {
+            cache = reglas;
+            cacheDia = hoy;
+            cacheHasta = System.currentTimeMillis() + VIGENCIA_CACHE_MS;
+        }
+        return reglas;
+    }
+
+    public static List<Oferta> ofertaAnterior(List<MetodoPago> metodos) {
+        List<MetodoPago> elegidos = metodos.stream()
+                .filter(m -> "Efectivo".equals(m.getDescripcion()) || "Transferencia".equals(m.getDescripcion()))
+                .toList();
+        if (elegidos.isEmpty()) {
+            return List.of();
+        }
+        Oferta o = new Oferta();
+        o.setNombre("Efectivo / Transferencia 10 %");
+        o.setDescuentoPorcentaje(10);
+        o.setFechaInicio(LocalDate.MIN);
+        o.setMetodosPago(elegidos);
+        return List.of(o);
+    }
+
+    public static void invalidarCache() {
+        synchronized (NOferta.class) {
+            cache = null;
+        }
     }
 }
