@@ -1,93 +1,80 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Negocio;
 
-import Conexiones.SqlConection;
+import Datos.DPromocion;
 import Modelos.Promocion;
-import java.sql.*;
+import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import javax.swing.table.DefaultTableModel;
+import java.util.Map;
 
-/**
- *
- * @author Tomas Alvarez
- */
 public class NPromocion {
 
-    private final SqlConection conexion;
+    private final DPromocion datos = new DPromocion();
 
-    public NPromocion() {
-        this.conexion = new SqlConection();
+    public List<Promocion> listarActivas() throws SQLException {
+        return datos.listar(true, LocalDate.now());
     }
 
-    public boolean guardarPromocion(Promocion promo) {
-        String sql = "INSERT INTO Promocion (Nombre, TipoCondicion, Descuento, Estado) VALUES (?, ?, ?, ?)";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, promo.getNombre());
-            ps.setString(2, promo.getTipoCondicion());
-            ps.setDouble(3, promo.getDescuento());
-            ps.setBoolean(4, promo.isEstado());
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+    public List<Promocion> listarTodas() throws SQLException {
+        return datos.listar(false, LocalDate.now());
+    }
+
+    public int guardar(Promocion promocion) throws SQLException {
+        validar(promocion, promocion.getIdPromocion() > 0 ? datos.fechaInicio(promocion.getIdPromocion()) : null, LocalDate.now());
+        int id = datos.guardar(promocion);
+        NOferta.invalidarCache();
+        return id;
+    }
+
+    public boolean cambiarEstado(int idPromocion, boolean activa) throws SQLException {
+        boolean ok = datos.cambiarEstado(idPromocion, activa);
+        NOferta.invalidarCache();
+        return ok;
+    }
+
+    public static void validar(Promocion p) {
+        validar(p, null, LocalDate.now());
+    }
+
+    public static void validar(Promocion p, LocalDate desdeAnterior, LocalDate hoy) {
+        if (p == null) {
+            throw new IllegalArgumentException("Complete los datos de la promoción.");
         }
-    }
-
-    public List<Promocion> listarPromociones() {
-        List<Promocion> lista = new ArrayList<>();
-        String sql = "SELECT IdPromocion, Nombre, TipoCondicion, Descuento, Estado FROM Promocion";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Promocion p = new Promocion(
-                        rs.getInt("IdPromocion"),
-                        rs.getString("Nombre"),
-                        rs.getString("TipoCondicion"),
-                        rs.getDouble("Descuento"),
-                        rs.getBoolean("Estado")
-                );
-                lista.add(p);
+        String nombre = p.getNombre() == null ? "" : p.getNombre().trim();
+        if (nombre.isEmpty()) {
+            throw new IllegalArgumentException("Ingrese un nombre para la promoción.");
+        }
+        if (nombre.length() > 100) {
+            throw new IllegalArgumentException("El nombre puede tener hasta 100 caracteres.");
+        }
+        p.setNombre(nombre);
+        Map<Integer, Promocion.Item> items = new LinkedHashMap<>();
+        for (Promocion.Item it : p.getItems()) {
+            if (it.producto() == null || it.cantidad() <= 0) {
+                throw new IllegalArgumentException("Cada producto de la promoción necesita una cantidad mayor a 0.");
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
+            items.merge(it.producto().getIdProducto(), it,
+                    (a, b) -> new Promocion.Item(a.producto(), a.cantidad() + b.cantidad()));
         }
-        return lista;
-    }
-
-    public DefaultTableModel cargarTablaPromociones() {
-        String[] columnas = {"ID", "Nombre", "Tipo Condición", "Descuento (%)", "Estado"};
-        DefaultTableModel model = new DefaultTableModel(null, columnas) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        for (Promocion p : listarPromociones()) {
-            Object[] fila = {
-                p.getIdPromocion(),
-                p.getNombre(),
-                p.getTipoCondicion(),
-                String.format("%.2f", p.getDescuento()),
-                p.isEstado() ? "Activa" : "Inactiva"
-            };
-            model.addRow(fila);
+        p.setItems(new ArrayList<>(items.values()));
+        if (p.unidades() < 2) {
+            throw new IllegalArgumentException("La promoción tiene que tener 2 o más productos (pueden ser 2 del mismo).");
         }
-        return model;
-    }
-
-    public boolean cambiarEstadoPromocion(int idPromocion, boolean nuevoEstado) {
-        String sql = "UPDATE Promocion SET Estado = ? WHERE IdPromocion = ?";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setBoolean(1, nuevoEstado);
-            ps.setInt(2, idPromocion);
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+        double precio = p.getPrecio();
+        if (!Double.isFinite(precio) || precio <= 0) {
+            throw new IllegalArgumentException("Ingrese el precio de la promoción.");
         }
+        if (precio > 999_999_999) {
+            throw new IllegalArgumentException("El precio de la promoción es demasiado alto.");
+        }
+        p.setPrecio(CalculadoraPrecios.redondear(precio));
+        double normal = CalculadoraPrecios.redondear(p.precioNormal());
+        if (p.getPrecio() >= normal) {
+            throw new IllegalArgumentException("El precio de la promoción tiene que ser menor que comprar los productos por separado ("
+                    + Utilidades.FormatoAR.pesos(normal) + ").");
+        }
+        NOferta.validarVigencia("la promoción", p.getFechaInicio(), p.getFechaFin(), desdeAnterior, hoy);
     }
 }

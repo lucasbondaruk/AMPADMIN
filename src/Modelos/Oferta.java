@@ -1,30 +1,23 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Modelos;
 
-import java.util.Date;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
-/**
- *
- * @author Tomas Alvarez
- */
 public class Oferta {
 
     private int idOferta;
-    private int idProducto;
-    private String nombreProducto;
+    private String nombre;
     private double descuentoPorcentaje;
-    private double precioPromocional;
-    private Date fechaInicio;
-    private Date fechaFin;
-    private boolean estado;
+    private LocalDate fechaInicio;
+    private LocalDate fechaFin;
+    private boolean activa = true;
+    private List<Producto> productos = new ArrayList<>();
+    private List<MetodoPago> metodosPago = new ArrayList<>();
 
     public Oferta() {
     }
 
-    // Getters y Setters
     public int getIdOferta() {
         return idOferta;
     }
@@ -33,20 +26,12 @@ public class Oferta {
         this.idOferta = idOferta;
     }
 
-    public int getIdProducto() {
-        return idProducto;
+    public String getNombre() {
+        return nombre;
     }
 
-    public void setIdProducto(int idProducto) {
-        this.idProducto = idProducto;
-    }
-
-    public String getNombreProducto() {
-        return nombreProducto;
-    }
-
-    public void setNombreProducto(String nombreProducto) {
-        this.nombreProducto = nombreProducto;
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
     }
 
     public double getDescuentoPorcentaje() {
@@ -57,35 +42,56 @@ public class Oferta {
         this.descuentoPorcentaje = descuentoPorcentaje;
     }
 
-    public double getPrecioPromocional() {
-        return precioPromocional;
-    }
-
-    public void setPrecioPromocional(double precioPromocional) {
-        this.precioPromocional = precioPromocional;
-    }
-
-    public Date getFechaInicio() {
+    public LocalDate getFechaInicio() {
         return fechaInicio;
     }
 
-    public void setFechaInicio(Date fechaInicio) {
+    public void setFechaInicio(LocalDate fechaInicio) {
         this.fechaInicio = fechaInicio;
     }
 
-    public Date getFechaFin() {
+    public LocalDate getFechaFin() {
         return fechaFin;
     }
 
-    public void setFechaFin(Date fechaFin) {
+    public void setFechaFin(LocalDate fechaFin) {
         this.fechaFin = fechaFin;
     }
 
-    public boolean isEstado() {
-        return estado;
+    public boolean isActiva() {
+        return activa;
     }
 
-    public void setEstado(boolean estado) {
-        this.estado = estado;
+    public void setActiva(boolean activa) {
+        this.activa = activa;
+    }
+
+    public List<Producto> getProductos() {
+        return productos;
+    }
+
+    public void setProductos(List<Producto> productos) {
+        this.productos = productos == null ? new ArrayList<>() : new ArrayList<>(productos);
+    }
+
+    public List<MetodoPago> getMetodosPago() {
+        return metodosPago;
+    }
+
+    public void setMetodosPago(List<MetodoPago> metodosPago) {
+        this.metodosPago = metodosPago == null ? new ArrayList<>() : new ArrayList<>(metodosPago);
+    }
+
+    public boolean vigenteEn(LocalDate dia) {
+        return activa && fechaInicio != null && !dia.isBefore(fechaInicio)
+                && (fechaFin == null || !dia.isAfter(fechaFin));
+    }
+
+    public boolean paraTodosLosProductos() {
+        return productos.isEmpty();
+    }
+
+    public boolean paraCualquierMetodo() {
+        return metodosPago.isEmpty();
     }
 }

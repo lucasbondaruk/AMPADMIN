@@ -1,33 +1,29 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Modelos;
 
-/**
- *
- * @author Tomas Alvarez
- */
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
 public class Promocion {
+
+    public record Item(Producto producto, int cantidad) {
+
+        public double precioNormal() {
+            return producto.getPrecioUnitario() * (double) cantidad;
+        }
+    }
 
     private int idPromocion;
     private String nombre;
-    private String tipoCondicion;
-    private double descuento;
-    private boolean estado;
+    private double precio;
+    private LocalDate fechaInicio;
+    private LocalDate fechaFin;
+    private boolean activa = true;
+    private List<Item> items = new ArrayList<>();
 
     public Promocion() {
     }
 
-    public Promocion(int idPromocion, String nombre, String tipoCondicion, double descuento, boolean estado) {
-        this.idPromocion = idPromocion;
-        this.nombre = nombre;
-        this.tipoCondicion = tipoCondicion;
-        this.descuento = descuento;
-        this.estado = estado;
-    }
-
-    // Getters y Setters
     public int getIdPromocion() {
         return idPromocion;
     }
@@ -44,27 +40,56 @@ public class Promocion {
         this.nombre = nombre;
     }
 
-    public String getTipoCondicion() {
-        return tipoCondicion;
+    public double getPrecio() {
+        return precio;
     }
 
-    public void setTipoCondicion(String tipoCondicion) {
-        this.tipoCondicion = tipoCondicion;
+    public void setPrecio(double precio) {
+        this.precio = precio;
     }
 
-    public double getDescuento() {
-        return descuento;
+    public LocalDate getFechaInicio() {
+        return fechaInicio;
     }
 
-    public void setDescuento(double descuento) {
-        this.descuento = descuento;
+    public void setFechaInicio(LocalDate fechaInicio) {
+        this.fechaInicio = fechaInicio;
     }
 
-    public boolean isEstado() {
-        return estado;
+    public LocalDate getFechaFin() {
+        return fechaFin;
     }
 
-    public void setEstado(boolean estado) {
-        this.estado = estado;
+    public void setFechaFin(LocalDate fechaFin) {
+        this.fechaFin = fechaFin;
+    }
+
+    public boolean isActiva() {
+        return activa;
+    }
+
+    public void setActiva(boolean activa) {
+        this.activa = activa;
+    }
+
+    public List<Item> getItems() {
+        return items;
+    }
+
+    public void setItems(List<Item> items) {
+        this.items = items == null ? new ArrayList<>() : new ArrayList<>(items);
+    }
+
+    public double precioNormal() {
+        return items.stream().mapToDouble(Item::precioNormal).sum();
+    }
+
+    public int unidades() {
+        return items.stream().mapToInt(Item::cantidad).sum();
+    }
+
+    public boolean vigenteEn(LocalDate dia) {
+        return activa && fechaInicio != null && !dia.isBefore(fechaInicio)
+                && (fechaFin == null || !dia.isAfter(fechaFin));
     }
 }
