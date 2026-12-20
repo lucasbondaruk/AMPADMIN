@@ -30,10 +30,10 @@ public class NVenta {
     }
 
     /** Si las bases y el total no se pueden conciliar, deja el histórico sin informar. */
-    public static boolean capturarImportesHistoricos(float totalComercial, List<DetalleVenta> detalles,
+    public static boolean capturarImportesHistoricos(double totalComercial, List<DetalleVenta> detalles,
             Map<DetalleVenta, BigDecimal> tasasAplicadas) {
         detalles.forEach(d -> d.setImporteConImpuestos(null));
-        if (!Float.isFinite(totalComercial) || totalComercial < 0) {
+        if (!Double.isFinite(totalComercial) || totalComercial < 0) {
             return false;
         }
         List<ImporteHistorico> importes = new ArrayList<>();
@@ -41,7 +41,7 @@ public class NVenta {
         BigDecimal sumaRedondeada = BigDecimal.ZERO;
         for (DetalleVenta detalle : detalles) {
             BigDecimal tasa = tasasAplicadas.get(detalle);
-            if (tasa == null || tasa.signum() < 0 || !Float.isFinite(detalle.getImporte())
+            if (tasa == null || tasa.signum() < 0 || !Double.isFinite(detalle.getImporte())
                     || detalle.getImporte() < 0) {
                 return false;
             }

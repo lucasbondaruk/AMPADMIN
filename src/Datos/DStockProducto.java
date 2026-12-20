@@ -3,12 +3,9 @@ package Datos;
 import Modelos.StockProducto;
 import Conexiones.SqlConection;
 import java.sql.Statement;
-import java.sql.SQLException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import org.jfree.data.category.DefaultCategoryDataset;
-import org.jfree.data.general.DefaultPieDataset;
 
 public class DStockProducto {
 
@@ -42,66 +39,7 @@ public class DStockProducto {
     }
     //dataset para grafico de torta Stock por rubro
 
-    public DefaultPieDataset obtenerStockPorRubro() {
-        DefaultPieDataset dataset = new DefaultPieDataset();
-
-        // Notar los espacios al final de cada línea antes de la comilla
-        String sql = "SELECT r.descripcion AS Rubro, SUM(s.stockAct) AS TotalStock "
-                + "FROM dbo.Producto p "
-                + "INNER JOIN dbo.RubroProducto r ON p.idRubroProducto = r.idRubroProducto "
-                + "INNER JOIN dbo.StockProducto s ON p.idStockProducto = s.idStockProducto "
-                + "WHERE @ACTIVOS "
-                + "GROUP BY r.descripcion";
-
-        try {
-            Connection cn = conexion.getConexion();
-            PreparedStatement ps = cn.prepareStatement(sql.replace("@ACTIVOS", DProducto.filtroActivos(cn, "p")));
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                String rubro = rs.getString("Rubro");
-                double total = rs.getDouble("TotalStock");
-                dataset.setValue(rubro, total);
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        return dataset;
-    }
-
     //DataSet para Grafico de barras (STOCK CRITCO >:V
-    public DefaultCategoryDataset obtenerStockCritico() {
-        DefaultCategoryDataset dataset = new DefaultCategoryDataset();
-
-        // Notar los espacios al final de cada línea
-        String sql = "SELECT p.descripcion AS Producto, s.stockAct AS StockActual, s.stockMin AS StockMinimo "
-                + "FROM dbo.Producto p "
-                + "INNER JOIN dbo.StockProducto s ON p.idStockProducto = s.idStockProducto "
-                + "WHERE @ACTIVOS AND s.stockAct <= (s.stockMin * 1.5) "
-                + "ORDER BY s.stockAct ASC";
-
-        try {
-            Connection cn = conexion.getConexion();
-            PreparedStatement ps = cn.prepareStatement(sql.replace("@ACTIVOS", DProducto.filtroActivos(cn, "p")));
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                String producto = rs.getString("Producto");
-                double stockActual = rs.getDouble("StockActual");
-                double stockMinimo = rs.getDouble("StockMinimo");
-
-                dataset.addValue(stockActual, "Stock Actual", producto);
-                dataset.addValue(stockMinimo, "Stock Mínimo", producto);
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        return dataset;
-    }
 
     public int insert(StockProducto sp) throws Exception {
         String sql = "INSERT INTO StockProducto(stockMin,stockMax,stockAct) VALUES(?,?,?)";

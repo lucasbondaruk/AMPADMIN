@@ -55,7 +55,7 @@ public class DAnalisisVentas {
 
     public List<ItemRanking> topProductos(LocalDate desde, LocalDate hasta, int limite) throws SQLException {
         String sql = "SELECT TOP (?) p.descripcion AS nombre, "
-                + "SUM(CAST(dv.importe AS DECIMAL(18,2))) AS importe, SUM(dv.cantidad) AS cantidad "
+                + "SUM(CAST(COALESCE(dv.importeConImpuestos, dv.importe) AS DECIMAL(18,2))) AS importe, SUM(dv.cantidad) AS cantidad "
                 + "FROM dbo.DetalleVenta dv "
                 + "INNER JOIN dbo.Venta v ON v.idVenta = dv.idVenta "
                 + "INNER JOIN dbo.Producto p ON p.idProducto = dv.idProducto "
@@ -73,7 +73,7 @@ public class DAnalisisVentas {
 
     public List<VentaProducto> ventasPorProducto(LocalDate desde, LocalDate hasta) throws SQLException {
         String sql = "SELECT p.codigo, p.descripcion, SUM(dv.cantidad) AS cantidad, "
-                + "SUM(CAST(dv.importe AS DECIMAL(18,2))) AS importe "
+                + "SUM(CAST(COALESCE(dv.importeConImpuestos, dv.importe) AS DECIMAL(18,2))) AS importe "
                 + "FROM dbo.DetalleVenta dv "
                 + "INNER JOIN dbo.Venta v ON v.idVenta = dv.idVenta "
                 + "INNER JOIN dbo.Producto p ON p.idProducto = dv.idProducto "
@@ -95,7 +95,7 @@ public class DAnalisisVentas {
 
     public List<ItemRanking> ventasPorRubro(LocalDate desde, LocalDate hasta) throws SQLException {
         String sql = "SELECT COALESCE(rp.descripcion, 'Sin rubro') AS nombre, "
-                + "SUM(CAST(dv.importe AS DECIMAL(18,2))) AS importe, SUM(dv.cantidad) AS cantidad "
+                + "SUM(CAST(COALESCE(dv.importeConImpuestos, dv.importe) AS DECIMAL(18,2))) AS importe, SUM(dv.cantidad) AS cantidad "
                 + "FROM dbo.DetalleVenta dv "
                 + "INNER JOIN dbo.Venta v ON v.idVenta = dv.idVenta "
                 + "INNER JOIN dbo.Producto p ON p.idProducto = dv.idProducto "
@@ -110,12 +110,14 @@ public class DAnalisisVentas {
     }
 
     public List<ItemRanking> ventasPorMetodoPago(LocalDate desde, LocalDate hasta) throws SQLException {
-        String sql = "SELECT COALESCE(mp.descripcion, 'Sin método') AS nombre, "
+        String sql = "SELECT CASE WHEN v.modalidad = 'CuentaCorriente' THEN 'Cuenta corriente' "
+                + "ELSE COALESCE(mp.descripcion, 'Sin método') END AS nombre, "
                 + "SUM(CAST(v.total AS DECIMAL(18,2))) AS importe, COUNT_BIG(*) AS cantidad "
                 + "FROM dbo.Venta v "
                 + "LEFT JOIN dbo.MetodoPago mp ON mp.idMetodoPago = v.idMetodoPago "
                 + "WHERE" + FILTRO_VENTAS
-                + "GROUP BY mp.descripcion ORDER BY importe DESC";
+                + "GROUP BY CASE WHEN v.modalidad = 'CuentaCorriente' THEN 'Cuenta corriente' "
+                + "ELSE COALESCE(mp.descripcion, 'Sin método') END ORDER BY importe DESC";
         try (Connection con = conexion.getConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
             setRango(ps, 1, desde, hasta);

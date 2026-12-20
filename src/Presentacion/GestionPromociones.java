@@ -135,6 +135,7 @@ public final class GestionPromociones extends JPanel {
         btnGuardar.addActionListener(e -> guardar());
         btnCancelar.addActionListener(e -> limpiar());
         Utilidades.FiltroNumerico.importes(txtPrecio, 13);
+        Utilidades.FiltroCampo.texto(txtNombre, 100);
         Utilidades.FiltroNumerico.enteros(editorCantidad, 3);
         txtPrecio.getDocument().addDocumentListener(new DocumentListener() {
             @Override

@@ -8,6 +8,17 @@ public final class PermisosUI {
     private PermisosUI() {
     }
 
+    public static boolean usuarioPuede(Modelos.Usuario usuario, String codigoModulo) {
+        if (usuario == null || usuario.getId() <= 0 || !"Activo".equalsIgnoreCase(usuario.getEstado())) {
+            return false;
+        }
+        try {
+            return new NAccesosRol().usuarioTienePermiso(usuario.getId(), codigoModulo);
+        } catch (java.sql.SQLException ex) {
+            return false;
+        }
+    }
+
     public static void aplicar(String accesos, AbstractButton boton, String codigoModulo) {
         aplicarAlguno(accesos, boton, codigoModulo);
     }

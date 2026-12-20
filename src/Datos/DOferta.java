@@ -195,7 +195,7 @@ public class DOferta {
         p.setIdProducto(rs.getInt("idProducto"));
         p.setCodigo(rs.getInt("codigo"));
         p.setDescripcion(rs.getString("descripcion"));
-        p.setPrecioUnitario(rs.getFloat("precioUnitario"));
+        p.setPrecioUnitario(rs.getDouble("precioUnitario"));
         return p;
     }
 

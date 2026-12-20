@@ -72,17 +72,6 @@ public class DMovimientoCaja {
         }
     }
 
-    public MovimientoCaja buscarIngresoVenta(Connection con, int idVenta) throws SQLException {
-        String sql = "SELECT " + COLUMNAS + " FROM dbo.MovimientoCaja "
-                + "WHERE idVenta = ? AND tipoMovimiento = 'Ingreso'";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, idVenta);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? mapear(rs) : null;
-            }
-        }
-    }
-
     /** Consulta ambos dias completos, incluyendo desde y hasta. */
     public List<MovimientoCaja> listarPorFechas(LocalDate desde, LocalDate hasta)
             throws SQLException {

@@ -209,9 +209,9 @@ public class DPagoCuentaCorriente {
                 v.setNumVenta(rs.getInt("numVenta"));
                 Timestamp f = rs.getTimestamp("fecha");
                 v.setFecha(f == null ? null : new java.util.Date(f.getTime()));
-                v.setTotal(rs.getFloat("total"));
+                v.setTotal(rs.getDouble("total"));
                 v.setCuotas(rs.getInt("cuotas"));
-                v.setInteres(rs.getFloat("interes"));
+                v.setInteres(rs.getDouble("interes"));
                 v.setTipoComprobante(rs.getString("tipoComprobante"));
                 v.setIdMetodoPago(rs.getInt("idMetodoPago"));
                 v.setIdIVA(rs.getInt("idIVA"));

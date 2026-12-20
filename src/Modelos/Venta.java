@@ -10,9 +10,9 @@ public class Venta {
     private int idVenta;
     private int numVenta;
     private Date fecha;
-    private float total;
+    private double total;
     private int cuotas;
-    private float interes;
+    private double interes;
     private String tipoComprobante;
     private int idMetodoPago;
     private int idIVA;
@@ -24,8 +24,8 @@ public class Venta {
     }
 
     
-    public Venta(int idVenta, int numVenta, Date fecha, float total, int cuotas,
-            float interes, String tipoComprobante, int idMetodoPago,
+    public Venta(int idVenta, int numVenta, Date fecha, double total, int cuotas,
+            double interes, String tipoComprobante, int idMetodoPago,
             int idIVA, int idCliente, int idVendedor) {
         this.idVenta = idVenta;
         this.numVenta = numVenta;
@@ -72,11 +72,11 @@ public class Venta {
         this.fecha = fecha;
     }
 
-    public float getTotal() {
+    public double getTotal() {
         return total;
     }
 
-    public void setTotal(float total) {
+    public void setTotal(double total) {
         this.total = total;
     }
 
@@ -88,11 +88,11 @@ public class Venta {
         this.cuotas = cuotas;
     }
 
-    public float getInteres() {
+    public double getInteres() {
         return interes;
     }
 
-    public void setInteres(float interes) {
+    public void setInteres(double interes) {
         this.interes = interes;
     }
 

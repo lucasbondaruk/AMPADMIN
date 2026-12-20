@@ -3,8 +3,6 @@ package Negocio;
 import Datos.DHistorialCaja;
 import Modelos.MetodoPago;
 import Modelos.RegistroHistorialCaja;
-import Modelos.RegistroHistorialCaja.Origen;
-import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -22,15 +20,12 @@ public class NHistorialCaja {
     public LocalDate interpretarFecha(String texto) {
         try {
             if (texto == null || !texto.trim().matches("[0-9]{2}/[0-9]{2}/[0-9]{4}")) {
-                throw new IllegalArgumentException("Ingrese Desde y Hasta con formato dd/MM/yyyy.");
+                throw new IllegalArgumentException("Ingres\u00e1 Desde y Hasta con formato dd/MM/aaaa.");
             }
             LocalDate fecha = LocalDate.parse(texto.trim(), FORMATO);
-            if (fecha.getYear() < 1) {
-                throw new IllegalArgumentException("El ano debe ser mayor a cero.");
-            }
-            return fecha;
+            return Validaciones.fechaDeConsulta(fecha, "la fecha");
         } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException("Fecha inexistente. Use dd/MM/yyyy.");
+            throw new IllegalArgumentException("Esa fecha no existe. Us\u00e1 el formato dd/MM/aaaa.");
         }
     }
 
@@ -54,12 +49,5 @@ public class NHistorialCaja {
                 .collect(Collectors.toList());
     }
 
-    public BigDecimal totalCobros(List<RegistroHistorialCaja> registros) {
-        return registros.stream().filter(r -> r.getOrigen() != Origen.MOVIMIENTO)
-                .map(RegistroHistorialCaja::getMonto).filter(java.util.Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
     public List<MetodoPago> listarMetodos() throws SQLException { return datos.listarMetodos(); }
-    public List<String> listarEstados() throws SQLException { return datos.listarEstadosCobrosDirectos(); }
 }

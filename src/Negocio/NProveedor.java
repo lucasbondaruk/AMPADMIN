@@ -9,38 +9,28 @@ public class NProveedor {
     private DProveedor dp = new DProveedor();
 
     public void create(Proveedor proveedor) throws Exception {
-
-        if (proveedor == null) {
-            throw new Exception("El proveedor no puede ser nulo");
+        validar(proveedor);
+        if (dp.existeCuit(proveedor.getCuit())) {
+            throw new IllegalArgumentException("El CUIT/CUIL ya est\u00e1 registrado");
         }
-
-        if (proveedor.getNombre() == null || proveedor.getNombre().trim().isEmpty()) {
-            throw new Exception("Debe ingresar la razón social o nombre");
-        }
-
-        if (proveedor.getCuit() == null || proveedor.getCuit().trim().isEmpty()) {
-            throw new Exception("Debe ingresar el CUIT/CUIL");
-        }
-
-        String cuit = proveedor.getCuit().replaceAll("[^0-9]", "");
-
-        if (cuit.length() != 11) {
-            throw new Exception("El CUIT/CUIL debe contener 11 dígitos");
-        }
-
-        if (dp.existeCuit(cuit)) {
-            throw new Exception("El CUIT/CUIL ya está registrado");
-        }
-
-        proveedor.setCuit(cuit);
-
         if (proveedor.getEstado() == null || proveedor.getEstado().trim().isEmpty()) {
             proveedor.setEstado("Activo");
         }
-
         dp.insert(proveedor);
     }
-    
+
+    public static void validar(Proveedor p) {
+        if (p == null) {
+            throw new IllegalArgumentException("No hay datos del proveedor.");
+        }
+        p.setNombre(Validaciones.nombre(p.getNombre(), "la raz\u00f3n social o nombre", 2, 100, true));
+        p.setCuit(Validaciones.cuit(p.getCuit(), "el CUIT/CUIL"));
+        p.setTelefono(Validaciones.telefono(p.getTelefono(), false));
+        p.setMail(Validaciones.mail(p.getMail(), false));
+        p.setDomicilio(Validaciones.texto(p.getDomicilio(), "la direcci\u00f3n", 3, 200, false));
+        p.setRubro(Validaciones.nombre(p.getRubro(), "el rubro", 2, 100, false));
+    }
+
     public ArrayList<Proveedor> listar() throws Exception {
         return dp.listar();
     }
@@ -76,40 +66,16 @@ public class NProveedor {
     }
     
     public void update(Proveedor proveedor) throws Exception {
-
-        if (proveedor == null) {
-            throw new Exception("El proveedor no puede ser nulo");
+        if (proveedor == null || proveedor.getIdProveedor() <= 0) {
+            throw new IllegalArgumentException("Proveedor inv\u00e1lido");
         }
-
-        if (proveedor.getIdProveedor() <= 0) {
-            throw new Exception("Proveedor inválido");
+        validar(proveedor);
+        if (dp.existeCuitEnOtroProveedor(proveedor.getCuit(), proveedor.getIdProveedor())) {
+            throw new IllegalArgumentException("El CUIT/CUIL ya pertenece a otro proveedor");
         }
-
-        if (proveedor.getNombre() == null
-                || proveedor.getNombre().trim().isEmpty()) {
-            throw new Exception("Debe ingresar la razón social o nombre");
-        }
-
-        if (proveedor.getCuit() == null
-                || proveedor.getCuit().trim().isEmpty()) {
-            throw new Exception("Debe ingresar el CUIT/CUIL");
-        }
-
-        String cuit = proveedor.getCuit().replaceAll("[^0-9]", "");
-
-        if (cuit.length() != 11) {
-            throw new Exception("El CUIT/CUIL debe contener 11 dígitos");
-        }
-
-        if (dp.existeCuitEnOtroProveedor(cuit, proveedor.getIdProveedor())) {
-            throw new Exception("El CUIT/CUIL ya pertenece a otro proveedor");
-        }
-
-        proveedor.setCuit(cuit);
-
         dp.update(proveedor);
     }
-    
+
     public void desactivar(Proveedor proveedor) throws Exception {
 
         if (proveedor == null) {

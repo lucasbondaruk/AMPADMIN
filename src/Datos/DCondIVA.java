@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.ArrayList;
 import Modelos.CondIVA;
 import Conexiones.SqlConection;
-import java.sql.SQLException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;

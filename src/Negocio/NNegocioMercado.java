@@ -44,7 +44,7 @@ public class NNegocioMercado {
     }
 
     public record ProductoNegocio(int codigo, String descripcion, double unidades, double importe,
-            int stock, boolean stockBajo, int puestoVentas, Float precio) {
+            int stock, boolean stockBajo, int puestoVentas, Double precio) {
     }
 
     public record FilaMercado(String categoria, int posicion, String busqueda, String url, Estado estado,
@@ -191,7 +191,7 @@ public class NNegocioMercado {
             stock = p.getIdStockProducto().getStockAct();
             bajo = stock <= p.getIdStockProducto().getStockMin();
         }
-        Float precio = p == null || p.getPrecioUnitario() <= 0 ? null : p.getPrecioUnitario();
+        Double precio = p == null || p.getPrecioUnitario() <= 0 ? null : p.getPrecioUnitario();
         return new ProductoNegocio(codigo, descripcion, unidades, importe, stock, bajo, puesto, precio);
     }
 

@@ -120,6 +120,8 @@ public final class PanelLogin extends JPanel {
             fuente(campo, new Font("Segoe UI", Font.PLAIN, 18));
             campo.setBorder(BorderFactory.createEtchedBorder());
         }
+        Utilidades.FiltroCampo.texto(txtUsuario, 50);
+        Utilidades.FiltroCampo.texto(txtContrasenia, 64);
 
         btnIngresar.setBackground(new Color(217, 235, 251));
         btnIngresar.setForeground(new Color(13, 49, 82));

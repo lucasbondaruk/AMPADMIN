@@ -221,13 +221,6 @@ final class UIOfertas {
         h.setDefaultRenderer(encabezado);
     }
 
-    static JComponent conBorde(JComponent c) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setOpaque(false);
-        p.add(c);
-        return p;
-    }
-
     static String pesos(double v) {
         return NumberFormat.getCurrencyInstance(AR).format(v);
     }
@@ -266,7 +259,7 @@ final class UIOfertas {
     }
 
     static LocalDate aLocal(Date d) {
-        return d == null ? null : d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        return d == null ? null : java.time.Instant.ofEpochMilli(d.getTime()).atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
     static Date aDate(LocalDate d) {

@@ -101,16 +101,8 @@ public final class AnimacionCarga extends JComponent {
         }
     }
 
-    public boolean activa() {
-        return isVisible() && ocultandoDesde < 0;
-    }
-
     public String titulo() {
         return titulo;
-    }
-
-    public boolean animando() {
-        return reloj.isRunning();
     }
 
     @Override
