@@ -130,6 +130,8 @@ final class ControladorTransferencias {
             if (inicio.length() != 10 || fin.length() != 10 || primera.getYear() < 1 || ultima.getYear() < 1) {
                 throw new IllegalArgumentException("Ingresá fechas válidas con formato dd/MM/yyyy.");
             }
+            Negocio.Validaciones.fechaDeConsulta(primera, "la fecha Desde");
+            Negocio.Validaciones.fechaDeConsulta(ultima, "la fecha Hasta");
             if (primera.isAfter(ultima)) {
                 throw new IllegalArgumentException("La fecha Desde no puede ser posterior a Hasta.");
             }
@@ -252,6 +254,8 @@ final class ControladorTransferencias {
         }
         JTextField monto = new JTextField(t.getMonto().toPlainString().replace('.', ','), 16);
         JTextArea motivo = new JTextArea(t.getMotivo(), 4, 25);
+        Utilidades.FiltroNumerico.importes(monto, 19);
+        Utilidades.FiltroCampo.texto(motivo, 250);
         motivo.setLineWrap(true);
         motivo.setWrapStyleWord(true);
         Object[] campos = {"Comprobante " + t.getNumeroComprobante(), "Monto", monto,
@@ -278,7 +282,7 @@ final class ControladorTransferencias {
 
     private void cerrar() {
         Transferencia t = seleccionada();
-        if (ocupado || !esRol("Gerente") || !confirmada(t)) {
+        if (ocupado || !esGerente() || !confirmada(t)) {
             return;
         }
         if (JOptionPane.showConfirmDialog(ventana, "¿Cerrar definitivamente " + t.getNumeroComprobante()
@@ -309,22 +313,23 @@ final class ControladorTransferencias {
         return transferencia != null && "Confirmada".equals(transferencia.getEstado());
     }
 
-    private boolean esRol(String rol) {
-        if (usuario == null || usuario.getId() <= 0 || usuario.getIdRol() == null) {
-            return false;
-        }
-        String nombre = usuario.getIdRol().getNomRol();
-        return nombre != null && rol.equalsIgnoreCase(nombre.strip());
-    }
+    private Boolean permisoTransferencias;
 
     private boolean puedeEditar() {
-        return esRol("Cajero") || esRol("Gerente");
+        if (permisoTransferencias == null) {
+            permisoTransferencias = PermisosUI.usuarioPuede(usuario, Modelos.Modulos.CAJA_TRANSFERENCIAS);
+        }
+        return permisoTransferencias;
+    }
+
+    private boolean esGerente() {
+        return puedeEditar() && new Negocio.NUsuario().esGerente(usuario);
     }
 
     private void actualizarAcciones() {
         boolean editable = !ocupado && confirmada(seleccionada());
         vista.editar().setEnabled(editable && puedeEditar());
-        vista.cerrar().setEnabled(editable && esRol("Gerente"));
+        vista.cerrar().setEnabled(editable && esGerente());
         vista.emitirInforme().setEnabled(!ocupado && puedeEditar() && resultadoActual != null);
     }
 

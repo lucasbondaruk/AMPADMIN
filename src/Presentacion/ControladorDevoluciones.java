@@ -296,8 +296,8 @@ final class ControladorDevoluciones {
         if (consulta.aviso() != null) {
             advertir(consulta.aviso());
         } else if (!autorizado()) {
-            advertir("Tu usuario no puede registrar devoluciones: solo los roles Cajero o Gerente "
-                    + "(con usuario Activo) pueden hacer vales o devolver dinero.");
+            advertir("Tu usuario no puede registrar devoluciones: hace falta el permiso "
+                    + "Caja > Devoluciones (Configuraci\u00f3n > Roles o Accesos) y un usuario Activo.");
         }
     }
 
@@ -547,13 +547,13 @@ final class ControladorDevoluciones {
         return detalle.toString();
     }
 
+    private Boolean permisoDevoluciones;
+
     private boolean autorizado() {
-        if (usuario == null || usuario.getId() <= 0 || usuario.getIdRol() == null
-                || !"Activo".equalsIgnoreCase(usuario.getEstado())) {
-            return false;
+        if (permisoDevoluciones == null) {
+            permisoDevoluciones = PermisosUI.usuarioPuede(usuario, Modelos.Modulos.CAJA_DEVOLUCIONES);
         }
-        String rol = usuario.getIdRol().getNomRol();
-        return "Cajero".equalsIgnoreCase(rol) || "Gerente".equalsIgnoreCase(rol);
+        return permisoDevoluciones;
     }
 
     private void actualizarControles() {

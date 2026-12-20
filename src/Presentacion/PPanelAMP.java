@@ -47,7 +47,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.io.File;
 import java.io.FileOutputStream;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
@@ -70,48 +69,23 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
-import Datos.DEstadistica;
-import Datos.DStockProducto;
 import Modelos.MNegocio;
 import Modelos.Proveedor;
 import Modelos.StockProducto;
 import Negocio.NOferta;
 import Negocio.NProveedor;
 import Negocio.NStockProducto;
-import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import javax.swing.Timer;
-import org.jfree.chart.ChartFactory;
-import org.jfree.chart.ChartPanel;
-import org.jfree.chart.JFreeChart;
-import org.jfree.chart.plot.PlotOrientation;
-import org.jfree.data.category.DefaultCategoryDataset;
-import org.jfree.data.general.DefaultPieDataset;
 import org.jfree.chart.labels.StandardCategoryItemLabelGenerator; // Para gráficos de categorías (ej. Barras)
 import org.jfree.chart.labels.StandardXYItemLabelGenerator;       // Para gráficos XY (ej. Dispersión)
 import java.util.Map;
-import java.awt.Dimension;
-import org.jfree.chart.plot.CategoryPlot;
-import org.jfree.chart.renderer.category.BarRenderer;
-import org.jfree.chart.labels.StandardCategoryToolTipGenerator;
-import org.jfree.chart.axis.NumberAxis;
-import java.text.NumberFormat;
-import org.jfree.data.general.DefaultPieDataset;
-import org.jfree.chart.plot.PiePlot;
-import org.jfree.chart.labels.StandardPieSectionLabelGenerator;
-import Utilidades.GeneradorPDF;
-import com.itextpdf.text.DocumentException;
-import javax.swing.JFileChooser;
-import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import java.io.File;
-import java.io.IOException;
 import java.util.Comparator;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
-import java.util.stream.Collectors;
 import javax.swing.ImageIcon;
 import Modelos.Rol;
 import Negocio.NNegocio;
@@ -124,28 +98,11 @@ import javax.swing.SwingWorker;
 import Negocio.NCierreCaja;
 import Negocio.NCierreCaja.Cierre;
 import Negocio.NPagoCuentaCorriente;
-import javax.swing.UIManager;
-import javax.swing.border.EtchedBorder;
 import Modelos.Modulos;
-import Modelos.Rol;
 import Negocio.NAccesosRol;
-import Negocio.NRol;
-import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import javax.swing.DefaultComboBoxModel;
 import javax.swing.JCheckBox;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.JCheckBox;
-import javax.swing.JOptionPane;
 
 public class PPanelAMP extends javax.swing.JFrame {
 
@@ -158,25 +115,19 @@ public class PPanelAMP extends javax.swing.JFrame {
     private Cliente clienteVenta;
     private List<Usuario> listaUsuarios = new ArrayList<>();
     private int idSeleccionadoUsuario = 0;
-    private float totalVenta = 0;
-    private float descuentoTotal = 0;
-    private float subtotalVenta = 0;
-    private float interesCalculado = 0;
-    private float totalConInteres = 0;
-    private float ivaCalculado = 0;
+    private double totalVenta = 0;
+    private double descuentoTotal = 0;
+    private double subtotalVenta = 0;
+    private double interesCalculado = 0;
+    private double totalConInteres = 0;
+    private double ivaCalculado = 0;
     private boolean esCuota = false;
     private List<DetalleVenta> ListaVentas = new ArrayList<>();
     private final Map<DetalleVenta, BigDecimal> tasasIvaVenta = new HashMap<>();
-    private final DEstadistica dEstadistica = new DEstadistica();
     private Timer timerEstadisticas;
-    private JFreeChart graficoVentas;
-    private JFreeChart graficoMetodosPago;
-    private JFreeChart graficoClientesTipo;
-    private JFreeChart graficoClientesIVA;
 
     private final Negocio.NCliente nCliente = new Negocio.NCliente();
     private final Negocio.NMetodoPago nMetodoPago = new Negocio.NMetodoPago();
-    private final Negocio.NCobros nCobros = new Negocio.NCobros();
     private java.util.List<Modelos.Cliente> listaClientesGlobal;
     private java.util.List<Modelos.MetodoPago> listaMetodosPagoGlobal;
     private java.util.Date fechaVentaOriginal;
@@ -331,6 +282,8 @@ public class PPanelAMP extends javax.swing.JFrame {
         configurarInventario();
         configurarBusquedasEnVivo();
         configurarCamposNumericos();
+        btnImprimirVentaDCC.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        btnImprimirVentaDCC.addActionListener(evt -> imprimirBoletaDetalleCC());
         revalidate();
         repaint();
         inicializarPaneles();
@@ -724,44 +677,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAOfertas = new javax.swing.JButton();
         btnAPromociones = new javax.swing.JButton();
         PanelPromociones = new javax.swing.JPanel();
-        PanelNuevaPromo = new javax.swing.JPanel();
-        jLabel77 = new javax.swing.JLabel();
-        jLabel78 = new javax.swing.JLabel();
-        jLabel79 = new javax.swing.JLabel();
-        jLabel80 = new javax.swing.JLabel();
-        jLabel81 = new javax.swing.JLabel();
-        EstadodePromo = new javax.swing.JToggleButton();
-        txtPromocion = new javax.swing.JTextField();
-        txtDescuento = new javax.swing.JTextField();
-        btGuardarPromo = new javax.swing.JButton();
-        txtTipoCondicion = new javax.swing.JTextField();
-        btActivarPromo = new javax.swing.JButton();
-        btDesactivarPromo1 = new javax.swing.JButton();
-        PanelPromoExistente = new javax.swing.JPanel();
-        jLabel82 = new javax.swing.JLabel();
-        tablePromo = new javax.swing.JScrollPane();
-        tblPromo = new javax.swing.JTable();
         PanelOfertas = new javax.swing.JPanel();
-        PanelNuevaOferta = new javax.swing.JPanel();
-        cbProductoOferta = new javax.swing.JComboBox<>();
-        jLabel83 = new javax.swing.JLabel();
-        jLabel84 = new javax.swing.JLabel();
-        jLabel64 = new javax.swing.JLabel();
-        PrecioNuevo = new javax.swing.JLabel();
-        jTextField11 = new javax.swing.JTextField();
-        FechaInicioOferta = new com.toedter.calendar.JDateChooser();
-        jLabel66 = new javax.swing.JLabel();
-        FechaFinOferta = new com.toedter.calendar.JDateChooser();
-        jLabel67 = new javax.swing.JLabel();
-        btGuardarOferta = new javax.swing.JButton();
-        btPrevisualizarPrecio = new javax.swing.JButton();
-        btLimpiarOferta = new javax.swing.JButton();
-        PanelOfertaExistente = new javax.swing.JPanel();
-        jLabel68 = new javax.swing.JLabel();
-        tableOferta = new javax.swing.JScrollPane();
-        tblOferta = new javax.swing.JTable();
-        txtPrecioOferta = new javax.swing.JLabel();
-        btImprimirOferta = new javax.swing.JButton();
         informesPanel = new javax.swing.JPanel();
         proveedoresPanel = new javax.swing.JPanel();
         panelListaProveedores = new javax.swing.JPanel();
@@ -1637,7 +1553,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnRolesVolver.setBorderPainted(false);
         btnRolesVolver.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnRolesVolver.setFocusPainted(false);
-        btnRolesVolver.addActionListener(this::btnRolesVolverActionPerformed);
         PanelConfigRoles.add(btnRolesVolver, new org.netbeans.lib.awtextra.AbsoluteConstraints(810, 640, 120, 30));
 
         pnlRolesContenido.setBackground(new java.awt.Color(255, 255, 255));
@@ -1704,7 +1619,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         pnlRolInformes.add(chkRolInformes);
 
         chkRolInfOperativos.setText("Informes operativos");
-        chkRolInfOperativos.addActionListener(this::chkRolInfOperativosActionPerformed);
         pnlRolInformes.add(chkRolInfOperativos);
 
         chkRolInfGerenciales.setText("Informes Gerenciales");
@@ -1735,7 +1649,6 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         chkRolVentas.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         chkRolVentas.setText("Ventas");
-        chkRolVentas.addActionListener(this::chkRolVentasActionPerformed);
         pnlRolVentas.add(chkRolVentas);
 
         pnlRolesModulos.add(pnlRolVentas);
@@ -1853,7 +1766,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAccVolver.setBorderPainted(false);
         btnAccVolver.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnAccVolver.setFocusPainted(false);
-        btnAccVolver.addActionListener(this::btnAccVolverActionPerformed);
         PanelConfigAccesos.add(btnAccVolver, new org.netbeans.lib.awtextra.AbsoluteConstraints(810, 640, 120, 30));
 
         pnlAccContenido.setBackground(new java.awt.Color(255, 255, 255));
@@ -1998,7 +1910,6 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         chkAccVentas.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         chkAccVentas.setText("Ventas");
-        chkAccVentas.addActionListener(this::chkAccVentasActionPerformed);
         pnlAccVentas.add(chkAccVentas);
 
         pnlRolesModulos1.add(pnlAccVentas);
@@ -2743,7 +2654,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtPre2.setHorizontalAlignment(javax.swing.JTextField.CENTER);
         txtPre2.setText("Precio Oferta");
         txtPre2.setBorder(javax.swing.BorderFactory.createEtchedBorder());
-        txtPre2.addActionListener(this::txtPre2ActionPerformed);
         detPanel.add(txtPre2, new org.netbeans.lib.awtextra.AbsoluteConstraints(260, 50, 210, 40));
 
         jLabel31.setBackground(new java.awt.Color(51, 147, 102));
@@ -3578,166 +3488,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         PanelPromociones.setBackground(new java.awt.Color(255, 255, 255));
         PanelPromociones.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
-        PanelNuevaPromo.setBackground(new java.awt.Color(247, 247, 247));
-        PanelNuevaPromo.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-
-        jLabel77.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
-        jLabel77.setText("Nueva Promoción");
-        PanelNuevaPromo.add(jLabel77, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 20, -1, -1));
-
-        jLabel78.setText("Nombre de promoción:");
-        PanelNuevaPromo.add(jLabel78, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 80, -1, -1));
-
-        jLabel79.setText("Tipo de Condición:");
-        PanelNuevaPromo.add(jLabel79, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 140, 120, -1));
-
-        jLabel80.setText("Descuento:");
-        PanelNuevaPromo.add(jLabel80, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 190, -1, -1));
-
-        jLabel81.setText("Estado");
-        PanelNuevaPromo.add(jLabel81, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 250, -1, -1));
-
-        EstadodePromo.setText("Activa");
-        EstadodePromo.addActionListener(this::EstadodePromoActionPerformed);
-        PanelNuevaPromo.add(EstadodePromo, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 270, 140, -1));
-
-        txtPromocion.addActionListener(this::txtPromocionActionPerformed);
-        PanelNuevaPromo.add(txtPromocion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 110, 230, -1));
-        PanelNuevaPromo.add(txtDescuento, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 210, 230, -1));
-
-        btGuardarPromo.setBackground(new java.awt.Color(0, 102, 255));
-        btGuardarPromo.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btGuardarPromo.setText("Guardar");
-        btGuardarPromo.addActionListener(this::btGuardarPromoActionPerformed);
-        PanelNuevaPromo.add(btGuardarPromo, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 330, 310, 40));
-        PanelNuevaPromo.add(txtTipoCondicion, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 160, 230, -1));
-
-        btActivarPromo.setBackground(new java.awt.Color(51, 255, 0));
-        btActivarPromo.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btActivarPromo.setText("Activar");
-        btActivarPromo.addActionListener(this::btActivarPromoActionPerformed);
-        PanelNuevaPromo.add(btActivarPromo, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 380, 150, 40));
-
-        btDesactivarPromo1.setBackground(new java.awt.Color(255, 0, 0));
-        btDesactivarPromo1.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btDesactivarPromo1.setText("Desactivar");
-        btDesactivarPromo1.addActionListener(this::btDesactivarPromo1ActionPerformed);
-        PanelNuevaPromo.add(btDesactivarPromo1, new org.netbeans.lib.awtextra.AbsoluteConstraints(190, 380, 150, 40));
-
-        PanelPromociones.add(PanelNuevaPromo, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 10, 360, 440));
-
-        PanelPromoExistente.setBackground(new java.awt.Color(247, 247, 247));
-        PanelPromoExistente.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-
-        jLabel82.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
-        jLabel82.setText("Promociones Existentes");
-        PanelPromoExistente.add(jLabel82, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 20, -1, -1));
-
-        tblPromo.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
-            },
-            new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
-            }
-        ));
-        tablePromo.setViewportView(tblPromo);
-
-        PanelPromoExistente.add(tablePromo, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 480, 390));
-
-        PanelPromociones.add(PanelPromoExistente, new org.netbeans.lib.awtextra.AbsoluteConstraints(430, 10, 510, 460));
-
         ListasPPanel.add(PanelPromociones, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 130, 960, 500));
 
         PanelOfertas.setBackground(new java.awt.Color(255, 255, 255));
         PanelOfertas.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-
-        PanelNuevaOferta.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-
-        cbProductoOferta.addItemListener(this::cbProductoOfertaItemStateChanged);
-        PanelNuevaOferta.add(cbProductoOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 110, 300, -1));
-
-        jLabel83.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
-        jLabel83.setText("Nueva Oferta");
-        PanelNuevaOferta.add(jLabel83, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 30, -1, -1));
-
-        jLabel84.setText("Buscar Producto:");
-        PanelNuevaOferta.add(jLabel84, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 80, -1, -1));
-
-        jLabel64.setText("Porcentaje de Descuento: ");
-        PanelNuevaOferta.add(jLabel64, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 160, -1, -1));
-
-        PrecioNuevo.setText("Precio del producto en ofeta:");
-        PrecioNuevo.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                PrecioNuevoKeyReleased(evt);
-            }
-        });
-        PanelNuevaOferta.add(PrecioNuevo, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 240, 160, -1));
-
-        jTextField11.addActionListener(this::jTextField11ActionPerformed);
-        PanelNuevaOferta.add(jTextField11, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 190, 40, -1));
-
-        FechaInicioOferta.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        PanelNuevaOferta.add(FechaInicioOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 280, 280, 30));
-
-        jLabel66.setText("Fecha Inicio");
-        PanelNuevaOferta.add(jLabel66, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 260, -1, -1));
-
-        FechaFinOferta.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        PanelNuevaOferta.add(FechaFinOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 340, 280, 30));
-
-        jLabel67.setText("Fecha Fin");
-        PanelNuevaOferta.add(jLabel67, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 320, -1, -1));
-
-        btGuardarOferta.setBackground(new java.awt.Color(0, 102, 255));
-        btGuardarOferta.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btGuardarOferta.setText("Guardar");
-        btGuardarOferta.addActionListener(this::btGuardarOfertaActionPerformed);
-        PanelNuevaOferta.add(btGuardarOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 390, 310, 40));
-
-        btPrevisualizarPrecio.setText("Previsualizar Precio");
-        btPrevisualizarPrecio.addActionListener(this::btPrevisualizarPrecioActionPerformed);
-        PanelNuevaOferta.add(btPrevisualizarPrecio, new org.netbeans.lib.awtextra.AbsoluteConstraints(80, 190, 140, -1));
-
-        btLimpiarOferta.setText("Limpiar");
-        btLimpiarOferta.addActionListener(this::btLimpiarOfertaActionPerformed);
-        PanelNuevaOferta.add(btLimpiarOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(240, 190, -1, -1));
-
-        PanelOfertas.add(PanelNuevaOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 10, 330, 450));
-
-        PanelOfertaExistente.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
-
-        jLabel68.setFont(new java.awt.Font("Segoe UI", 0, 24)); // NOI18N
-        jLabel68.setText("Ofertas Existentes");
-        PanelOfertaExistente.add(jLabel68, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 20, -1, -1));
-
-        tblOferta.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
-            },
-            new String [] {
-                "Title 1", "Title 2", "Title 3", "Title 4"
-            }
-        ));
-        tableOferta.setViewportView(tblOferta);
-
-        PanelOfertaExistente.add(tableOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 60, 540, 360));
-
-        PanelOfertas.add(PanelOfertaExistente, new org.netbeans.lib.awtextra.AbsoluteConstraints(380, 10, 560, 430));
-
-        txtPrecioOferta.setText("Seleccione la oferta que desea imprimir:");
-        PanelOfertas.add(txtPrecioOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 450, -1, -1));
-
-        btImprimirOferta.setText("Imprimir");
-        btImprimirOferta.addActionListener(this::btImprimirOfertaActionPerformed);
-        PanelOfertas.add(btImprimirOferta, new org.netbeans.lib.awtextra.AbsoluteConstraints(760, 450, -1, -1));
 
         ListasPPanel.add(PanelOfertas, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 130, 950, 480));
 
@@ -5327,33 +5081,29 @@ public class PPanelAMP extends javax.swing.JFrame {
         formateartablaListaCC();
     }
 
+    private static String motivoErrorVenta(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t.getMessage() != null && t.getMessage().toLowerCase(Locale.ROOT).contains("arithmetic overflow")) {
+                return "La base no admite un importe tan grande (por ejemplo, el inter\u00e9s de las cuotas). "
+                        + "Corr\u00e9 la migraci\u00f3n sql/migraciones/009_venta_interes_importe.sql y volv\u00e9 a intentar.";
+            }
+        }
+        return e.getMessage();
+    }
+
     private boolean verificarCampos() {
-        if (txtRS.getText() == null || txtRS.getText().trim().equals("")
-                || txtTel.getText() == null || txtTel.getText().trim().equals("")
-                || txtCuit.getText() == null || txtCuit.getText().trim().equals("")
-                || txtDate.getDate() == null
-                || txtDom.getText() == null || txtDom.getText().trim().equals("")
-                || txtMail.getText() == null || txtMail.getText().trim().equals("")) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Todos los campos son obligatorios");
+        try {
+            CondIVA cond = (CondIVA) cbCondIva.getSelectedItem();
+            Cliente prueba = new Cliente(txtRS.getText(), txtTel.getText(), txtCuit.getText(), txtDate.getDate(),
+                    txtDom.getText(), txtMail.getText(), "Cuenta Corriente", "Activo", opc ? "Persona" : "Empresa",
+                    cond == null ? 0 : cond.getIdCondIva());
+            NCliente.validar(prueba, true);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Revis\u00e1 los datos del cliente",
+                    JOptionPane.WARNING_MESSAGE);
             return false;
         }
-        if (!txtTel.getText().matches("\\d+")) {
-            javax.swing.JOptionPane.showMessageDialog(this, "El teléfono debe ser numérico");
-            return false;
-        }
-        if (!txtCuit.getText().matches("\\d{11}")) {
-            javax.swing.JOptionPane.showMessageDialog(this, "El CUIT debe tener 11 dígitos numéricos");
-            return false;
-        }
-        if (!txtMail.getText().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Debe ingresar un Mail válido");
-            return false;
-        }
-        if (txtDate.getDate().after(new Date())) {
-            javax.swing.JOptionPane.showMessageDialog(this, "La fecha no puede ser futura");
-            return false;
-        }
-        return true;
     }
 
     private void cargarMetodosPago() {
@@ -5666,7 +5416,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
                 pw.println("<tr style='font-weight:bold; background-color:#D9EAF7;'>");
                 for (int col = 0; col < modelo.getColumnCount(); col++) {
-                    pw.println("<td>" + modelo.getColumnName(col) + "</td>");
+                    pw.println("<td>" + escaparHtml(modelo.getColumnName(col)) + "</td>");
                 }
                 pw.println("</tr>");
 
@@ -5675,7 +5425,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                     for (int col = 0; col < modelo.getColumnCount(); col++) {
                         Object valor = modelo.getValueAt(fila, col);
                         String texto = valor != null ? valor.toString() : "";
-                        pw.println("<td style='mso-number-format:\"\\@\";'>" + texto + "</td>");
+                        pw.println("<td style='mso-number-format:\"\\@\";'>" + escaparHtml(texto) + "</td>");
                     }
                     pw.println("</tr>");
                 }
@@ -5996,24 +5746,6 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     }
 
-    private void formatearTablaVentas() {
-        tablaProductosV.setRowSorter(null);
-        tablaProductosV.getColumnModel().getColumn(0).setPreferredWidth(70);
-        tablaProductosV.getColumnModel().getColumn(1).setPreferredWidth(320);
-        tablaProductosV.getColumnModel().getColumn(2).setPreferredWidth(100);
-        tablaProductosV.getColumnModel().getColumn(3).setPreferredWidth(180);
-        tablaProductosV.getColumnModel().getColumn(4).setPreferredWidth(180);
-        tablaProductosV.setRowHeight(30);
-        DefaultTableCellRenderer centro = new DefaultTableCellRenderer();
-        centro.setHorizontalAlignment(SwingConstants.CENTER);
-        tablaProductosV.getColumnModel().getColumn(0).setCellRenderer(centro);
-        tablaProductosV.getColumnModel().getColumn(1).setCellRenderer(centro);
-        tablaProductosV.getColumnModel().getColumn(2).setCellRenderer(centro);
-        tablaProductosV.getColumnModel().getColumn(3).setCellRenderer(centro);
-        tablaProductosV.getColumnModel().getColumn(4).setCellRenderer(centro);
-        tablaProductosV.setAutoResizeMode(tablaVenta.AUTO_RESIZE_OFF);
-    }
-
     private void clickAdministracion() {
         ocultarModulos();
         marcarNavbar(btnAdministracion4);
@@ -6220,6 +5952,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void DatosCobroVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_DatosCobroVentaActionPerformed
         cargarCbCondIva();
         cargarCbMpVentas();
+        actualizarMetodoPagoSegunCliente();
         metodoPago.setVisible(true);
         ventasPanel.setVisible(false);
         cbCondIvaMp.removeAllItems();
@@ -6287,7 +6020,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             }
             cuotas = cuotasIngresadas();
         }
-        float interes = interesCalculado;
+        double interes = interesCalculado;
 
         Venta venta = new Venta();
         venta.setFecha(new java.util.Date());
@@ -6317,7 +6050,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             return;
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this,
-                    "No se registró la venta. El carrito se conservó.\n" + e.getMessage(),
+                    "No se registró la venta. El carrito se conservó.\n" + motivoErrorVenta(e),
                     "Error",
                     JOptionPane.ERROR_MESSAGE);
             logger.log(java.util.logging.Level.WARNING, "No se registró la venta.", e);
@@ -6369,7 +6102,8 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void escribirComprobante(Document documento, Venta venta, String condicionIva, boolean esProforma,
             MNegocio negocio, List<DetalleVenta> detalles) throws Exception {
         escribirComprobante(documento, venta, clienteVenta, usuarioLogueado.getUsuario(),
-                String.valueOf(cbMpVentas.getSelectedItem()), detalles, descuentoTotal,
+                clienteVentaEsCuentaCorriente() ? METODO_CUENTA_CORRIENTE : String.valueOf(cbMpVentas.getSelectedItem()),
+                detalles, descuentoTotal,
                 condicionIva, esProforma, negocio, null);
     }
 
@@ -6424,7 +6158,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         if (esProforma) {
             com.itextpdf.text.Font proformaFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, BaseColor.RED);
-            Paragraph proforma = new Paragraph("PROFORMA - VÁLIDO HASTA 7 DÍAS DEPUES DE LA EMISIÓN", proformaFont);
+            Paragraph proforma = new Paragraph("PROFORMA - VÁLIDO HASTA 7 DÍAS DESPUÉS DE LA EMISIÓN", proformaFont);
             proforma.setAlignment(Element.ALIGN_CENTER);
             proforma.setSpacingAfter(12);
             documento.add(proforma);
@@ -6441,6 +6175,20 @@ public class PPanelAMP extends javax.swing.JFrame {
         linea.setLineColor(colorPrimario);
         linea.setLineWidth(1.5f);
         documento.add(new Chunk(linea));
+
+        PdfPTable leyenda = new PdfPTable(1);
+        leyenda.setWidthPercentage(100);
+        leyenda.setSpacingBefore(8);
+        PdfPCell celdaLeyenda = new PdfPCell(new Phrase("DOCUMENTO NO V\u00c1LIDO COMO FACTURA",
+                FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13, new BaseColor(153, 27, 27))));
+        celdaLeyenda.setHorizontalAlignment(Element.ALIGN_CENTER);
+        celdaLeyenda.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        celdaLeyenda.setPadding(7);
+        celdaLeyenda.setBorderColor(new BaseColor(153, 27, 27));
+        celdaLeyenda.setBorderWidth(1.2f);
+        celdaLeyenda.setBackgroundColor(new BaseColor(254, 242, 242));
+        leyenda.addCell(celdaLeyenda);
+        documento.add(leyenda);
 
         documento.add(new Paragraph(" ", normalFont));
 
@@ -6479,10 +6227,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
 
         NProducto np = new NProducto();
-        double iva105 = 0;
-        double iva21 = 0;
-        double iva27 = 0;
-        double ivaOtros = 0;
+        java.util.TreeMap<Float, Double> ivaPorTasa = new java.util.TreeMap<>();
         double netoTotal = 0;
         boolean filaClara = true;
         boolean discriminaIva = "Responsable Inscripto".equals(condicionIva);
@@ -6507,16 +6252,8 @@ public class PPanelAMP extends javax.swing.JFrame {
             filaClara = !filaClara;
 
             double importeIVA = bruto - neto;
-            if (porcentaje != 10.5f && porcentaje != 21f && porcentaje != 27f) {
-                ivaOtros += importeIVA;
-            }
-
-            if (porcentaje == 10.5f) {
-                iva105 += importeIVA;
-            } else if (porcentaje == 21f) {
-                iva21 += importeIVA;
-            } else if (porcentaje == 27f) {
-                iva27 += importeIVA;
+            if (porcentaje > 0) {
+                ivaPorTasa.merge(porcentaje, importeIVA, Double::sum);
             }
         }
 
@@ -6538,11 +6275,14 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         if (esResponsableInscripto) {
             agregarResumenFila(resumen, "Subtotal neto:", "$" + nf.format(netoTotal), totalLabelFont, normalFont);
-            agregarResumenFila(resumen, "IVA 10.5%:", "$" + nf.format(iva105), totalLabelFont, normalGrisFont);
-            agregarResumenFila(resumen, "IVA 21%:", "$" + nf.format(iva21), totalLabelFont, normalGrisFont);
-            agregarResumenFila(resumen, "IVA 27%:", "$" + nf.format(iva27), totalLabelFont, normalGrisFont);
+            java.text.DecimalFormat formatoTasa = new java.text.DecimalFormat("0.##",
+                    java.text.DecimalFormatSymbols.getInstance(Locale.forLanguageTag("es-AR")));
+            for (java.util.Map.Entry<Float, Double> tasa : ivaPorTasa.entrySet()) {
+                agregarResumenFila(resumen, "IVA " + formatoTasa.format(tasa.getKey()) + "%:", "$" + nf.format(tasa.getValue()),
+                        totalLabelFont, normalGrisFont);
+            }
         } else {
-            agregarResumenFila(resumen, "IVA contenido:", "$" + nf.format(iva105 + iva21 + iva27 + ivaOtros),
+            agregarResumenFila(resumen, "IVA contenido:", "$" + nf.format(ivaPorTasa.values().stream().mapToDouble(Double::doubleValue).sum()),
                     totalLabelFont, normalGrisFont);
         }
         if (venta.getInteres() > 0) {
@@ -6636,10 +6376,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         tabla.addCell(celdaValor);
     }
 
-    private void txtPre2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPre2ActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtPre2ActionPerformed
-
     private void LimpiarMpActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_LimpiarMpActionPerformed
         limpiarMP();
     }//GEN-LAST:event_LimpiarMpActionPerformed
@@ -6650,6 +6386,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtDomCliente.setText("");
         txtCuotas.setText("");
         clienteVenta = null;
+        actualizarMetodoPagoSegunCliente();
         txtDomCliente.setEditable(true);
         cbCondIvaMp.setEnabled(true);
         noSeleccionFactura();
@@ -6665,6 +6402,8 @@ public class PPanelAMP extends javax.swing.JFrame {
         clienteVenta = null;
         limpiarMP();
         cbMpVentas.setSelectedIndex(-1);
+        cbMpVentas.setEnabled(true);
+        cbMpVentas.setToolTipText(null);
         cbCondIvaMp.setSelectedIndex(-1);
         esCuota = false;
         txtCuotas.setEnabled(false);
@@ -6774,6 +6513,60 @@ public class PPanelAMP extends javax.swing.JFrame {
         return elegido == null ? null : elegido.cliente;
     }
 
+    private static final String METODO_CUENTA_CORRIENTE = "Cuenta corriente";
+
+    private boolean clienteVentaEsCuentaCorriente() {
+        return clienteVenta != null && clienteVenta.getTipoCliente() != null
+                && "Cuenta Corriente".equalsIgnoreCase(clienteVenta.getTipoCliente().strip());
+    }
+
+    private MetodoPago metodoConDescuentoCuentaCorriente() {
+        for (String buscado : new String[]{"Efectivo", "Transferencia"}) {
+            for (int i = 0; i < cbMpVentas.getItemCount(); i++) {
+                MetodoPago mp = cbMpVentas.getItemAt(i);
+                if (mp != null && buscado.equalsIgnoreCase(mp.getDescripcion().strip())) {
+                    return mp;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void actualizarMetodoPagoSegunCliente() {
+        if (clienteVentaEsCuentaCorriente()) {
+            MetodoPago conDescuento = metodoConDescuentoCuentaCorriente();
+            if (conDescuento == null) {
+                cbMpVentas.setEnabled(true);
+                cbMpVentas.setToolTipText(null);
+                lblNotaCuotasMP.setText("No hay un m\u00e9todo Efectivo o Transferencia activo.");
+                return;
+            }
+            if (cbMpVentas.getSelectedItem() != conDescuento) {
+                cbMpVentas.setSelectedItem(conDescuento);
+            } else {
+                cbMpVentasActionPerformed(null);
+            }
+            cbMpVentas.setEnabled(false);
+            cbMpVentas.setToolTipText("Cuenta corriente: el pago se registra al cobrar la cuenta. "
+                    + "Se aplica el descuento de efectivo o transferencia.");
+            txtCuotas.setText("");
+            txtCuotas.setEnabled(false);
+            esCuota = false;
+            lblNotaCuotasMP.setText("Cuenta corriente: se cobra despu\u00e9s, con descuento de efectivo/transferencia.");
+        } else if (!cbMpVentas.isEnabled()) {
+            cbMpVentas.setEnabled(true);
+            cbMpVentas.setToolTipText(null);
+            cbMpVentas.setSelectedIndex(-1);
+            txtCuotas.setText("");
+            txtCuotas.setEnabled(false);
+            esCuota = false;
+            lblNotaCuotasMP.setText("Se habilitan seg\u00fan el m\u00e9todo de pago.");
+            calcularDescuento();
+            calcularIVA();
+            determinarCondicionIva();
+        }
+    }
+
     private boolean cargandoClienteVenta;
 
     private void cargarClienteVenta(Cliente c) {
@@ -6794,6 +6587,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         } finally {
             cargandoClienteVenta = false;
         }
+        actualizarMetodoPagoSegunCliente();
         actualizarBotonesVenta();
     }
 
@@ -6843,6 +6637,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             return;
         }
         clienteVenta = null;
+        actualizarMetodoPagoSegunCliente();
         javax.swing.SwingUtilities.invokeLater(() -> {
             if (clienteVenta == null) {
                 cargandoClienteVenta = true;
@@ -7038,7 +6833,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 if (texto.isEmpty()) {
                     return true;
                 }
-                if (!texto.matches("[0-9]{1,2}")) {
+                if (!texto.matches("[1-9][0-9]?")) {
                     return false;
                 }
                 int n = Integer.parseInt(texto);
@@ -7352,16 +7147,19 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
     }
 
+    private Venta ventaDetalleCC;
+
     private void mostrarDetalleVenta(Venta venta) {
         try {
             List<DetalleVenta> detalles = new NDetalleVenta().listarPorVenta(venta.getIdVenta());
+            ventaDetalleCC = venta;
 
             lblNumVentaDCC.setText("Venta #" + venta.getNumVenta());
             lblFechaDCC.setText(venta.getFecha() == null ? "-"
                     : new java.text.SimpleDateFormat("dd-MM-yyyy").format(venta.getFecha()));
             lblClienteDCC.setText(nombreCliente(venta.getIdCliente()));
             lblVendedorDCC.setText(nombreVendedor(venta.getIdVendedor()));
-            lblMPDCC.setText(nombreMetodoPago(venta.getIdMetodoPago()));
+            lblMPDCC.setText(METODO_CUENTA_CORRIENTE);
             lblTotalDCC.setText(formatoPesos(venta.getTotal()));
 
             jScrollPane7.setViewportView(crearListaProductos(detalles));
@@ -7376,6 +7174,68 @@ public class PPanelAMP extends javax.swing.JFrame {
             JOptionPane.showMessageDialog(this, "No se pudo cargar el detalle de la venta: " + ex.getMessage(),
                     "Detalle de venta", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private void imprimirBoletaDetalleCC() {
+        Venta venta = ventaDetalleCC;
+        Cliente cliente = clienteDetalleCC;
+        if (venta == null || cliente == null) {
+            JOptionPane.showMessageDialog(DetalleCCVenta, "No hay una venta seleccionada.",
+                    "Imprimir boleta", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Guardar boleta de la venta #" + venta.getNumVenta());
+        chooser.setFileFilter(new FileNameExtensionFilter("PDF", "pdf"));
+        chooser.setSelectedFile(new File("Boleta_Venta_" + venta.getNumVenta() + ".pdf"));
+        if (chooser.showSaveDialog(DetalleCCVenta) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File elegido = chooser.getSelectedFile();
+        if (!elegido.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            elegido = new File(elegido.getAbsolutePath() + ".pdf");
+        }
+        if (elegido.exists() && JOptionPane.showConfirmDialog(DetalleCCVenta, "Ya existe " + elegido.getName()
+                + ". \u00bfQuer\u00e9s reemplazarlo?", "Imprimir boleta", JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        final File archivo = elegido;
+        btnImprimirVentaDCC.setEnabled(false);
+        DetalleCCVenta.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                MNegocio negocio = new NNegocio().obtenerParaComprobante();
+                String condicionIva = nPagoCC.condicionIva(cliente);
+                List<DetalleVenta> detalles = new NDetalleVenta().listarPorVentaOFallar(venta.getIdVenta());
+                double descuento = 0;
+                for (DetalleVenta d : detalles) {
+                    descuento += d.getDescuento() * d.getCantidad();
+                }
+                final double descuentoVenta = Negocio.CalculadoraPrecios.redondear(descuento);
+                Utilidades.ComprobanteVentaPdf.guardar(archivo.toPath(), documento -> escribirComprobante(documento,
+                        venta, cliente, nombreVendedor(venta.getIdVendedor()), METODO_CUENTA_CORRIENTE,
+                        detalles, descuentoVenta, condicionIva, false, negocio,
+                        "Venta #" + venta.getNumVenta() + "  \u00b7  Pendiente de pago"));
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                btnImprimirVentaDCC.setEnabled(true);
+                DetalleCCVenta.setCursor(java.awt.Cursor.getDefaultCursor());
+                try {
+                    get();
+                    Utilidades.AbrirArchivo.abrirOAvisar(DetalleCCVenta, archivo);
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() == null ? ex : ex.getCause();
+                    logger.log(java.util.logging.Level.WARNING, "No se pudo generar la boleta.", causa);
+                    JOptionPane.showMessageDialog(DetalleCCVenta, "No se pudo generar la boleta.\n" + causa.getMessage(),
+                            "Imprimir boleta", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
     private JPanel crearListaProductos(List<DetalleVenta> detalles) {
@@ -7420,7 +7280,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             lblCant.setHorizontalAlignment(SwingConstants.CENTER);
             lblCant.setPreferredSize(new Dimension(60, 22));
 
-            float importe = d.getImporte() > 0 ? d.getImporte() : d.getPrecioUnitario() * d.getCantidad();
+            double importe = d.getImporte() > 0 ? d.getImporte() : d.getPrecioUnitario() * d.getCantidad();
             JLabel lblImporte = new JLabel(formatoPesos(importe));
             lblImporte.setFont(new Font("Segoe UI", Font.PLAIN, 14));
             lblImporte.setForeground(new Color(90, 90, 90));
@@ -7463,18 +7323,6 @@ public class PPanelAMP extends javax.swing.JFrame {
             Usuario u = new Negocio.NUsuario().buscarPorId(idVendedor);
             if (u != null) {
                 return u.getUsuario();
-            }
-        } catch (Exception ignorada) {
-        }
-        return "-";
-    }
-
-    private String nombreMetodoPago(int idMetodoPago) {
-        try {
-            for (MetodoPago mp : new NMetodoPago().GetList()) {
-                if (mp.getIdMetodoPago() == idMetodoPago) {
-                    return mp.getDescripcion();
-                }
             }
         } catch (Exception ignorada) {
         }
@@ -7650,7 +7498,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 for (NPagoCuentaCorriente.VentaPendiente p : pendientes) {
                     Venta v = p.venta;
                     boletas.add(new BoletaPendiente(v, nDetalle.listarPorVentaOFallar(v.getIdVenta()), p.descuento,
-                            nombreVendedor(v.getIdVendedor()), nombreMetodoPago(v.getIdMetodoPago())));
+                            nombreVendedor(v.getIdVendedor()), METODO_CUENTA_CORRIENTE));
                 }
                 java.nio.file.Path destino = archivo.toPath();
                 java.nio.file.Path temporal = java.nio.file.Files.createTempFile(
@@ -7911,7 +7759,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         rehacerBuscarProductoV();
     }
 
-
     private boolean cargandoProductoVenta;
     private boolean productoVentaCargado;
 
@@ -7921,7 +7768,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         try {
             txtCodV.setText(String.valueOf(p.getCodigo()));
             txtDescV.setText(p.getDescripcion());
-            float preU = p.getPrecioUnitario();
+            double preU = p.getPrecioUnitario();
             txtPre1.setText(formatoMoneda.format(preU));
             mostrarPrecioOferta(p, formatoMoneda);
             txtIVA.setText(p.getIdIVA() == null ? "IVA" : p.getIdIVA().toString());
@@ -7979,6 +7826,57 @@ public class PPanelAMP extends javax.swing.JFrame {
         Utilidades.FiltroNumerico.enteros(txtStockActP, 7);
         Utilidades.FiltroNumerico.importes(txtMontoMovimientoCaja, 19);
         Utilidades.FiltroNumerico.importes(txtMontoTransferencia, 19);
+        Utilidades.FiltroCampo.digitos(txtBoletaDevolucion, 9);
+        Utilidades.FiltroCampo.digitos(txtCantidadDevolucion, 5);
+        Utilidades.FiltroCampo.digitos(txtCodigoPP, 5);
+        Utilidades.FiltroCampo.digitos(txtFiltroCuit, 11);
+        for (javax.swing.text.JTextComponent cuit : new javax.swing.text.JTextComponent[]{
+            txtCuit, txtCuitCliente, txtCuitPCC, txtCuitProveedor, txtCuitModificarProveedor}) {
+            Utilidades.FiltroCampo.cuit(cuit);
+        }
+        for (javax.swing.text.JTextComponent tel : new javax.swing.text.JTextComponent[]{
+            txtTel, txtTelefonoProveedor, txtTelefonoModificarProveedor, txtTelEmpresa, txtTelUsuario}) {
+            Utilidades.FiltroCampo.telefono(tel);
+        }
+        for (javax.swing.text.JTextComponent mail : new javax.swing.text.JTextComponent[]{
+            txtMail, txtEmailProveedor, txtEmailModificarProveedor, txtMailUsuario}) {
+            Utilidades.FiltroCampo.mail(mail);
+        }
+        Utilidades.FiltroCampo.texto(txtRS, 150);
+        Utilidades.FiltroCampo.texto(txtFiltroRS, 150);
+        Utilidades.FiltroCampo.texto(txtNombreCliente, 150);
+        Utilidades.FiltroCampo.texto(txtRazonSocialPCC, 150);
+        Utilidades.FiltroCampo.texto(txtDom, 200);
+        Utilidades.FiltroCampo.texto(txtDomCliente, 200);
+        Utilidades.FiltroCampo.texto(txtNombreProveedor, 100);
+        Utilidades.FiltroCampo.texto(txtNombreModificarProveedor, 100);
+        Utilidades.FiltroCampo.texto(txtDireccionProveedor, 200);
+        Utilidades.FiltroCampo.texto(txtDireccionModificarProveedor, 200);
+        Utilidades.FiltroCampo.texto(txtRubroProveedor, 100);
+        Utilidades.FiltroCampo.texto(txtRubroModificarProveedor, 100);
+        Utilidades.FiltroCampo.texto(txtBuscarRazonSocial, 150);
+        Utilidades.FiltroCampo.texto(txtBuscarRubro, 100);
+        Utilidades.FiltroCampo.texto(txtDescP, 50);
+        Utilidades.FiltroCampo.texto(txtDescripcionPP, 100);
+        Utilidades.FiltroCampo.texto(txtDescBP, 100);
+        Utilidades.FiltroCampo.texto(txtDescV, 100);
+        Utilidades.FiltroCampo.texto(txtNomEmpresa, 100);
+        Utilidades.FiltroCampo.texto(txtDomEmpresa, 150);
+        Utilidades.FiltroCampo.texto(txtProvEmpresa, 50);
+        Utilidades.FiltroCampo.sinEspacios(txtNomUsuario, 50);
+        Utilidades.FiltroCampo.texto(txtClaveUsuario, 64);
+        Utilidades.FiltroCampo.texto(txtDomUsuario, 200);
+        Utilidades.FiltroCampo.texto(txtAccBuscar, 50);
+        Utilidades.FiltroCampo.texto(jTextArea1, 250);
+        Utilidades.FiltroCampo.texto(txtMotivoTransferencia, 250);
+        Utilidades.FiltroCampo.texto(txtReferenciaTransferencia, 100);
+        Utilidades.FiltroCampo.texto(txtMotivoDevolucion, 250);
+        for (com.toedter.calendar.JDateChooser fecha : new com.toedter.calendar.JDateChooser[]{
+            txtDate, txtFechaDesdeHistorialCaja, txtFechaHastaHistorialCaja, txtDesdeTransferencias, txtHastaTransferencias}) {
+            Utilidades.FiltroCampo.fecha(fecha);
+        }
+        txtDate.setMaxSelectableDate(java.util.Date.from(java.time.LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().minusMillis(1)));
+        txtDate.setMinSelectableDate(java.sql.Date.valueOf(Negocio.Validaciones.FECHA_MINIMA));
     }
 
     private void configurarBusquedaProductoVenta() {
@@ -8103,19 +8001,6 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     }
 
-    private boolean validarNumero(String num) {
-        if (num != null && !num.trim().equals("")) {
-            if (!num.matches("\\d+")) {
-                javax.swing.JOptionPane.showMessageDialog(this, "El código debe ser numérico");
-                return false;
-            }
-        } else {
-            javax.swing.JOptionPane.showMessageDialog(this, "Debe ingresar un código o buscar por 'Descripción'.");
-            return false;
-        }
-        return true;
-    }
-
     private void AgregarVActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_AgregarVActionPerformed
         Locale localeAR = new Locale("es", "AR");
         NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(localeAR);
@@ -8224,6 +8109,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         totalVenta = 0;
         subtotalVenta = 0;
+        double subtotalLista = 0;
 
         for (DetalleVenta dv : ListaVentas) {
 
@@ -8241,10 +8127,12 @@ public class PPanelAMP extends javax.swing.JFrame {
             });
 
             subtotalVenta += dv.getImporte();
+            subtotalLista += dv.getPrecioUnitario() * dv.getCantidad();
         }
 
         tablaVenta.setModel(modelo);
-        SubtotalV.setText(formatoMoneda.format(subtotalVenta));
+        SubtotalV.setText(formatoMoneda.format(Negocio.CalculadoraPrecios.redondear(subtotalLista)));
+        SubtotalV.setToolTipText("Precio de lista por cantidad, con IVA incluido y antes de descuentos");
 
         formatearTablaVenta();
         actualizarBotonesVenta();
@@ -8358,10 +8246,10 @@ public class PPanelAMP extends javax.swing.JFrame {
             interesCalculado = 0;
             return;
         }
-        float porcentajeInteres = (cuotas - 1) * INTERES_POR_CUOTA;
-        interesCalculado = (float) Negocio.CalculadoraPrecios.redondear(totalVenta * porcentajeInteres / 100f);
-        float totalFinanciado = totalVenta + interesCalculado;
-        float valorCuota = totalFinanciado / cuotas;
+        double porcentajeInteres = (cuotas - 1) * INTERES_POR_CUOTA;
+        interesCalculado = Negocio.CalculadoraPrecios.redondear(totalVenta * porcentajeInteres / 100.0);
+        double totalFinanciado = totalVenta + interesCalculado;
+        double valorCuota = totalFinanciado / cuotas;
         TotalV.setText(formato.format(totalFinanciado));
         TotalV.setToolTipText(cuotas + " cuotas de " + formato.format(valorCuota) + " (incluye "
                 + formato.format(interesCalculado) + " de inter\u00e9s)");
@@ -8406,10 +8294,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void factXActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_factXActionPerformed
         noSeleccionFactura();
     }//GEN-LAST:event_factXActionPerformed
-
-    private void btnExportarInformeVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportarInformeVentasActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnExportarInformeVentasActionPerformed
 
     private void btnListasPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnListasPActionPerformed
         clickListasP();
@@ -8526,40 +8410,55 @@ public class PPanelAMP extends javax.swing.JFrame {
             } catch (Exception e) {
 
             }
-            String descripcion = txtDescP.getText().trim();
-            if (descripcion.length() > 50) {
-                JOptionPane.showMessageDialog(this, "La descripción no puede superar los 50 caracteres.");
+            try {
+                Negocio.Validaciones.nombre(txtDescP.getText(), "la descripci\u00f3n", 3, 50, true);
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage());
                 txtDescP.requestFocus();
                 return false;
             }
             String precioTexto = txtPrecioP.getText().trim();
-            if (!precioTexto.matches("\\d+(\\.\\d+)?")) {
-                JOptionPane.showMessageDialog(this, "El precio debe ser un número válido.");
+            if (!precioTexto.matches("\\d{1,9}(\\.\\d{1,2})?")) {
+                JOptionPane.showMessageDialog(this, "El precio debe ser un n\u00famero sin letras, con punto decimal y hasta 2 decimales.");
                 txtPrecioP.requestFocus();
                 return false;
             }
-            float precio = Float.parseFloat(precioTexto);
+            if (Double.parseDouble(precioTexto) <= 0) {
+                JOptionPane.showMessageDialog(this, "El precio debe ser mayor a cero.");
+                txtPrecioP.requestFocus();
+                return false;
+            }
+            if (cbRubroP.getSelectedItem() == null || cbTipoP.getSelectedItem() == null
+                    || cbIVAP.getSelectedItem() == null || cbProveedorP.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "Seleccion\u00e1 rubro, tipo, IVA y proveedor.");
+                return false;
+            }
             String stockMinTexto = txtStockMinP.getText().trim();
-            if (!stockMinTexto.matches("\\d+")) {
+            if (!stockMinTexto.matches("\\d{1,7}")) {
                 JOptionPane.showMessageDialog(this, "El stock mínimo debe ser un número entero.");
                 txtStockMinP.requestFocus();
                 return false;
             }
             int stockMin = Integer.parseInt(stockMinTexto);
             String stockActTexto = txtStockActP.getText().trim();
-            if (!stockActTexto.matches("\\d+")) {
+            if (!stockActTexto.matches("\\d{1,7}")) {
                 JOptionPane.showMessageDialog(this, "El stock actual debe ser un número entero.");
                 txtStockActP.requestFocus();
                 return false;
             }
             int stockAct = Integer.parseInt(stockActTexto);
             String stockMaxTexto = txtStockMaxP.getText().trim();
-            if (!stockMaxTexto.matches("\\d+")) {
+            if (!stockMaxTexto.matches("\\d{1,7}")) {
                 JOptionPane.showMessageDialog(this, "El stock máximo debe ser un número entero.");
                 txtStockMaxP.requestFocus();
                 return false;
             }
             int stockMax = Integer.parseInt(stockMaxTexto);
+            if (stockMax <= 0) {
+                JOptionPane.showMessageDialog(this, "El stock m\u00e1ximo debe ser mayor a cero.");
+                txtStockMaxP.requestFocus();
+                return false;
+            }
             if (stockMin > stockMax) {
                 JOptionPane.showMessageDialog(this, "El stock mínimo no puede ser mayor que el stock máximo.");
                 txtStockMinP.requestFocus();
@@ -8594,7 +8493,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                     Producto p = new Producto();
                     p.setCodigo(Integer.parseInt(txtCodP.getText()));
                     p.setDescripcion(txtDescP.getText().toString());
-                    p.setPrecioUnitario(Float.parseFloat(txtPrecioP.getText()));
+                    p.setPrecioUnitario(Double.parseDouble(txtPrecioP.getText()));
                     p.setIdRubroProducto((RubroProducto) cbRubroP.getSelectedItem());
                     p.setIdIVA((IVA) cbIVAP.getSelectedItem());
                     p.setIdTipoProducto((TipoProducto) cbTipoP.getSelectedItem());
@@ -8658,40 +8557,55 @@ public class PPanelAMP extends javax.swing.JFrame {
                     return false;
                 }
             }
-            String descripcion = txtDescP.getText().trim();
-            if (descripcion.length() > 50) {
-                JOptionPane.showMessageDialog(this, "La descripción no puede superar los 50 caracteres.");
+            try {
+                Negocio.Validaciones.nombre(txtDescP.getText(), "la descripci\u00f3n", 3, 50, true);
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage());
                 txtDescP.requestFocus();
                 return false;
             }
             String precioTexto = txtPrecioP.getText().trim();
-            if (!precioTexto.matches("\\d+(\\.\\d+)?")) {
-                JOptionPane.showMessageDialog(this, "El precio debe ser un número válido.");
+            if (!precioTexto.matches("\\d{1,9}(\\.\\d{1,2})?")) {
+                JOptionPane.showMessageDialog(this, "El precio debe ser un n\u00famero sin letras, con punto decimal y hasta 2 decimales.");
                 txtPrecioP.requestFocus();
                 return false;
             }
-            float precio = Float.parseFloat(precioTexto);
+            if (Double.parseDouble(precioTexto) <= 0) {
+                JOptionPane.showMessageDialog(this, "El precio debe ser mayor a cero.");
+                txtPrecioP.requestFocus();
+                return false;
+            }
+            if (cbRubroP.getSelectedItem() == null || cbTipoP.getSelectedItem() == null
+                    || cbIVAP.getSelectedItem() == null || cbProveedorP.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "Seleccion\u00e1 rubro, tipo, IVA y proveedor.");
+                return false;
+            }
             String stockMinTexto = txtStockMinP.getText().trim();
-            if (!stockMinTexto.matches("\\d+")) {
+            if (!stockMinTexto.matches("\\d{1,7}")) {
                 JOptionPane.showMessageDialog(this, "El stock mínimo debe ser un número entero.");
                 txtStockMinP.requestFocus();
                 return false;
             }
             int stockMin = Integer.parseInt(stockMinTexto);
             String stockActTexto = txtStockActP.getText().trim();
-            if (!stockActTexto.matches("\\d+")) {
+            if (!stockActTexto.matches("\\d{1,7}")) {
                 JOptionPane.showMessageDialog(this, "El stock actual debe ser un número entero.");
                 txtStockActP.requestFocus();
                 return false;
             }
             int stockAct = Integer.parseInt(stockActTexto);
             String stockMaxTexto = txtStockMaxP.getText().trim();
-            if (!stockMaxTexto.matches("\\d+")) {
+            if (!stockMaxTexto.matches("\\d{1,7}")) {
                 JOptionPane.showMessageDialog(this, "El stock máximo debe ser un número entero.");
                 txtStockMaxP.requestFocus();
                 return false;
             }
             int stockMax = Integer.parseInt(stockMaxTexto);
+            if (stockMax <= 0) {
+                JOptionPane.showMessageDialog(this, "El stock m\u00e1ximo debe ser mayor a cero.");
+                txtStockMaxP.requestFocus();
+                return false;
+            }
             if (stockMin > stockMax) {
                 JOptionPane.showMessageDialog(this, "El stock mínimo no puede ser mayor que el stock máximo.");
                 txtStockMinP.requestFocus();
@@ -8714,11 +8628,15 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void MGAceptarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MGAceptarActionPerformed
         try {
             NProducto np = new NProducto();
-            Producto p = np.buscarPorCodigo(txtCodP.getText());
+            if (codigoProductoEnEdicion <= 0) {
+                JOptionPane.showMessageDialog(this, "Seleccion\u00e1 en la lista el producto a modificar.");
+                return;
+            }
+            Producto p = np.buscarPorCodigo(String.valueOf(codigoProductoEnEdicion));
             if (validarProductoMM(p)) {
                 p.setCodigo(Integer.parseInt(txtCodP.getText()));
                 p.setDescripcion(txtDescP.getText());
-                p.setPrecioUnitario(Float.parseFloat(txtPrecioP.getText()));
+                p.setPrecioUnitario(Double.parseDouble(txtPrecioP.getText()));
                 p.setIdRubroProducto((RubroProducto) cbRubroP.getSelectedItem());
                 p.setIdIVA((IVA) cbIVAP.getSelectedItem());
                 p.setIdTipoProducto((TipoProducto) cbTipoP.getSelectedItem());
@@ -8753,9 +8671,10 @@ public class PPanelAMP extends javax.swing.JFrame {
             try {
                 NProducto np = new NProducto();
                 Producto p = np.buscarPorCodigo(codigo);
+                codigoProductoEnEdicion = p.getCodigo();
                 txtCodP.setText(String.valueOf(p.getCodigo()));
                 txtDescP.setText(p.getDescripcion());
-                txtPrecioP.setText(String.valueOf(p.getPrecioUnitario()));
+                txtPrecioP.setText(BigDecimal.valueOf(p.getPrecioUnitario()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString());
 
                 int idRubro = p.getIdRubroProducto().getIdRubroProducto();
                 for (int i = 0; i < cbRubroP.getItemCount(); i++) {
@@ -8893,16 +8812,16 @@ public class PPanelAMP extends javax.swing.JFrame {
         for (int i = 0; i < ListaVentas.size(); i++) {
             DetalleVenta dv = ListaVentas.get(i);
             Negocio.CalculadoraPrecios.ResultadoLinea r = resultado.lineas().get(i);
-            float precioOriginal = (float) lineas.get(i).precioUnitario();
+            double precioOriginal = lineas.get(i).precioUnitario();
             dv.setPrecioUnitario(precioOriginal);
-            dv.setDescuento((float) r.descuentoUnitario());
-            dv.setImporte((float) r.importe());
-            descuentoTotal += precioOriginal * dv.getCantidad() - (float) r.importe();
+            dv.setDescuento(r.descuentoUnitario());
+            dv.setImporte(r.importe());
+            descuentoTotal += precioOriginal * dv.getCantidad() - r.importe();
             if (r.tieneDescuento()) {
                 detalleOfertasVenta.put(dv, r.detalle());
             }
         }
-        descuentoTotal = (float) Negocio.CalculadoraPrecios.redondear(descuentoTotal);
+        descuentoTotal = Negocio.CalculadoraPrecios.redondear(descuentoTotal);
         DescuentoV.setText(formato.format(descuentoTotal));
         cargarTablaVenta();
     }
@@ -8921,7 +8840,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             BigDecimal bruto = BigDecimal.valueOf((double) dv.getImporte()).setScale(2, java.math.RoundingMode.HALF_UP);
             ivaTotal = ivaTotal.add(bruto.subtract(netoDesdeFinal(bruto, tasa)));
         }
-        ivaCalculado = ivaTotal.setScale(2, java.math.RoundingMode.HALF_UP).floatValue();
+        ivaCalculado = ivaTotal.setScale(2, java.math.RoundingMode.HALF_UP).doubleValue();
     }
 
     static BigDecimal netoDesdeFinal(BigDecimal bruto, BigDecimal tasa) {
@@ -8941,7 +8860,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             copia.setCantidad(dv.getCantidad());
             copia.setPrecioUnitario(dv.getPrecioUnitario());
             copia.setDescuento(dv.getDescuento());
-            copia.setImporte(netoDesdeFinal(bruto, tasa).floatValue());
+            copia.setImporte(netoDesdeFinal(bruto, tasa).doubleValue());
             copias.add(copia);
             tasas.put(copia, tasa);
         }
@@ -8970,159 +8889,14 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void determinarCondicionIva() {
         NumberFormat formato = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
-        totalVenta = (float) Negocio.CalculadoraPrecios.redondear(subtotalVenta);
+        totalVenta = Negocio.CalculadoraPrecios.redondear(subtotalVenta);
         IvaV.setText(formato.format(ivaCalculado));
         IvaV.setToolTipText("IVA contenido en los precios (ya est\u00e1 incluido en el total)");
         TotalV.setText(formato.format(totalVenta));
         TotalV.setToolTipText(null);
     }
 
-    private String generarInterpretacionMetodosPago() {
-
-        Map<String, Integer> datos
-                = dEstadistica.obtenerVentasPorMetodoPago();
-
-        if (datos.isEmpty()) {
-            return "No hay métodos de pago registrados para interpretar.";
-        }
-
-        int total = 0;
-        Map.Entry<String, Integer> masUsado = null;
-        Map.Entry<String, Integer> menosUsado = null;
-
-        for (Map.Entry<String, Integer> dato : datos.entrySet()) {
-
-            total += dato.getValue();
-
-            if (masUsado == null || dato.getValue() > masUsado.getValue()) {
-                masUsado = dato;
-            }
-
-            if (menosUsado == null || dato.getValue() < menosUsado.getValue()) {
-                menosUsado = dato;
-            }
-        }
-
-        double porcentajeMayor
-                = masUsado.getValue() * 100.0 / total;
-
-        double porcentajeMenor
-                = menosUsado.getValue() * 100.0 / total;
-
-        return String.format(
-                Locale.forLanguageTag("es-AR"),
-                "El método de pago más utilizado fue %s, con %d operaciones "
-                + "(%.0f%%). El menos utilizado fue %s, con %d operaciones "
-                + "(%.0f%%).",
-                masUsado.getKey(),
-                masUsado.getValue(),
-                porcentajeMayor,
-                menosUsado.getKey(),
-                menosUsado.getValue(),
-                porcentajeMenor
-        );
-    }
-
-    private String generarInterpretacionClientesTipo() {
-
-        Map<String, Integer> datos
-                = dEstadistica.obtenerClientesPorTipo();
-
-        if (datos.isEmpty()) {
-            return "No hay clientes registrados para interpretar.";
-        }
-
-        int total = 0;
-        Map.Entry<String, Integer> mayor = null;
-        Map.Entry<String, Integer> menor = null;
-
-        for (Map.Entry<String, Integer> dato : datos.entrySet()) {
-
-            total += dato.getValue();
-
-            if (mayor == null || dato.getValue() > mayor.getValue()) {
-                mayor = dato;
-            }
-
-            if (menor == null || dato.getValue() < menor.getValue()) {
-                menor = dato;
-            }
-        }
-
-        double porcentajeMayor
-                = mayor.getValue() * 100.0 / total;
-
-        double porcentajeMenor
-                = menor.getValue() * 100.0 / total;
-
-        return String.format(
-                Locale.forLanguageTag("es-AR"),
-                "El tipo de cliente predominante es %s, con %d registros "
-                + "(%.0f%%). El tipo menos frecuente es %s, con %d registros "
-                + "(%.0f%%).",
-                mayor.getKey(),
-                mayor.getValue(),
-                porcentajeMayor,
-                menor.getKey(),
-                menor.getValue(),
-                porcentajeMenor
-        );
-    }
-
-    private String generarInterpretacionClientesIVA() {
-
-        Map<String, Integer> datos
-                = dEstadistica.obtenerClientesPorCondicionIVA();
-
-        if (datos.isEmpty()) {
-            return "No hay condiciones de IVA registradas para interpretar.";
-        }
-
-        int total = 0;
-        Map.Entry<String, Integer> mayor = null;
-        Map.Entry<String, Integer> menor = null;
-
-        for (Map.Entry<String, Integer> dato : datos.entrySet()) {
-
-            total += dato.getValue();
-
-            if (mayor == null || dato.getValue() > mayor.getValue()) {
-                mayor = dato;
-            }
-
-            if (menor == null || dato.getValue() < menor.getValue()) {
-                menor = dato;
-            }
-        }
-
-        double porcentajeMayor
-                = mayor.getValue() * 100.0 / total;
-
-        double porcentajeMenor
-                = menor.getValue() * 100.0 / total;
-
-        return String.format(
-                Locale.forLanguageTag("es-AR"),
-                "La condición de IVA más frecuente es %s, con %d clientes "
-                + "(%.0f%%). La menos frecuente es %s, con %d clientes "
-                + "(%.0f%%).",
-                mayor.getKey(),
-                mayor.getValue(),
-                porcentajeMayor,
-                menor.getKey(),
-                menor.getValue(),
-                porcentajeMenor
-        );
-    }
-
     /*------------------------------------*/
-    private void cbNombreActionPerformed(java.awt.event.ActionEvent evt) {
-        // Método vacío para el evento del combo cbNombre
-    }
-
-    private void txtUnidadCuotaActionPerformed(java.awt.event.ActionEvent evt) {
-        // Método vacío para el evento del campo txtUnidadCuota
-    }
 
     private void cargarTablaProductosP() {
         recargarInventario();
@@ -9495,7 +9269,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
                     pw.println(
                             "<td>"
-                            + modelo.getColumnName(columna)
+                            + escaparHtml(modelo.getColumnName(columna))
                             + "</td>"
                     );
                 }
@@ -9523,7 +9297,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
                         pw.println(
                                 "<td style='mso-number-format:\"\\@\";'>"
-                                + texto
+                                + escaparHtml(texto)
                                 + "</td>"
                         );
                     }
@@ -9698,20 +9472,14 @@ public class PPanelAMP extends javax.swing.JFrame {
         seleccionarListas(false);
     }//GEN-LAST:event_btnAPromocionesActionPerformed
 
-    private void EstadodePromoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_EstadodePromoActionPerformed
-    }//GEN-LAST:event_EstadodePromoActionPerformed
-
-    private void txtPromocionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtPromocionActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_txtPromocionActionPerformed
-
     private final NOferta nOferta = new NOferta();
     private final java.util.Map<DetalleVenta, String> detalleOfertasVenta = new java.util.IdentityHashMap<>();
     private final java.util.Map<DetalleVenta, Negocio.CalculadoraPrecios.Grupo> gruposPromoVenta = new java.util.IdentityHashMap<>();
     private int siguienteGrupoPromo = 1;
     private Modelos.Promocion promoVentaCargada;
     private final java.util.Map<Integer, Producto> productosVenta = new java.util.HashMap<>();
-    private static final float INTERES_POR_CUOTA = 2f;
+    private static final double INTERES_POR_CUOTA = 2.0;
+    private int codigoProductoEnEdicion;
 
     private Producto productoVenta(int idProducto) {
         Producto p = productosVenta.get(idProducto);
@@ -9724,36 +9492,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         return p;
     }
 
-    private void btGuardarPromoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btGuardarPromoActionPerformed
-    }//GEN-LAST:event_btGuardarPromoActionPerformed
-
-    private void btActivarPromoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btActivarPromoActionPerformed
-    }//GEN-LAST:event_btActivarPromoActionPerformed
-
-    private void btDesactivarPromo1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btDesactivarPromo1ActionPerformed
-    }//GEN-LAST:event_btDesactivarPromo1ActionPerformed
-
-    private void cbProductoOfertaItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_cbProductoOfertaItemStateChanged
-    }//GEN-LAST:event_cbProductoOfertaItemStateChanged
-
-    private void PrecioNuevoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PrecioNuevoKeyReleased
-    }//GEN-LAST:event_PrecioNuevoKeyReleased
-
-    private void jTextField11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextField11ActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_jTextField11ActionPerformed
-
-    private void btGuardarOfertaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btGuardarOfertaActionPerformed
-    }//GEN-LAST:event_btGuardarOfertaActionPerformed
-
-    private void btPrevisualizarPrecioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btPrevisualizarPrecioActionPerformed
-    }//GEN-LAST:event_btPrevisualizarPrecioActionPerformed
-
-    private void btLimpiarOfertaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btLimpiarOfertaActionPerformed
-    }//GEN-LAST:event_btLimpiarOfertaActionPerformed
-
-    private void btImprimirOfertaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btImprimirOfertaActionPerformed
-    }//GEN-LAST:event_btImprimirOfertaActionPerformed
     private void btnFiltrarProductoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFiltrarProductoActionPerformed
         filtrarProductosP();
     }//GEN-LAST:event_btnFiltrarProductoActionPerformed
@@ -10040,10 +9778,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         confirmarPagoCC();
     }//GEN-LAST:event_btnConfirmarPagoPCCActionPerformed
 
-    private void btnRolesVolverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRolesVolverActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnRolesVolverActionPerformed
-
     private void btnRolesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRolesActionPerformed
         abrirPanelRoles();
     }//GEN-LAST:event_btnRolesActionPerformed
@@ -10051,22 +9785,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void btnAccesosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAccesosActionPerformed
         abrirPanelAccesos();
     }//GEN-LAST:event_btnAccesosActionPerformed
-
-    private void chkRolVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkRolVentasActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_chkRolVentasActionPerformed
-
-    private void btnAccVolverActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAccVolverActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_btnAccVolverActionPerformed
-
-    private void chkAccVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkAccVentasActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_chkAccVentasActionPerformed
-
-    private void chkRolInfOperativosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkRolInfOperativosActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_chkRolInfOperativosActionPerformed
 
     private void AgregarStockPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_AgregarStockPActionPerformed
         agregarStockSeleccionado();
@@ -10101,12 +9819,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         PPanelAMP inicioSesion = new PPanelAMP();
         inicioSesion.setVisible(true);
         dispose();
-    }
-
-    private void configurarInformeVentasDia() {
-        tablaMetodosPagoInformeCaja.setModel(modeloInformeVentasDia());
-        btnImprimirInformeCaja.setEnabled(false);
-        btnImprimirInformeCaja.addActionListener(evt -> imprimirInformeVentasDia());
     }
 
     /**
@@ -10329,13 +10041,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         anchosColumnas(tablaCobrosHistorial, 60, 190, 95, 100);
         anchosColumnas(tablaMovimientosHistorial, 115, 65, 165, 100);
         anchosColumnas(tablaDevolucionesHistorial, 105, 100, 110, 95, 95);
-        devolucionesHistorialAutorizadas = usuarioLogueado != null && usuarioLogueado.getId() > 0
-                && usuarioLogueado.getIdRol() != null && "Activo".equalsIgnoreCase(usuarioLogueado.getEstado())
-                && ("Cajero".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol())
-                || "Gerente".equalsIgnoreCase(usuarioLogueado.getIdRol().getNomRol()));
+        devolucionesHistorialAutorizadas = PermisosUI.usuarioPuede(usuarioLogueado, Modelos.Modulos.CAJA_DEVOLUCIONES);
         if (!devolucionesHistorialAutorizadas
                 && panelDevolucionesHistorial.getBorder() instanceof javax.swing.border.TitledBorder borde) {
-            borde.setTitle("Devoluciones (solo Cajero o Gerente)");
+            borde.setTitle("Devoluciones (requiere el permiso Caja > Devoluciones)");
         }
         btnCajaHistorial.addActionListener(evt -> mostrarHistorialCaja());
         java.beans.PropertyChangeListener alCambiarFecha = evt -> {
@@ -10670,7 +10379,12 @@ public class PPanelAMP extends javax.swing.JFrame {
         JLabel cliente = new JLabel(venta.cliente());
         cliente.setToolTipText(venta.cliente());
         copiarControlCobro(panel, lblClienteCobro, cliente);
-        copiarControlCobro(panel, lblMontoCobro, new JLabel(formatoImporteCobroDirecto(venta.total())));
+        JLabel monto = new JLabel(formatoImporteCobroDirecto(venta.totalACobrar()));
+        if (venta.cuotas() > 1 || (venta.interes() != null && venta.interes().signum() > 0)) {
+            monto.setToolTipText(venta.cuotas() + " cuotas \u00b7 incluye " + formatoImporteCobroDirecto(venta.interes())
+                    + " de inter\u00e9s sobre " + formatoImporteCobroDirecto(venta.total()));
+        }
+        copiarControlCobro(panel, lblMontoCobro, monto);
         JLabel vendedor = new JLabel(venta.vendedor());
         vendedor.setToolTipText(venta.vendedor());
         copiarControlCobro(panel, lblVendedorCobro, vendedor);
@@ -10765,14 +10479,15 @@ public class PPanelAMP extends javax.swing.JFrame {
             Negocio.NCobroDirecto.validarImporte(venta);
             MetodoPago medio = cobroDirecto.metodoDeVenta(venta.id());
             String mensaje = "Confirmá el cobro de la boleta " + venta.numero() + " por "
-                    + formatoImporteCobroDirecto(venta.total()) + " (" + medio.getDescripcion() + ").";
+                    + formatoImporteCobroDirecto(venta.totalACobrar()) + " (" + medio.getDescripcion()
+                    + (venta.cuotas() > 1 ? ", " + venta.cuotas() + " cuotas" : "") + ").";
             if (JOptionPane.showConfirmDialog(this, mensaje, "Cobro directo", JOptionPane.YES_NO_OPTION)
                     != JOptionPane.YES_OPTION) {
                 return;
             }
-            BigDecimal entregado = Negocio.NCobroDirecto.esEfectivo(medio.getDescripcion()) ? venta.total() : null;
+            BigDecimal entregado = Negocio.NCobroDirecto.esEfectivo(medio.getDescripcion()) ? venta.totalACobrar() : null;
             cobroDirecto.cobrar(venta.id(), medio.getIdMetodoPago(),
-                    usuarioLogueado == null ? 0 : usuarioLogueado.getId(), venta.total(), entregado);
+                    usuarioLogueado == null ? 0 : usuarioLogueado.getId(), venta.totalACobrar(), entregado);
             panelListaCobros.remove(tarjeta.panel);
             tarjetasCobroDirecto.remove(venta.id());
             actualizarListaCobroDirecto();
@@ -11093,21 +10808,6 @@ public class PPanelAMP extends javax.swing.JFrame {
             }
         });
         colorBoton.run();
-    }
-
-    private static int anchoEnDiseno(Component control) {
-        if (control.getParent() != null
-                && control.getParent().getLayout() instanceof org.netbeans.lib.awtextra.AbsoluteLayout layout) {
-            try {
-                java.lang.reflect.Field campo = org.netbeans.lib.awtextra.AbsoluteLayout.class.getDeclaredField("constraints");
-                campo.setAccessible(true);
-                if (((java.util.Map<?, ?>) campo.get(layout)).get(control) instanceof org.netbeans.lib.awtextra.AbsoluteConstraints ac && ac.width > 0) {
-                    return ac.width;
-                }
-            } catch (ReflectiveOperationException | RuntimeException ignorada) {
-            }
-        }
-        return control.getPreferredSize().width;
     }
 
     static final class BienvenidaCentrada implements java.awt.LayoutManager {
@@ -12490,14 +12190,6 @@ public class PPanelAMP extends javax.swing.JFrame {
         cargarHistorialMovimientos();
     }
 
-    private javax.swing.table.DefaultTableModel modeloInformeVentasDia() {
-        return modeloCierreCaja();
-    }
-
-    private void imprimirInformeVentasDia() {
-        imprimirCierreCaja();
-    }
-
     private void marcarSubNavCaja(javax.swing.JButton botonActivo) {
         for (javax.swing.JButton boton : new javax.swing.JButton[]{
             btnCajaCobros, btnCajaMovimientos, btnCajaHistorial, btnCajaCierre
@@ -12529,9 +12221,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JFrame DetalleCCVenta;
     private javax.swing.JButton EliminarItemV;
     private javax.swing.JButton EliminarP;
-    private javax.swing.JToggleButton EstadodePromo;
-    private com.toedter.calendar.JDateChooser FechaFinOferta;
-    private com.toedter.calendar.JDateChooser FechaInicioOferta;
     private javax.swing.JButton GVolver;
     private javax.swing.JPanel GestionAdmPanel;
     private javax.swing.JPanel GestionProdPanel;
@@ -12560,15 +12249,10 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JPanel PanelDetalleCCVenta;
     private javax.swing.JPanel PanelFiltroListasAdm;
     private javax.swing.JPanel PanelInicioPresentacion;
-    private javax.swing.JPanel PanelNuevaOferta;
-    private javax.swing.JPanel PanelNuevaPromo;
-    private javax.swing.JPanel PanelOfertaExistente;
     private javax.swing.JPanel PanelOfertas;
-    private javax.swing.JPanel PanelPromoExistente;
     private javax.swing.JPanel PanelPromociones;
     private javax.swing.JPanel PnlAccEstadisticas;
     private javax.swing.JPanel PnlRolEstadisticas;
-    private javax.swing.JLabel PrecioNuevo;
     private javax.swing.JButton RehacerV;
     private javax.swing.JButton RehacerVenta;
     private javax.swing.JScrollPane ScrollDetalle;
@@ -12579,13 +12263,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JLabel TotalV;
     private javax.swing.JPanel administracionPanel;
     private javax.swing.JPanel barritaEncabezado;
-    private javax.swing.JButton btActivarPromo;
-    private javax.swing.JButton btDesactivarPromo1;
-    private javax.swing.JButton btGuardarOferta;
-    private javax.swing.JButton btGuardarPromo;
-    private javax.swing.JButton btImprimirOferta;
-    private javax.swing.JButton btLimpiarOferta;
-    private javax.swing.JButton btPrevisualizarPrecio;
     private javax.swing.JButton btnABorrar;
     private javax.swing.JButton btnABuscar;
     private javax.swing.JButton btnAClientes;
@@ -12686,7 +12363,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JComboBox<IVA> cbIVAP;
     private javax.swing.JComboBox<String> cbMetodosPagos;
     private javax.swing.JComboBox<MetodoPago> cbMpVentas;
-    private javax.swing.JComboBox<Producto> cbProductoOferta;
     private javax.swing.JComboBox<Proveedor> cbProveedorP;
     private javax.swing.JComboBox<Rol> cbRolesPersonal;
     private javax.swing.JComboBox<RubroProducto> cbRubroP;
@@ -12795,22 +12471,10 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel59;
     private javax.swing.JLabel jLabel6;
     private javax.swing.JLabel jLabel60;
-    private javax.swing.JLabel jLabel64;
     private javax.swing.JLabel jLabel65;
-    private javax.swing.JLabel jLabel66;
-    private javax.swing.JLabel jLabel67;
-    private javax.swing.JLabel jLabel68;
     private javax.swing.JLabel jLabel69;
     private javax.swing.JLabel jLabel7;
-    private javax.swing.JLabel jLabel77;
-    private javax.swing.JLabel jLabel78;
-    private javax.swing.JLabel jLabel79;
     private javax.swing.JLabel jLabel8;
-    private javax.swing.JLabel jLabel80;
-    private javax.swing.JLabel jLabel81;
-    private javax.swing.JLabel jLabel82;
-    private javax.swing.JLabel jLabel83;
-    private javax.swing.JLabel jLabel84;
     private javax.swing.JLabel jLabel9;
     private javax.swing.JPanel jPanel10;
     private javax.swing.JPanel jPanel11;
@@ -12828,7 +12492,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JScrollPane jScrollPane7;
     private javax.swing.JScrollPane jScrollPane8;
     private javax.swing.JTextArea jTextArea1;
-    private javax.swing.JTextField jTextField11;
     private javax.swing.JLabel labelFact;
     private javax.swing.JLabel lblAccNota;
     private javax.swing.JLabel lblAyudaCliMP;
@@ -13022,11 +12685,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTable tablaTransferencias;
     private javax.swing.JTable tablaTransferenciasHistorial;
     private javax.swing.JTable tablaVenta;
-    private javax.swing.JScrollPane tableOferta;
-    private javax.swing.JScrollPane tablePromo;
     private javax.swing.JPanel tarjetaDetalle;
-    private javax.swing.JTable tblOferta;
-    private javax.swing.JTable tblPromo;
     private javax.swing.JTextField txtAccBuscar;
     private javax.swing.JTextField txtAccMail;
     private javax.swing.JTextField txtAccRolActual;
@@ -13052,7 +12711,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextArea txtDescP;
     private javax.swing.JTextField txtDescV;
     private javax.swing.JTextField txtDescripcionPP;
-    private javax.swing.JTextField txtDescuento;
     private com.toedter.calendar.JDateChooser txtDesdeTransferencias;
     private javax.swing.JLabel txtDetalleDCC;
     private javax.swing.JLabel txtDetalleDCC1;
@@ -13088,9 +12746,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtNombreProveedor;
     private javax.swing.JTextField txtPre1;
     private javax.swing.JTextField txtPre2;
-    private javax.swing.JLabel txtPrecioOferta;
     private javax.swing.JTextField txtPrecioP;
-    private javax.swing.JTextField txtPromocion;
     private javax.swing.JTextField txtProvEmpresa;
     private javax.swing.JTextField txtRS;
     private javax.swing.JTextField txtRazonSocialPCC;
@@ -13109,7 +12765,6 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JTextField txtTelUsuario;
     private javax.swing.JTextField txtTelefonoModificarProveedor;
     private javax.swing.JTextField txtTelefonoProveedor;
-    private javax.swing.JTextField txtTipoCondicion;
     private javax.swing.JLabel txtTotalDCC;
     private javax.swing.JLabel txtTotalDCC1;
     private javax.swing.JTextField txtTotalPCC;

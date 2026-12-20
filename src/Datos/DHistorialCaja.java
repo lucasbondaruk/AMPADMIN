@@ -95,18 +95,4 @@ public class DHistorialCaja {
         return resultado;
     }
 
-    public List<String> listarEstadosCobrosDirectos() throws SQLException {
-        List<String> resultado = new ArrayList<>();
-        String sql = "SELECT DISTINCT v.estado FROM dbo.Venta v "
-                + "JOIN dbo.MovimientoCaja m ON m.idVenta = v.idVenta AND m.tipoMovimiento = 'Ingreso' "
-                + "WHERE v.modalidad = 'Directa' ORDER BY v.estado";
-        try (Connection con = conexion.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                resultado.add(rs.getString("estado"));
-            }
-        }
-        return resultado;
-    }
 }

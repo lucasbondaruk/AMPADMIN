@@ -14,6 +14,10 @@ public class DCobroDirecto {
 
     public record Pendiente(int id, int numero, LocalDate fecha, String cliente, String vendedor,
             BigDecimal total, BigDecimal interes, int cuotas) {
+        public BigDecimal totalACobrar() {
+            return interes == null ? total : total.add(interes);
+        }
+
         @Override
         public String toString() {
             return "Boleta " + numero + " · " + fecha + " · " + cliente + " · " + total;

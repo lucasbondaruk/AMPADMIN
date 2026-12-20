@@ -220,8 +220,8 @@ public class NDevolucion {
                 || rol.getIdRol() != autenticado.getIdRol().getIdRol()) {
             throw new SecurityException("La sesión no corresponde a un usuario activo con el mismo rol. Volvé a ingresar.");
         }
-        if (!"Cajero".equalsIgnoreCase(rol.getNomRol()) && !"Gerente".equalsIgnoreCase(rol.getNomRol())) {
-            throw new SecurityException("Solo Cajero o Gerente pueden registrar devoluciones.");
+        if (!new NAccesosRol().usuarioTienePermiso(actual.getId(), Modelos.Modulos.CAJA_DEVOLUCIONES)) {
+            throw new SecurityException("Tu usuario no tiene el permiso de Devoluciones (Caja).");
         }
         return actual.getId();
     }

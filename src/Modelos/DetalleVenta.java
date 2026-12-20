@@ -8,16 +8,16 @@ public class DetalleVenta {
     private int idVenta;
     private int idProducto;
     private int cantidad;
-    private float precioUnitario;
-    private float importe;
-    private float descuento;
+    private double precioUnitario;
+    private double importe;
+    private double descuento;
     private BigDecimal importeConImpuestos;
 
     public DetalleVenta() {
 
     }
 
-    public DetalleVenta(int idDetalleVenta, int idVenta, int idProducto, int cantidad, float precioUnitario, float importe, float descuento) {
+    public DetalleVenta(int idDetalleVenta, int idVenta, int idProducto, int cantidad, double precioUnitario, double importe, double descuento) {
         this.idDetalleVenta = idDetalleVenta;
         this.idVenta = idVenta;
         this.idProducto = idProducto;
@@ -59,23 +59,23 @@ public class DetalleVenta {
         this.cantidad = cantidad;
     }
 
-    public float getPrecioUnitario() {
+    public double getPrecioUnitario() {
         return precioUnitario;
     }
 
-    public void setPrecioUnitario(float precioUnitario) {
+    public void setPrecioUnitario(double precioUnitario) {
         this.precioUnitario = precioUnitario;
     }
 
-    public float getImporte() {
+    public double getImporte() {
         return importe;
     }
 
-    public void setImporte(float importe) {
+    public void setImporte(double importe) {
         this.importe = importe;
     }
 
-    public float getDescuento() {
+    public double getDescuento() {
         return descuento;
     }
 
@@ -87,7 +87,7 @@ public class DetalleVenta {
         this.importeConImpuestos = importeConImpuestos;
     }
 
-    public void setDescuento(float descuento) {
+    public void setDescuento(double descuento) {
         this.descuento = descuento;
     }
 }

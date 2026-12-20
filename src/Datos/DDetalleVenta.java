@@ -29,9 +29,9 @@ public class DDetalleVenta {
             ps.setInt(1, idVenta);
             ps.setInt(2, dv.getIdProducto());
             ps.setInt(3, dv.getCantidad());
-            ps.setDouble(4, dv.getPrecioUnitario());
-            ps.setDouble(5, dv.getImporte());
-            ps.setDouble(6, dv.getDescuento());
+            ps.setBigDecimal(4, java.math.BigDecimal.valueOf(dv.getPrecioUnitario()).setScale(2, java.math.RoundingMode.HALF_UP));
+            ps.setBigDecimal(5, java.math.BigDecimal.valueOf(dv.getImporte()).setScale(2, java.math.RoundingMode.HALF_UP));
+            ps.setBigDecimal(6, java.math.BigDecimal.valueOf(dv.getDescuento()).setScale(2, java.math.RoundingMode.HALF_UP));
             if (dv.getImporteConImpuestos() == null) {
                 ps.setNull(7, Types.DECIMAL);
             } else {
@@ -62,9 +62,9 @@ public class DDetalleVenta {
                     d.setIdVenta(rs.getInt("idVenta"));
                     d.setIdProducto(rs.getInt("idProducto"));
                     d.setCantidad(rs.getInt("cantidad"));
-                    d.setPrecioUnitario(rs.getFloat("precioUnitario"));
-                    d.setImporte(rs.getFloat("importe"));
-                    d.setDescuento(rs.getFloat("descuento"));
+                    d.setPrecioUnitario(rs.getDouble("precioUnitario"));
+                    d.setImporte(rs.getDouble("importe"));
+                    d.setDescuento(rs.getDouble("descuento"));
                     d.setImporteConImpuestos(rs.getBigDecimal("importeConImpuestos"));
 
                     lista.add(d);

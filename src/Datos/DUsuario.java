@@ -270,22 +270,6 @@ public class DUsuario {
     }
 
     /**
-     * Cantidad de usuarios ACTIVOS que tienen el rol con ese nombre (ej.
-     * "Gerente").
-     */
-    public int contarActivosPorRol(String nomRol) throws Exception {
-        String sql = "SELECT COUNT(*) FROM dbo.Usuario u "
-                + "INNER JOIN dbo.Rol r ON u.idRol = r.idRol "
-                + "WHERE r.nomRol = ? AND u.estado = 'Activo'";
-        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, nomRol);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : 0;
-            }
-        }
-    }
-
-    /**
      * Arma el Usuario; si no tiene rol (LEFT JOIN sin match) deja idRol en
      * null.
      */

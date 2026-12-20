@@ -108,6 +108,7 @@ public final class GestionOfertas extends JPanel {
             f.setPreferredSize(new Dimension(130, 30));
         }
         spnDescuento.setFont(UIOfertas.NORMAL);
+        Utilidades.FiltroCampo.texto(txtNombre, 100);
         if (spnDescuento.getEditor() instanceof javax.swing.JSpinner.DefaultEditor editor) {
             javax.swing.JFormattedTextField campo = editor.getTextField();
             Utilidades.FiltroNumerico.enteros(campo, 3);

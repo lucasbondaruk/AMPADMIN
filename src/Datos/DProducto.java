@@ -28,7 +28,7 @@ public class DProducto {
             PreparedStatement ps = cn.prepareStatement(sql);
             ps.setInt(1, p.getCodigo());
             ps.setString(2, p.getDescripcion());
-            ps.setFloat(3, p.getPrecioUnitario());
+            ps.setBigDecimal(3, java.math.BigDecimal.valueOf(p.getPrecioUnitario()).setScale(2, java.math.RoundingMode.HALF_UP));
             ps.setInt(4, p.getIdRubroProducto().getIdRubroProducto());
             ps.setInt(5, p.getIdIVA().getIdIVA());
             ps.setInt(6, p.getIdStockProducto().getIdStockProducto());
@@ -62,7 +62,7 @@ public class DProducto {
             PreparedStatement ps = cn.prepareStatement(sql);
             ps.setInt(1, p.getCodigo());
             ps.setString(2, p.getDescripcion());
-            ps.setFloat(3, p.getPrecioUnitario());
+            ps.setBigDecimal(3, java.math.BigDecimal.valueOf(p.getPrecioUnitario()).setScale(2, java.math.RoundingMode.HALF_UP));
             ps.setInt(4, p.getIdRubroProducto().getIdRubroProducto());
             ps.setInt(5, p.getIdIVA().getIdIVA());
             ps.setInt(6, p.getIdStockProducto().getIdStockProducto());
@@ -125,7 +125,7 @@ public class DProducto {
         p.setIdProducto(rs.getInt("idProducto"));
         p.setCodigo(rs.getInt("codigo"));
         p.setDescripcion(rs.getString("descripcion"));
-        p.setPrecioUnitario(rs.getFloat("precioUnitario"));
+        p.setPrecioUnitario(rs.getDouble("precioUnitario"));
 
         StockProducto stock = new StockProducto();
         stock.setIdStockProducto(rs.getInt("idStockProducto"));

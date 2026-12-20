@@ -42,9 +42,9 @@ public class DVenta {
 
             ps.setInt(1, numero);
             ps.setDate(2, new java.sql.Date(venta.getFecha().getTime()));
-            ps.setFloat(3, venta.getTotal());
+            ps.setBigDecimal(3, java.math.BigDecimal.valueOf(venta.getTotal()).setScale(2, java.math.RoundingMode.HALF_UP));
             ps.setInt(4, venta.getCuotas());
-            ps.setFloat(5, venta.getInteres());
+            ps.setBigDecimal(5, java.math.BigDecimal.valueOf(venta.getInteres()).setScale(2, java.math.RoundingMode.HALF_UP));
             ps.setString(6, venta.getTipoComprobante());
             ps.setInt(7, venta.getIdMetodoPago());
             ps.setInt(8, venta.getIdIVA());
@@ -88,9 +88,9 @@ public class DVenta {
                     v.setIdVenta(rs.getInt("idVenta"));
                     v.setNumVenta(rs.getInt("numVenta"));
                     v.setFecha(rs.getDate("fecha"));
-                    v.setTotal(rs.getFloat("total"));
+                    v.setTotal(rs.getDouble("total"));
                     v.setCuotas(rs.getInt("cuotas"));
-                    v.setInteres(rs.getFloat("interes"));
+                    v.setInteres(rs.getDouble("interes"));
                     v.setTipoComprobante(rs.getString("tipoComprobante"));
                     v.setIdMetodoPago(rs.getInt("idMetodoPago"));
                     v.setIdIVA(rs.getInt("idIVA"));

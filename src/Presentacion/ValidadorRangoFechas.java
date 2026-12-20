@@ -190,6 +190,6 @@ final class ValidadorRangoFechas {
     }
 
     private static LocalDate aLocalDate(Date d) {
-        return d.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        return java.time.Instant.ofEpochMilli(d.getTime()).atZone(ZoneId.systemDefault()).toLocalDate();
     }
 }

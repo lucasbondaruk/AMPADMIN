@@ -57,17 +57,17 @@ public class NCobroDirecto {
             try {
                 var pendiente = datos.bloquearPendiente(con, venta);
                 validarImporte(pendiente);
-                if (totalMostrado == null || pendiente.total().compareTo(totalMostrado) != 0) {
+                if (totalMostrado == null || pendiente.totalACobrar().compareTo(totalMostrado) != 0) {
                     throw new IllegalArgumentException("El total cambió. Volvé a seleccionar la venta.");
                 }
                 String medio = datos.bloquearMetodoActivo(con, metodo);
                 if (esEfectivo(medio)) {
-                    calcularVuelto(pendiente.total(), entregado);
+                    calcularVuelto(pendiente.totalACobrar(), entregado);
                 }
                 MovimientoCaja ingreso = new MovimientoCaja();
                 ingreso.setTipoMovimiento("Ingreso");
                 ingreso.setMotivo("Cobro directo de boleta " + pendiente.numero());
-                ingreso.setMonto(pendiente.total());
+                ingreso.setMonto(pendiente.totalACobrar());
                 ingreso.setIdUsuarioRegistro(cajero);
                 ingreso.setIdVenta(venta);
                 ingreso.setIdMetodoPago(metodo);
@@ -123,7 +123,7 @@ public class NCobroDirecto {
         if (venta.total() == null || venta.total().signum() <= 0) {
             throw new IllegalArgumentException("La venta no tiene un importe válido.");
         }
-        if (venta.cuotas() != 1 || venta.interes() == null || venta.interes().signum() != 0) {
+        if (venta.cuotas() < 1 || venta.cuotas() > 12 || venta.interes() == null || venta.interes().signum() < 0) {
             throw new IllegalArgumentException("Revisá la financiación de esta venta: el total pactado no se puede verificar.");
         }
     }

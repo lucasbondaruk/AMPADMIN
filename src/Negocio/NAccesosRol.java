@@ -205,6 +205,10 @@ public class NAccesosRol {
      * Compara por código COMPLETO (no con String.contains): "CAJ" no debe dar
      * verdadero porque exista "CAJC".
      */
+    public boolean usuarioTienePermiso(int idUsuario, String codigo) throws SQLException {
+        return idUsuario > 0 && tienePermiso(obtenerPorUsuario(idUsuario), codigo);
+    }
+
     public static boolean tienePermiso(String accesos, String codigo) {
         return parsear(accesos).contains(codigo);
     }

@@ -83,13 +83,11 @@ public class NTransferencia {
                 || rol.getIdRol() <= 0 || rol.getIdRol() != autenticado.getIdRol().getIdRol()) {
             throw new SecurityException("La sesión no tiene un usuario activo con el mismo rol. Vuelva a ingresar.");
         }
-        String nombre = rol.getNomRol() == null ? "" : rol.getNomRol().strip();
-        boolean gerente = "Gerente".equalsIgnoreCase(nombre);
-        if (cierre && !gerente) {
-            throw new SecurityException("Solo Gerencia puede cerrar transferencias.");
+        if (!new NAccesosRol().usuarioTienePermiso(actual.getId(), Modelos.Modulos.CAJA_TRANSFERENCIAS)) {
+            throw new SecurityException("Tu usuario no tiene el permiso de Transferencias (Caja).");
         }
-        if (!cierre && !gerente && !"Cajero".equalsIgnoreCase(nombre)) {
-            throw new SecurityException("El rol no está autorizado para registrar o modificar transferencias.");
+        if (cierre && !usuarios.esGerente(actual)) {
+            throw new SecurityException("Solo Gerencia puede cerrar transferencias.");
         }
         return actual.getId();
     }

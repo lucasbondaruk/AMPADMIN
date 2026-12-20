@@ -140,34 +140,6 @@ public class NUsuario {
         return datos.buscarParaAccesos(id);
     }
 
-    /**
-     * Cambia el rol de un usuario desde la pantalla Accesos.
-     *
-     * @throws IllegalArgumentException si se rompe una regla (mensaje listo
-     * para JOptionPane)
-     */
-    public void cambiarRol(int idUsuario, int idNuevoRol, Usuario actor) throws Exception {
-        exigirGerencia(actor);
-        if (idUsuario <= 0) {
-            throw new IllegalArgumentException("Seleccioná un usuario.");
-        }
-        if (idNuevoRol <= 0) {
-            throw new IllegalArgumentException("Seleccioná un rol.");
-        }
-        Usuario actual = datos.buscarParaAccesos(idUsuario);
-        if (actual == null) {
-            throw new IllegalArgumentException("No se encontró el usuario seleccionado.");
-        }
-        Rol rolActual = actual.getIdRol();
-        if (rolActual != null && rolActual.getIdRol() == idNuevoRol) {
-            throw new IllegalArgumentException("El usuario ya tiene ese rol asignado.");
-        }
-        validarCambioRol(actual, idNuevoRol, actor);
-        if (!datos.actualizarRol(idUsuario, idNuevoRol)) {
-            throw new Exception("No se pudo actualizar el rol del usuario.");
-        }
-    }
-
     public void guardarRolYAccesos(int idUsuario, int idNuevoRol, Collection<String> permisos,
             boolean reemplazoConfirmado, Usuario actor) throws Exception {
         try (Connection con = new SqlConection().getConexion()) {
@@ -283,21 +255,20 @@ public class NUsuario {
         }
 
         u.setUsuario(u.getUsuario().trim());
-        if (u.getUsuario().length() > 50) {
-            throw new IllegalArgumentException("El usuario no puede superar los 50 caracteres.");
+        if (u.getUsuario().length() < 3 || u.getUsuario().length() > 50) {
+            throw new IllegalArgumentException("El usuario debe tener entre 3 y 50 caracteres.");
+        }
+        if (!u.getUsuario().matches("[\\p{L}0-9._-]+")) {
+            throw new IllegalArgumentException("El usuario solo puede tener letras, n\u00fameros, punto, guion y guion bajo (sin espacios).");
         }
 
         u.setContrasenia(vacioANull(u.getContrasenia()));
-        u.setTelefono(vacioANull(u.getTelefono()));
-        u.setDomicilio(vacioANull(u.getDomicilio()));
-        u.setMail(vacioANull(u.getMail()));
-
-        if (u.getTelefono() != null && !u.getTelefono().matches("\\+?[0-9 ()-]+")) {
-            throw new IllegalArgumentException("El teléfono solo puede contener números, espacios, guiones y paréntesis.");
+        if (u.getContrasenia() != null && u.getContrasenia().length() > 64) {
+            throw new IllegalArgumentException("La contrase\u00f1a no puede superar los 64 caracteres.");
         }
-        if (u.getMail() != null && !u.getMail().matches("^[\\w.+-]+@[\\w-]+\\.[\\w.]+$")) {
-            throw new IllegalArgumentException("El mail no tiene un formato válido.");
-        }
+        u.setTelefono(vacioANull(Validaciones.telefono(u.getTelefono(), false)));
+        u.setDomicilio(vacioANull(Validaciones.texto(u.getDomicilio(), "el domicilio", 3, 200, false)));
+        u.setMail(vacioANull(Validaciones.mail(u.getMail(), false)));
 
         if (datos.existeUsuario(u.getUsuario(), idExcluir)) {
             throw new IllegalArgumentException("Ya existe un usuario con ese nombre.");

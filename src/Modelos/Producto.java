@@ -6,7 +6,7 @@ public class Producto {
     private int idProducto;
     private int codigo;
     private String descripcion;
-    private float precioUnitario;
+    private double precioUnitario;
     private RubroProducto idRubroProducto;
     private IVA idIVA;
     private StockProducto idStockProducto;
@@ -18,7 +18,7 @@ public class Producto {
     }
 
     public Producto(int idProducto, int codigo, String descripcion,
-            float precioUnitario, RubroProducto idRubroProducto,
+            double precioUnitario, RubroProducto idRubroProducto,
             IVA idIVA, StockProducto idStockProducto,
             TipoProducto idTipoProducto, Proveedor idProveedor) {
 
@@ -57,11 +57,11 @@ public class Producto {
         this.descripcion = descripcion;
     }
 
-    public float getPrecioUnitario() {
+    public double getPrecioUnitario() {
         return precioUnitario;
     }
 
-    public void setPrecioUnitario(float precioUnitario) {
+    public void setPrecioUnitario(double precioUnitario) {
         this.precioUnitario = precioUnitario;
     }
 

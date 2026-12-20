@@ -228,31 +228,6 @@ public final class GraficosInformeIA {
         return chart;
     }
 
-    public static JFreeChart barras(String titulo, List<ItemRanking> items) {
-        DefaultCategoryDataset ds = new DefaultCategoryDataset();
-        for (ItemRanking i : items) {
-            ds.addValue(i.importe(), "Importe", recortar(i.nombre(), 32));
-        }
-        JFreeChart chart = ChartFactory.createBarChart(titulo, null, null, ds,
-                PlotOrientation.HORIZONTAL, false, true, false);
-        estilo(chart);
-        CategoryPlot plot = chart.getCategoryPlot();
-        plot.setBackgroundPaint(FONDO);
-        plot.setRangeGridlinePaint(GRILLA);
-        plot.setOutlineVisible(false);
-        BarRenderer r = (BarRenderer) plot.getRenderer();
-        r.setBarPainter(new StandardBarPainter());
-        r.setShadowVisible(false);
-        r.setSeriesPaint(0, AZUL);
-        r.setMaximumBarWidth(0.08);
-        r.setItemMargin(0.1);
-        NumberAxis eje = (NumberAxis) plot.getRangeAxis();
-        eje.setNumberFormatOverride(formatoPesos());
-        estiloEje(eje);
-        estiloEje(plot.getDomainAxis());
-        return chart;
-    }
-
     public static final Color VERDE_MAXIMO = new Color(0x1f9d55);
     public static final Color ROJO_MINIMO = new Color(0xd93a3a);
     public static final Color GRIS_APARTE = new Color(0xb0b7c0);

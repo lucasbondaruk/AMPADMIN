@@ -54,11 +54,6 @@ public final class Busqueda {
         return texto == null ? "" : texto.replaceAll("[^0-9]", "");
     }
 
-    public static boolean coincideDigitos(String consulta, String valor) {
-        String buscados = soloDigitos(consulta);
-        return buscados.isEmpty() || soloDigitos(valor).contains(buscados);
-    }
-
     public static String patronLike(String palabra) {
         String escapada = palabra.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_").replace("[", "\\[");
         return "%" + escapada + "%";
