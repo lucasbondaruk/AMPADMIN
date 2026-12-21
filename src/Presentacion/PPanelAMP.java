@@ -504,6 +504,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAPersona = new javax.swing.JButton();
         lblSeleccioneOPCGCC = new javax.swing.JLabel();
         btnAContinuar = new javax.swing.JButton();
+        btnLimpiarAltaCC = new javax.swing.JButton();
         btnABuscar = new javax.swing.JButton();
         btnAModificar = new javax.swing.JButton();
         btnABorrar = new javax.swing.JButton();
@@ -514,9 +515,11 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtFiltroRS = new javax.swing.JTextField();
         txtFiltroCuit = new javax.swing.JTextField();
         cbTipo = new javax.swing.JComboBox<>();
+        cbEstadoListaCC = new javax.swing.JComboBox<>();
         btnLimpiar = new javax.swing.JButton();
         btnFiltrar = new javax.swing.JButton();
         btnAGestionarCC = new javax.swing.JButton();
+        btnReactivarCC = new javax.swing.JButton();
         btnADetalleCC = new javax.swing.JButton();
         btnAContinuar3 = new javax.swing.JButton();
         lblListaCC = new javax.swing.JLabel();
@@ -691,6 +694,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnLimpiarFiltrosProveedor = new javax.swing.JButton();
         separadorPanelProveedores = new javax.swing.JPanel();
         btnModificarProveedor = new javax.swing.JButton();
+        btnReactivarProveedor = new javax.swing.JButton();
         btnRegistrarProveedor = new javax.swing.JButton();
         btnEliminarProveedor = new javax.swing.JButton();
         btnExportarProveedores = new javax.swing.JButton();
@@ -707,6 +711,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         jLabel69 = new javax.swing.JLabel();
         btnCancelarRegistroProveedor = new javax.swing.JButton();
         btnConfirmarRegistroProveedor = new javax.swing.JButton();
+        btnLimpiarAltaProveedor = new javax.swing.JButton();
         lblNP2 = new javax.swing.JLabel();
         panelModificarProveedor = new javax.swing.JPanel();
         lblTituloModificarProveedor = new javax.swing.JLabel();
@@ -2195,6 +2200,15 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAContinuar.addActionListener(this::btnAContinuarActionPerformed);
         GestionAdmPanel.add(btnAContinuar, new org.netbeans.lib.awtextra.AbsoluteConstraints(780, 570, 170, 40));
 
+        btnLimpiarAltaCC.setBackground(new java.awt.Color(22, 84, 122));
+        btnLimpiarAltaCC.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnLimpiarAltaCC.setForeground(new java.awt.Color(255, 255, 255));
+        btnLimpiarAltaCC.setText("Limpiar");
+        btnLimpiarAltaCC.setBorderPainted(false);
+        btnLimpiarAltaCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnLimpiarAltaCC.addActionListener(this::btnLimpiarAltaCCActionPerformed);
+        GestionAdmPanel.add(btnLimpiarAltaCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(205, 570, 170, 40));
+
         btnABuscar.setBackground(new java.awt.Color(175, 175, 175));
         btnABuscar.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
         btnABuscar.setForeground(new java.awt.Color(255, 255, 255));
@@ -2252,16 +2266,23 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtFiltroRS.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         txtFiltroRS.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Nombre/Razón Social: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         txtFiltroRS.addActionListener(this::txtFiltroRSActionPerformed);
-        PanelFiltroListasAdm.add(txtFiltroRS, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 30, 290, 50));
+        PanelFiltroListasAdm.add(txtFiltroRS, new org.netbeans.lib.awtextra.AbsoluteConstraints(20, 30, 240, 50));
 
         txtFiltroCuit.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         txtFiltroCuit.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "CUIT/CUIL: ", javax.swing.border.TitledBorder.LEADING, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
-        PanelFiltroListasAdm.add(txtFiltroCuit, new org.netbeans.lib.awtextra.AbsoluteConstraints(315, 30, 210, 50));
+        PanelFiltroListasAdm.add(txtFiltroCuit, new org.netbeans.lib.awtextra.AbsoluteConstraints(265, 30, 190, 50));
 
         cbTipo.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         cbTipo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todos", "Empresa", "Persona" }));
         cbTipo.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Tipo de cuenta: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
-        PanelFiltroListasAdm.add(cbTipo, new org.netbeans.lib.awtextra.AbsoluteConstraints(530, 30, 170, 50));
+        PanelFiltroListasAdm.add(cbTipo, new org.netbeans.lib.awtextra.AbsoluteConstraints(460, 30, 145, 50));
+        cbEstadoListaCC.setFont(cbTipo.getFont());
+        cbEstadoListaCC.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Activo", "Inactivo", "Todos" }));
+        cbEstadoListaCC.setBorder(javax.swing.BorderFactory.createTitledBorder(
+                javax.swing.BorderFactory.createEtchedBorder(), "Estado",
+                javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION,
+                javax.swing.border.TitledBorder.DEFAULT_POSITION, cbEstadoListaCC.getFont()));
+        PanelFiltroListasAdm.add(cbEstadoListaCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(610, 30, 100, 50));
 
         btnLimpiar.setBackground(new java.awt.Color(153, 153, 153));
         btnLimpiar.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
@@ -2293,6 +2314,16 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnAGestionarCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAGestionarCC.addActionListener(this::btnAGestionarCCActionPerformed);
         ListaPanel.add(btnAGestionarCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 560, 170, 50));
+
+        btnReactivarCC.setBackground(new java.awt.Color(84, 120, 133));
+        btnReactivarCC.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
+        btnReactivarCC.setForeground(new java.awt.Color(255, 255, 255));
+        btnReactivarCC.setText("Reactivar");
+        btnReactivarCC.setActionCommand("<Volver>");
+        btnReactivarCC.setBorderPainted(false);
+        btnReactivarCC.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnReactivarCC.addActionListener(this::btnReactivarCCActionPerformed);
+        ListaPanel.add(btnReactivarCC, new org.netbeans.lib.awtextra.AbsoluteConstraints(190, 560, 170, 50));
 
         btnADetalleCC.setBackground(new java.awt.Color(22, 84, 122));
         btnADetalleCC.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
@@ -3594,6 +3625,15 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnModificarProveedor.addActionListener(this::btnModificarProveedorActionPerformed);
         panelListaProveedores.add(btnModificarProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(500, 620, 150, 40));
 
+        btnReactivarProveedor.setBackground(new java.awt.Color(179, 175, 175));
+        btnReactivarProveedor.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
+        btnReactivarProveedor.setForeground(new java.awt.Color(255, 255, 255));
+        btnReactivarProveedor.setText("Reactivar");
+        btnReactivarProveedor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnReactivarProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
+        btnReactivarProveedor.addActionListener(this::btnReactivarProveedorActionPerformed);
+        panelListaProveedores.add(btnReactivarProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(180, 620, 150, 40));
+
         btnRegistrarProveedor.setBackground(new java.awt.Color(112, 175, 112));
         btnRegistrarProveedor.setFont(new java.awt.Font("Microsoft JhengHei", 0, 14)); // NOI18N
         btnRegistrarProveedor.setForeground(new java.awt.Color(255, 255, 255));
@@ -3716,6 +3756,16 @@ public class PPanelAMP extends javax.swing.JFrame {
         btnConfirmarRegistroProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
         btnConfirmarRegistroProveedor.addActionListener(this::btnConfirmarRegistroProveedorActionPerformed);
         panelDatosProveedorRegistro.add(btnConfirmarRegistroProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(780, 510, 150, 50));
+
+        btnLimpiarAltaProveedor.setBackground(new java.awt.Color(10, 72, 100));
+        btnLimpiarAltaProveedor.setFont(new java.awt.Font("Yu Gothic UI Semibold", 0, 18)); // NOI18N
+        btnLimpiarAltaProveedor.setForeground(new java.awt.Color(255, 255, 255));
+        btnLimpiarAltaProveedor.setText("Limpiar");
+        btnLimpiarAltaProveedor.setBorder(null);
+        btnLimpiarAltaProveedor.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnLimpiarAltaProveedor.setPreferredSize(new java.awt.Dimension(76, 28));
+        btnLimpiarAltaProveedor.addActionListener(this::btnLimpiarAltaProveedorActionPerformed);
+        panelDatosProveedorRegistro.add(btnLimpiarAltaProveedor, new org.netbeans.lib.awtextra.AbsoluteConstraints(610, 510, 150, 50));
 
         panelRegistrarProveedor.add(panelDatosProveedorRegistro, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 90, 960, 580));
 
@@ -5050,35 +5100,113 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     }//GEN-LAST:event_btnAPersonaActionPerformed
 
+    private final List<Cliente> cuentasCCVisibles = new ArrayList<>();
+    private List<Proveedor> proveedoresVisibles = java.util.Collections.emptyList();
+
+    private static boolean estadoInactivo(String estado) {
+        if (estado == null) {
+            return false;
+        }
+        return "Inactivo".equalsIgnoreCase(estado.trim()) || "Inactiva".equalsIgnoreCase(estado.trim());
+    }
+
+    private void btnLimpiarAltaCCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarAltaCCActionPerformed
+        limpiarAltaCC();
+    }//GEN-LAST:event_btnLimpiarAltaCCActionPerformed
+
+    private void limpiarAltaCC() {
+        txtRS.setText("");
+        txtTel.setText("");
+        txtDom.setText("");
+        txtCuit.setText("");
+        txtMail.setText("");
+        txtDate.setDate(null);
+        if (cbCondIva.getItemCount() > 0) {
+            cbCondIva.setSelectedIndex(0);
+        }
+        opc = false;
+        btnAEmpresa.setBackground(new Color(153, 153, 153));
+        btnAPersona.setBackground(new Color(153, 153, 153));
+    }
+
+    private void btnLimpiarAltaProveedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarAltaProveedorActionPerformed
+        limpiarAltaProveedor();
+    }//GEN-LAST:event_btnLimpiarAltaProveedorActionPerformed
+
+    private void limpiarAltaProveedor() {
+        txtNombreProveedor.setText("");
+        txtCuitProveedor.setText("");
+        txtTelefonoProveedor.setText("");
+        txtEmailProveedor.setText("");
+        txtDireccionProveedor.setText("");
+        txtRubroProveedor.setText("");
+    }
+
+    private Cliente cuentaCCSeleccionada() {
+        int fila = tablaListaCC.getSelectedRow();
+        int indice = fila < 0 ? -1 : tablaListaCC.convertRowIndexToModel(fila);
+        return indice < 0 || indice >= cuentasCCVisibles.size() ? null : cuentasCCVisibles.get(indice);
+    }
+
+    private void actualizarBotonesCC() {
+        Cliente cliente = cuentaCCSeleccionada();
+        boolean seleccionInactiva = cliente != null && estadoInactivo(cliente.getEstado());
+        btnReactivarCC.setEnabled(btnReactivarCC.isVisible() && seleccionInactiva);
+        btnAGestionarCC.setEnabled(!seleccionInactiva);
+        btnADetalleCC.setEnabled(!seleccionInactiva);
+    }
+
+    private void btnReactivarCCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReactivarCCActionPerformed
+        Cliente cliente = cuentaCCSeleccionada();
+        if (cliente == null || !estadoInactivo(cliente.getEstado())
+                || !confirmarReactivacion("la cuenta corriente seleccionada")) {
+            return;
+        }
+        try {
+            new NCliente().reactivarCuentaCorriente(cliente.getIdCliente(), usuarioLogueado);
+            JOptionPane.showMessageDialog(this, "Cuenta corriente reactivada.");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Reactivación rechazada", JOptionPane.ERROR_MESSAGE);
+        }
+        cargarTabla();
+    }//GEN-LAST:event_btnReactivarCCActionPerformed
+
+    private Proveedor proveedorSeleccionadoParaReactivar() {
+        int fila = tablaProveedores.getSelectedRow();
+        int indice = fila < 0 ? -1 : tablaProveedores.convertRowIndexToModel(fila);
+        return indice < 0 || indice >= proveedoresVisibles.size() ? null : proveedoresVisibles.get(indice);
+    }
+
+    private void actualizarBotonProveedor() {
+        Proveedor proveedor = proveedorSeleccionadoParaReactivar();
+        btnReactivarProveedor.setEnabled(btnReactivarProveedor.isVisible()
+                && proveedor != null && estadoInactivo(proveedor.getEstado()));
+    }
+
+    private void btnReactivarProveedorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReactivarProveedorActionPerformed
+        Proveedor proveedor = proveedorSeleccionadoParaReactivar();
+        if (proveedor == null || !estadoInactivo(proveedor.getEstado())
+                || !confirmarReactivacion("el proveedor seleccionado")) {
+            return;
+        }
+        try {
+            new NProveedor().reactivar(proveedor.getIdProveedor(), usuarioLogueado);
+            JOptionPane.showMessageDialog(this, "Proveedor reactivado.");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Reactivación rechazada", JOptionPane.ERROR_MESSAGE);
+        }
+        cargarTablaProveedores();
+    }//GEN-LAST:event_btnReactivarProveedorActionPerformed
+
+    private boolean confirmarReactivacion(String registro) {
+        return JOptionPane.showConfirmDialog(this, "¿Desea reactivar " + registro + "?",
+                "Confirmar reactivación", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE)
+                == JOptionPane.YES_OPTION;
+    }
+
     public void cargarTabla() {
         clientesListaCC = null;
-        DefaultTableModel modelo = new DefaultTableModel();
-
-        modelo.addColumn("Razón Social");
-        modelo.addColumn("Teléfono");
-        modelo.addColumn("CUIT/CUIL");
-        modelo.addColumn("Domicilio");
-        modelo.addColumn("Mail");
-        modelo.addColumn("Tipo de Persona");
-
-        NCliente nc = new NCliente();
-
-        for (Cliente c : nc.listar()) {
-
-            if ("Cuenta Corriente".equals(c.getTipoCliente())) {
-                modelo.addRow(new Object[]{
-                    c.getRazonSocial(),
-                    c.getTelefono(),
-                    c.getCuit(),
-                    c.getDomicilio(),
-                    c.getMail(),
-                    c.getTipoPersona()
-                });
-            }
-        }
-
-        tablaListaCC.setModel(modelo);
-        formateartablaListaCC();
+        filtrarListaCC(false);
     }
 
     private static String motivoErrorVenta(Throwable e) {
@@ -5162,12 +5290,8 @@ public class PPanelAMP extends javax.swing.JFrame {
                 javax.swing.JOptionPane.showMessageDialog(this, "Registrado con éxito!");
                 actual = null;
                 cargarTabla();
-                txtRS.setText("");
-                txtTel.setText("");
-                txtDom.setText("");
-                txtCuit.setText("");
-                txtMail.setText("");
-                txtDate.setDate(null);
+                limpiarAltaCC();
+                btnLimpiarAltaCC.setVisible(true);
 
             }
         } catch (Exception e) {
@@ -5177,6 +5301,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void btnABuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnABuscarActionPerformed
         actual = null;
+        btnLimpiarAltaCC.setVisible(true);
         try {
             String cuit = txtCuit.getText().trim();
             NCliente negocio = new NCliente();
@@ -5184,6 +5309,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
             if (c != null) {
                 actual = c;
+                btnLimpiarAltaCC.setVisible(false);
                 txtRS.setText(c.getRazonSocial());
                 txtTel.setText(c.getTelefono());
                 txtCuit.setText(c.getCuit());
@@ -5246,12 +5372,8 @@ public class PPanelAMP extends javax.swing.JFrame {
             cargarTabla();
 
             actual = null;
-            txtRS.setText("");
-            txtTel.setText("");
-            txtDom.setText("");
-            txtCuit.setText("");
-            txtMail.setText("");
-            txtDate.setDate(null);
+            limpiarAltaCC();
+            btnLimpiarAltaCC.setVisible(true);
 
         } catch (Exception e) {
             javax.swing.JOptionPane.showMessageDialog(this, e.getMessage());
@@ -5320,6 +5442,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             if (c != null) {
 
                 actual = c;
+                btnLimpiarAltaCC.setVisible(false);
                 txtRS.setText(c.getRazonSocial());
                 txtTel.setText(c.getTelefono());
                 txtCuit.setText(c.getCuit());
@@ -5534,9 +5657,17 @@ public class PPanelAMP extends javax.swing.JFrame {
         }
 
         if (avisar || clientesListaCC == null) {
-            clientesListaCC = new NCliente().listar();
+            try {
+                clientesListaCC = new NCliente().listarCuentasCorrientes();
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al cargar cuentas corrientes",
+                        JOptionPane.ERROR_MESSAGE);
+                clientesListaCC = java.util.Collections.emptyList();
+            }
         }
         List<Cliente> lista = clientesListaCC;
+        String estadoFiltro = (String) cbEstadoListaCC.getSelectedItem();
+        cuentasCCVisibles.clear();
 
         DefaultTableModel modelo = new DefaultTableModel();
 
@@ -5546,11 +5677,18 @@ public class PPanelAMP extends javax.swing.JFrame {
         modelo.addColumn("Domicilio");
         modelo.addColumn("Mail");
         modelo.addColumn("Tipo de Persona");
+        modelo.addColumn("Estado");
 
         boolean hayResultados = false;
 
         for (Cliente c : lista) {
             if (!"Cuenta Corriente".equalsIgnoreCase(c.getTipoCliente())) {
+                continue;
+            }
+
+            boolean inactivo = estadoInactivo(c.getEstado());
+            if ("Activo".equals(estadoFiltro) && !"Activo".equalsIgnoreCase(c.getEstado())
+                    || "Inactivo".equals(estadoFiltro) && !inactivo) {
                 continue;
             }
 
@@ -5569,13 +5707,15 @@ public class PPanelAMP extends javax.swing.JFrame {
 
             if (coincide) {
                 hayResultados = true;
+                cuentasCCVisibles.add(c);
                 modelo.addRow(new Object[]{
                     c.getRazonSocial(),
                     c.getTelefono(),
                     c.getCuit(),
                     c.getDomicilio(),
                     c.getMail(),
-                    c.getTipoPersona()
+                    c.getTipoPersona(),
+                    inactivo ? "Inactivo" : c.getEstado()
                 });
             }
         }
@@ -5583,6 +5723,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         // SIEMPRE setear el modelo (aunque esté vacío)
         tablaListaCC.setModel(modelo);
         formateartablaListaCC();
+        actualizarBotonesCC();
 
         if (avisar && !hayResultados) {
             javax.swing.JOptionPane.showMessageDialog(this, "No se encontraron cuentas corrientes con esos datos");
@@ -5613,6 +5754,9 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtFiltroRS.getDocument().addDocumentListener(alEscribir);
         txtFiltroCuit.getDocument().addDocumentListener(alEscribir);
         cbTipo.addActionListener(e -> filtrarListaCC(false));
+        cbEstadoListaCC.addActionListener(e -> filtrarListaCC(false));
+        tablaListaCC.getSelectionModel().addListSelectionListener(e -> actualizarBotonesCC());
+        btnReactivarCC.setEnabled(false);
         txtFiltroCuit.addActionListener(this::btnFiltrarActionPerformed);
     }
 
@@ -5620,6 +5764,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         txtFiltroRS.setText("");
         txtFiltroCuit.setText("");
         cbTipo.setSelectedIndex(0);
+        cbEstadoListaCC.setSelectedIndex(0);
 
         cargarTabla();
     }//GEN-LAST:event_btnLimpiarActionPerformed
@@ -5650,12 +5795,9 @@ public class PPanelAMP extends javax.swing.JFrame {
                 );
                 actual = null;
 
-                txtRS.setText("");
-                txtTel.setText("");
-                txtDom.setText("");
-                txtCuit.setText("");
-                txtMail.setText("");
-                txtDate.setDate(null);
+                limpiarAltaCC();
+
+                btnLimpiarAltaCC.setVisible(true);
 
                 cargarTabla();
             }
@@ -6740,6 +6882,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         tablaListaCC.getColumnModel().getColumn(3).setPreferredWidth(160);
         tablaListaCC.getColumnModel().getColumn(4).setPreferredWidth(240);
         tablaListaCC.getColumnModel().getColumn(5).setPreferredWidth(150);
+        tablaListaCC.getColumnModel().getColumn(6).setPreferredWidth(95);
         tablaListaCC.setRowHeight(30);
         DefaultTableCellRenderer centro = new DefaultTableCellRenderer();
         centro.setHorizontalAlignment(SwingConstants.CENTER);
@@ -6749,6 +6892,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         tablaListaCC.getColumnModel().getColumn(3).setCellRenderer(centro);
         tablaListaCC.getColumnModel().getColumn(4).setCellRenderer(centro);
         tablaListaCC.getColumnModel().getColumn(5).setCellRenderer(centro);
+        tablaListaCC.getColumnModel().getColumn(6).setCellRenderer(centro);
     }
     private void btnADetalleCCActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnADetalleCCActionPerformed
 
@@ -9028,12 +9172,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                     JOptionPane.INFORMATION_MESSAGE
             );
 
-            txtNombreProveedor.setText("");
-            txtCuitProveedor.setText("");
-            txtTelefonoProveedor.setText("");
-            txtEmailProveedor.setText("");
-            txtDireccionProveedor.setText("");
-            txtRubroProveedor.setText("");
+            limpiarAltaProveedor();
 
             panelRegistrarProveedor.setVisible(false);
             panelListaProveedores.setVisible(true);
@@ -9053,22 +9192,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
     private void cargarTablaProveedores() {
         formatearTablaProveedores();
-        try {
-            NProveedor negocioProveedor = new NProveedor();
-
-            ArrayList<Proveedor> proveedores = negocioProveedor.listar();
-
-            mostrarProveedoresEnTabla(proveedores);
-
-        } catch (Exception e) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    e.getMessage(),
-                    "Error al cargar proveedores",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
+        buscarProveedores(true);
     }
 
     private void formatearTablaProveedores() {
@@ -9099,6 +9223,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         DefaultTableModel modelo
                 = (DefaultTableModel) tablaProveedores.getModel();
 
+        proveedoresVisibles = proveedores;
         modelo.setRowCount(0);
 
         for (Proveedor proveedor : proveedores) {
@@ -11520,6 +11645,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private void configurarBusquedasEnVivo() {
+        tablaProveedores.getSelectionModel().addListSelectionListener(e -> actualizarBotonProveedor());
+        cbBuscarEstado.addActionListener(e -> buscarProveedores(false));
+        btnReactivarProveedor.setEnabled(false);
         demoraFiltroProductosV = new javax.swing.Timer(250, e -> filtrarProductosV(false, false));
         demoraFiltroProductosV.setRepeats(false);
         txtDescBP.getDocument().addDocumentListener(alCambiarTexto(demoraFiltroProductosV));
@@ -11545,6 +11673,7 @@ public class PPanelAMP extends javax.swing.JFrame {
             ArrayList<Proveedor> proveedores = new NProveedor().buscar(txtBuscarRazonSocial.getText(),
                     txtBuscarRubro.getText(), estado == null ? "Todos" : estado.toString());
             mostrarProveedoresEnTabla(proveedores);
+            actualizarBotonProveedor();
         } catch (Exception e) {
             if (avisar) {
                 JOptionPane.showMessageDialog(this, e.getMessage(), "Error al buscar proveedores",
@@ -12141,6 +12270,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         PermisosUI.aplicar(accesos, btnAPagos, Modulos.ADMIN_PAGOS);
         PermisosUI.aplicar(accesos, btnAClientes, Modulos.ADMIN_CLIENTES);
         PermisosUI.aplicar(accesos, btnAListas, Modulos.ADMIN_LISTAS);
+        PermisosUI.aplicar(accesos, btnReactivarCC, Modulos.ADMIN_CLIENTES);
+        PermisosUI.aplicar(accesos, btnReactivarProveedor, Modulos.PROVEEDORES);
+        actualizarBotonesCC();
+        actualizarBotonProveedor();
 
         // 3. SubNavBar Productos
         PermisosUI.aplicar(accesos, btnListasP, Modulos.PROD_LISTAS);
@@ -12267,11 +12400,13 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnABuscar;
     private javax.swing.JButton btnAClientes;
     private javax.swing.JButton btnACobrar;
+    private javax.swing.JButton btnLimpiarAltaCC;
     private javax.swing.JButton btnAContinuar;
     private javax.swing.JButton btnAContinuar3;
     private javax.swing.JButton btnADetalleCC;
     private javax.swing.JButton btnAEmpresa;
     private javax.swing.JButton btnAExportar;
+    private javax.swing.JButton btnReactivarCC;
     private javax.swing.JButton btnAGestionarCC;
     private javax.swing.JButton btnAListas;
     private javax.swing.JButton btnAModificar;
@@ -12304,6 +12439,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnCobrarVenta;
     private javax.swing.JButton btnConfiguracion;
     private javax.swing.JButton btnConfirmarPagoPCC;
+    private javax.swing.JButton btnLimpiarAltaProveedor;
     private javax.swing.JButton btnConfirmarRegistroProveedor;
     private javax.swing.JButton btnDevolverDinero;
     private javax.swing.JButton btnEditarTransferencia;
@@ -12334,6 +12470,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JButton btnLimpiarFiltrosTransferencias;
     private javax.swing.JButton btnListasP;
     private javax.swing.JButton btnMiNegocio;
+    private javax.swing.JButton btnReactivarProveedor;
     private javax.swing.JButton btnModificarProveedor;
     private javax.swing.JButton btnModificarUsuario;
     private javax.swing.JButton btnPersonal;
@@ -12370,6 +12507,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private javax.swing.JComboBox<RubroProducto> cbRubroV;
     private javax.swing.JComboBox<String> cbStockP;
     private javax.swing.JComboBox<String> cbTipo;
+    private javax.swing.JComboBox<String> cbEstadoListaCC;
     private javax.swing.JComboBox<String> cbTipoFiltroTransferencias;
     private javax.swing.JComboBox<String> cbTipoMovimientoCaja;
     private javax.swing.JComboBox<TipoProducto> cbTipoP;

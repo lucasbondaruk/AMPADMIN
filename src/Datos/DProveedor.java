@@ -5,6 +5,7 @@ import Modelos.Proveedor;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 
 public class DProveedor {
@@ -275,6 +276,15 @@ public class DProveedor {
             if (filas == 0) {
                 throw new Exception("No se encontró el proveedor a desactivar");
             }
+        }
+    }
+
+    public boolean reactivar(int idProveedor) throws SQLException {
+        String sql = "UPDATE dbo.Proveedor SET estado = 'Activo' WHERE idProveedor = ? "
+                + "AND UPPER(LTRIM(RTRIM(estado))) = 'INACTIVO'";
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idProveedor);
+            return ps.executeUpdate() == 1;
         }
     }
     

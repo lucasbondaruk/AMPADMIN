@@ -92,5 +92,15 @@ public class NProveedor {
 
         dp.desactivar(proveedor.getIdProveedor());
     }
+
+    public void reactivar(int id, Modelos.Usuario actor) throws java.sql.SQLException {
+        if (actor == null || !"Activo".equalsIgnoreCase(actor.getEstado())
+                || !new NAccesosRol().usuarioTienePermiso(actor.getId(), Modelos.Modulos.PROVEEDORES)) {
+            throw new SecurityException("Tu usuario no tiene permiso para gestionar proveedores.");
+        }
+        if (id <= 0 || !dp.reactivar(id)) {
+            throw new IllegalArgumentException("El proveedor ya está activo o no es un proveedor inactivo.");
+        }
+    }
     
 }

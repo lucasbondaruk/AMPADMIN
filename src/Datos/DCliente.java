@@ -194,10 +194,29 @@ public class DCliente {
     }
 
     public List<Cliente> listar() {
+        try {
+            return listar("SELECT * FROM Cliente WHERE estado = 'ACTIVO'");
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    public List<Cliente> listarCuentasCorrientes() throws SQLException {
+        return listar("SELECT * FROM dbo.Cliente WHERE tipoCliente = 'Cuenta Corriente'");
+    }
+
+    public boolean reactivarCuentaCorriente(int id) throws SQLException {
+        String sql = "UPDATE dbo.Cliente SET estado = 'Activo' WHERE idCliente = ? "
+                + "AND tipoCliente = 'Cuenta Corriente' AND UPPER(LTRIM(RTRIM(estado))) IN ('INACTIVA', 'INACTIVO')";
+        try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    private List<Cliente> listar(String sql) throws SQLException {
         List<Cliente> lista = new ArrayList<>();
-
-        String sql = "SELECT * FROM Cliente WHERE estado = 'ACTIVO'";
-
         try (Connection con = conexion.getConexion(); PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
@@ -211,12 +230,11 @@ public class DCliente {
                 c.setMail(rs.getString("mail"));
                 c.setTipoPersona(rs.getString("tipoPersona"));
                 c.setTipoCliente(rs.getString("tipoCliente"));
+                c.setEstado(rs.getString("estado"));
 
                 lista.add(c);
             }
 
-        } catch (Exception e) {
-            e.printStackTrace();
         }
 
         return lista;

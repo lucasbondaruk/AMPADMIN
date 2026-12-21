@@ -119,4 +119,18 @@ public class NCliente {
         return dcc.listar();
     }
 
+    public List<Cliente> listarCuentasCorrientes() throws java.sql.SQLException {
+        return dcc.listarCuentasCorrientes();
+    }
+
+    public void reactivarCuentaCorriente(int id, Modelos.Usuario actor) throws java.sql.SQLException {
+        if (actor == null || !"Activo".equalsIgnoreCase(actor.getEstado())
+                || !new NAccesosRol().usuarioTienePermiso(actor.getId(), Modelos.Modulos.ADMIN_CLIENTES)) {
+            throw new SecurityException("Tu usuario no tiene permiso para gestionar clientes.");
+        }
+        if (id <= 0 || !dcc.reactivarCuentaCorriente(id)) {
+            throw new IllegalArgumentException("La cuenta ya está activa o no es una cuenta corriente inactiva.");
+        }
+    }
+
 }
