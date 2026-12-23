@@ -95,6 +95,7 @@ import javax.swing.ListSelectionModel;
 import Modelos.RegistroHistorialCaja;
 import Negocio.NHistorialCaja;
 import javax.swing.SwingWorker;
+import Utilidades.DestinoPdf;
 import Negocio.NCierreCaja;
 import Negocio.NCierreCaja.Cierre;
 import Negocio.NPagoCuentaCorriente;
@@ -2151,7 +2152,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         cbCondIva.setFont(new java.awt.Font("Microsoft JhengHei", 1, 18)); // NOI18N
         cbCondIva.setForeground(new java.awt.Color(11, 61, 86));
-        cbCondIva.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Condición frente al iva: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
+        cbCondIva.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Condición frente al IVA: ", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Segoe UI", 0, 18))); // NOI18N
         cbCondIva.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         regEmp.add(cbCondIva, new org.netbeans.lib.awtextra.AbsoluteConstraints(480, 470, 470, 60));
 
@@ -3285,7 +3286,7 @@ public class PPanelAMP extends javax.swing.JFrame {
 
         cbRubroP1.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         cbRubroP1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
-        cbRubroP1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)), "Rurbo", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.ABOVE_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
+        cbRubroP1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)), "Rubro", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.ABOVE_TOP, new java.awt.Font("Segoe UI", 0, 14))); // NOI18N
         cbRubroP1.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         listaGestion.add(cbRubroP1, new org.netbeans.lib.awtextra.AbsoluteConstraints(430, 20, 210, 60));
 
@@ -5573,64 +5574,64 @@ public class PPanelAMP extends javax.swing.JFrame {
                 return;
             }
 
-            java.io.File archivo = chooser.getSelectedFile();
-
-            if (!archivo.getName().toLowerCase().endsWith(".pdf")) {
-                archivo = new java.io.File(archivo.getAbsolutePath() + ".pdf");
+            DestinoPdf destino = DestinoPdf.elegir(this, chooser.getSelectedFile().toPath());
+            if (destino == null) {
+                return;
             }
 
             javax.swing.table.DefaultTableModel modelo
                     = (javax.swing.table.DefaultTableModel) tablaListaCC.getModel();
 
-            com.itextpdf.text.Document documento
-                    = new com.itextpdf.text.Document(com.itextpdf.text.PageSize.A4.rotate());
+            File archivo = destino.guardar(temporal -> {
+                com.itextpdf.text.Document documento
+                        = new com.itextpdf.text.Document(com.itextpdf.text.PageSize.A4.rotate());
 
-            com.itextpdf.text.pdf.PdfWriter.getInstance(
-                    documento,
-                    new java.io.FileOutputStream(archivo)
-            );
+                com.itextpdf.text.pdf.PdfWriter.getInstance(
+                        documento,
+                        java.nio.file.Files.newOutputStream(temporal, java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE)
+                );
 
-            documento.open();
+                documento.open();
 
-            com.itextpdf.text.Font tituloFont
-                    = new com.itextpdf.text.Font(
-                            com.itextpdf.text.Font.FontFamily.HELVETICA,
-                            16,
-                            com.itextpdf.text.Font.BOLD
-                    );
-
-            com.itextpdf.text.Paragraph titulo
-                    = new com.itextpdf.text.Paragraph("Listado de Cuentas Corrientes", tituloFont);
-
-            titulo.setAlignment(com.itextpdf.text.Element.ALIGN_CENTER);
-            titulo.setSpacingAfter(15);
-            documento.add(titulo);
-
-            com.itextpdf.text.pdf.PdfPTable tablaPDF
-                    = new com.itextpdf.text.pdf.PdfPTable(modelo.getColumnCount());
-
-            tablaPDF.setWidthPercentage(100);
-
-            for (int col = 0; col < modelo.getColumnCount(); col++) {
-                com.itextpdf.text.pdf.PdfPCell celda
-                        = new com.itextpdf.text.pdf.PdfPCell(
-                                new com.itextpdf.text.Phrase(modelo.getColumnName(col))
+                com.itextpdf.text.Font tituloFont
+                        = new com.itextpdf.text.Font(
+                                com.itextpdf.text.Font.FontFamily.HELVETICA,
+                                16,
+                                com.itextpdf.text.Font.BOLD
                         );
-                celda.setHorizontalAlignment(com.itextpdf.text.Element.ALIGN_CENTER);
-                tablaPDF.addCell(celda);
-            }
 
-            for (int fila = 0; fila < modelo.getRowCount(); fila++) {
+                com.itextpdf.text.Paragraph titulo
+                        = new com.itextpdf.text.Paragraph("Listado de Cuentas Corrientes", tituloFont);
+
+                titulo.setAlignment(com.itextpdf.text.Element.ALIGN_CENTER);
+                titulo.setSpacingAfter(15);
+                documento.add(titulo);
+
+                com.itextpdf.text.pdf.PdfPTable tablaPDF
+                        = new com.itextpdf.text.pdf.PdfPTable(modelo.getColumnCount());
+
+                tablaPDF.setWidthPercentage(100);
+
                 for (int col = 0; col < modelo.getColumnCount(); col++) {
-                    Object valor = modelo.getValueAt(fila, col);
-                    String texto = valor != null ? valor.toString() : "";
-                    tablaPDF.addCell(new com.itextpdf.text.Phrase(texto));
+                    com.itextpdf.text.pdf.PdfPCell celda
+                            = new com.itextpdf.text.pdf.PdfPCell(
+                                    new com.itextpdf.text.Phrase(modelo.getColumnName(col))
+                            );
+                    celda.setHorizontalAlignment(com.itextpdf.text.Element.ALIGN_CENTER);
+                    tablaPDF.addCell(celda);
                 }
-            }
 
-            documento.add(tablaPDF);
-            documento.close();
+                for (int fila = 0; fila < modelo.getRowCount(); fila++) {
+                    for (int col = 0; col < modelo.getColumnCount(); col++) {
+                        Object valor = modelo.getValueAt(fila, col);
+                        String texto = valor != null ? valor.toString() : "";
+                        tablaPDF.addCell(new com.itextpdf.text.Phrase(texto));
+                    }
+                }
 
+                documento.add(tablaPDF);
+                documento.close();
+            }).toFile();
             Utilidades.AbrirArchivo.abrirOAvisar(this, archivo);
 
         } catch (Exception e) {
@@ -5914,6 +5915,7 @@ public class PPanelAMP extends javax.swing.JFrame {
     private static final Color NAV_NORMAL_TEXTO = new Color(0, 51, 102);
 
     private PInformeIADiseno ventanaInformes;
+    private boolean sesionFinalizada;
 
     private void configurarNavbar() {
         final java.awt.Image logo = new ImageIcon(getClass().getResource("/img/NAVBAR.png")).getImage();
@@ -5994,6 +5996,9 @@ public class PPanelAMP extends javax.swing.JFrame {
     }
 
     private void abrirInformesIA() {
+        if (!sesionVigente() || usuarioLogueado == null || !btnInformes.isEnabled()) {
+            return;
+        }
         if (ventanaInformes == null || !ventanaInformes.isDisplayable()) {
             ventanaInformes = new PInformeIADiseno(this, false);
         }
@@ -6222,14 +6227,12 @@ public class PPanelAMP extends javax.swing.JFrame {
                 return false;
             }
 
-            File archivo = chooser.getSelectedFile();
-
-            if (!archivo.getName().toLowerCase().endsWith(".pdf")) {
-                archivo = new File(archivo.getAbsolutePath() + ".pdf");
+            DestinoPdf destino = DestinoPdf.elegir(this, chooser.getSelectedFile().toPath());
+            if (destino == null) {
+                return false;
             }
-
-            Utilidades.ComprobanteVentaPdf.guardar(archivo.toPath(),
-                    documento -> escribirComprobante(documento, venta, condicionIva, esProforma, negocio, detalles));
+            File archivo = destino.guardar(temporal -> Utilidades.ComprobanteVentaPdf.guardar(temporal,
+                    documento -> escribirComprobante(documento, venta, condicionIva, esProforma, negocio, detalles))).toFile();
             Utilidades.AbrirArchivo.abrirOAvisar(this, archivo);
             return true;
         } catch (Exception e) {
@@ -7270,8 +7273,9 @@ public class PPanelAMP extends javax.swing.JFrame {
                 if (destino.getParentFile() != null) {
                     destino.getParentFile().mkdirs();
                 }
-                Utilidades.ComprobanteVentaPdf.publicar(destino.toPath(), pdf);
-                return destino;
+                DestinoPdf salida = DestinoPdf.elegir(this, destino.toPath());
+                return salida == null ? null : salida.guardar(temporal ->
+                        Utilidades.ComprobanteVentaPdf.publicar(temporal, pdf)).toFile();
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "El pago se registró, pero no se pudo guardar el resumen en:\n"
                         + destino.getAbsolutePath() + "\nElegí otra ubicación.", "Resumen del pago",
@@ -7285,9 +7289,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 return null;
             }
             destino = fc.getSelectedFile();
-            if (!destino.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-                destino = new File(destino.getParentFile(), destino.getName() + ".pdf");
-            }
+
         }
     }
 
@@ -7335,21 +7337,15 @@ public class PPanelAMP extends javax.swing.JFrame {
         if (chooser.showSaveDialog(DetalleCCVenta) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        File elegido = chooser.getSelectedFile();
-        if (!elegido.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-            elegido = new File(elegido.getAbsolutePath() + ".pdf");
-        }
-        if (elegido.exists() && JOptionPane.showConfirmDialog(DetalleCCVenta, "Ya existe " + elegido.getName()
-                + ". \u00bfQuer\u00e9s reemplazarlo?", "Imprimir boleta", JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+        DestinoPdf destino = DestinoPdf.elegirOAvisar(DetalleCCVenta, chooser.getSelectedFile().toPath());
+        if (destino == null) {
             return;
         }
-        final File archivo = elegido;
         btnImprimirVentaDCC.setEnabled(false);
         DetalleCCVenta.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
-        new SwingWorker<Void, Void>() {
+        new SwingWorker<File, Void>() {
             @Override
-            protected Void doInBackground() throws Exception {
+            protected File doInBackground() throws Exception {
                 MNegocio negocio = new NNegocio().obtenerParaComprobante();
                 String condicionIva = nPagoCC.condicionIva(cliente);
                 List<DetalleVenta> detalles = new NDetalleVenta().listarPorVentaOFallar(venta.getIdVenta());
@@ -7358,20 +7354,21 @@ public class PPanelAMP extends javax.swing.JFrame {
                     descuento += d.getDescuento() * d.getCantidad();
                 }
                 final double descuentoVenta = Negocio.CalculadoraPrecios.redondear(descuento);
-                Utilidades.ComprobanteVentaPdf.guardar(archivo.toPath(), documento -> escribirComprobante(documento,
+                return destino.guardar(temporal -> Utilidades.ComprobanteVentaPdf.guardar(temporal, documento -> escribirComprobante(documento,
                         venta, cliente, nombreVendedor(venta.getIdVendedor()), METODO_CUENTA_CORRIENTE,
                         detalles, descuentoVenta, condicionIva, false, negocio,
-                        "Venta #" + venta.getNumVenta() + "  \u00b7  Pendiente de pago"));
-                return null;
+                        "Venta #" + venta.getNumVenta() + "  \u00b7  Pendiente de pago"))).toFile();
             }
 
             @Override
             protected void done() {
+                if (!sesionVigente()) {
+                    return;
+                }
                 btnImprimirVentaDCC.setEnabled(true);
                 DetalleCCVenta.setCursor(java.awt.Cursor.getDefaultCursor());
                 try {
-                    get();
-                    Utilidades.AbrirArchivo.abrirOAvisar(DetalleCCVenta, archivo);
+                    Utilidades.AbrirArchivo.abrirOAvisar(DetalleCCVenta, get());
                 } catch (Exception ex) {
                     Throwable causa = ex.getCause() == null ? ex : ex.getCause();
                     logger.log(java.util.logging.Level.WARNING, "No se pudo generar la boleta.", causa);
@@ -7616,25 +7613,17 @@ public class PPanelAMP extends javax.swing.JFrame {
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        File elegido = chooser.getSelectedFile();
-        if (!elegido.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-            elegido = new File(elegido.getAbsolutePath() + ".pdf");
+        DestinoPdf destino = DestinoPdf.elegirOAvisar(this, chooser.getSelectedFile().toPath());
+        if (destino == null) {
+            return;
         }
-        if (elegido.exists()) {
-            int r = JOptionPane.showConfirmDialog(this, "Ya existe " + elegido.getName() + ". ¿Querés reemplazarlo?",
-                    "Descargar boletas", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (r != JOptionPane.YES_OPTION) {
-                return;
-            }
-        }
-        final File archivo = elegido;
         final List<NPagoCuentaCorriente.VentaPendiente> pendientes = ventas;
 
         btnAExportar.setEnabled(false);
         setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
-        new SwingWorker<Integer, Void>() {
+        new SwingWorker<File, Void>() {
             @Override
-            protected Integer doInBackground() throws Exception {
+            protected File doInBackground() throws Exception {
                 MNegocio negocio = new NNegocio().obtenerParaComprobante();
                 String condicionIva = nPagoCC.condicionIva(cliente);
                 NDetalleVenta nDetalle = new NDetalleVenta();
@@ -7644,12 +7633,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                     boletas.add(new BoletaPendiente(v, nDetalle.listarPorVentaOFallar(v.getIdVenta()), p.descuento,
                             nombreVendedor(v.getIdVendedor()), METODO_CUENTA_CORRIENTE));
                 }
-                java.nio.file.Path destino = archivo.toPath();
-                java.nio.file.Path temporal = java.nio.file.Files.createTempFile(
-                        destino.toAbsolutePath().getParent(), ".ampadmin-boletas-", ".pdf");
-                java.nio.file.Files.delete(temporal);
-                try {
-                    Utilidades.ComprobanteVentaPdf.guardar(temporal, documento -> {
+                return destino.guardar(temporal -> Utilidades.ComprobanteVentaPdf.guardar(temporal, documento -> {
                         boolean primera = true;
                         for (BoletaPendiente b : boletas) {
                             if (!primera) {
@@ -7660,20 +7644,19 @@ public class PPanelAMP extends javax.swing.JFrame {
                                     b.detalles(), b.descuento(), condicionIva, false, negocio,
                                     "Venta #" + b.venta().getNumVenta() + "  ·  Pendiente de pago");
                         }
-                    });
-                    java.nio.file.Files.move(temporal, destino, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                } finally {
-                    java.nio.file.Files.deleteIfExists(temporal);
-                }
-                return boletas.size();
+                })).toFile();
             }
 
             @Override
             protected void done() {
+                if (!sesionVigente()) {
+                    return;
+                }
                 btnAExportar.setEnabled(true);
                 setCursor(java.awt.Cursor.getDefaultCursor());
                 try {
-                    int cantidad = get();
+                    File archivo = get();
+                    int cantidad = pendientes.size();
                     JOptionPane.showMessageDialog(PPanelAMP.this, "Se descargaron " + cantidad
                             + (cantidad == 1 ? " boleta" : " boletas") + " de " + cliente.getRazonSocial()
                             + " en:\n" + archivo.getAbsolutePath(), "Descargar boletas", JOptionPane.INFORMATION_MESSAGE);
@@ -8635,7 +8618,7 @@ public class PPanelAMP extends javax.swing.JFrame {
                 if (idStockProducto > 0) {
                     sp.setIdStockProducto(idStockProducto);
                     Producto p = new Producto();
-                    p.setCodigo(Integer.parseInt(txtCodP.getText()));
+                    p.setCodigo(Integer.parseInt(txtCodP.getText().trim()));
                     p.setDescripcion(txtDescP.getText().toString());
                     p.setPrecioUnitario(Double.parseDouble(txtPrecioP.getText()));
                     p.setIdRubroProducto((RubroProducto) cbRubroP.getSelectedItem());
@@ -8658,7 +8641,7 @@ public class PPanelAMP extends javax.swing.JFrame {
         actualizarDatosInventario();
     }//GEN-LAST:event_AGAceptarActionPerformed
 
-    private boolean validarProductoMM(Producto p) {
+    private boolean validarProductoMM() {
         try {
             if (txtCodP.getText().trim().isEmpty()
                     || txtDescP.getText().trim().isEmpty()
@@ -8684,22 +8667,6 @@ public class PPanelAMP extends javax.swing.JFrame {
                 JOptionPane.showMessageDialog(this, "El código no puede superar los 5 caracteres.");
                 txtCodP.requestFocus();
                 return false;
-            }
-            int codigo = Integer.parseInt(codigoTexto);
-
-            if (codigo == p.getCodigo()) {
-            } else {
-
-                Producto productoExistente = nProducto.buscarPorCodigo(codigoTexto);
-
-                if (productoExistente != null) {
-                    JOptionPane.showMessageDialog(this, productoExistente.isActivo()
-                            ? "Ya existe otro producto con el código: " + codigo
-                            : "El código " + codigo + " pertenece a un producto eliminado. Restauralo desde Eliminados o usá otro código.");
-
-                    txtCodP.requestFocus();
-                    return false;
-                }
             }
             try {
                 Negocio.Validaciones.nombre(txtDescP.getText(), "la descripci\u00f3n", 3, 50, true);
@@ -8772,36 +8739,42 @@ public class PPanelAMP extends javax.swing.JFrame {
     private void MGAceptarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MGAceptarActionPerformed
         try {
             NProducto np = new NProducto();
-            if (codigoProductoEnEdicion <= 0) {
+            if (idProductoEnEdicion <= 0) {
                 JOptionPane.showMessageDialog(this, "Seleccion\u00e1 en la lista el producto a modificar.");
                 return;
             }
-            Producto p = np.buscarPorCodigo(String.valueOf(codigoProductoEnEdicion));
-            if (validarProductoMM(p)) {
-                p.setCodigo(Integer.parseInt(txtCodP.getText()));
+            Producto p = np.buscarPorId(idProductoEnEdicion);
+            if (validarProductoMM()) {
+                String codigoAnterior = String.valueOf(p.getCodigo());
+                p.setCodigo(Integer.parseInt(txtCodP.getText().trim()));
                 p.setDescripcion(txtDescP.getText());
                 p.setPrecioUnitario(Double.parseDouble(txtPrecioP.getText()));
                 p.setIdRubroProducto((RubroProducto) cbRubroP.getSelectedItem());
                 p.setIdIVA((IVA) cbIVAP.getSelectedItem());
                 p.setIdTipoProducto((TipoProducto) cbTipoP.getSelectedItem());
                 p.setIdProveedor((Proveedor) cbProveedorP.getSelectedItem());
-                NStockProducto nsp = new NStockProducto();
                 StockProducto sp = new StockProducto();
                 sp.setIdStockProducto(p.getIdStockProducto().getIdStockProducto());
                 sp.setStockAct(Integer.parseInt(txtStockActP.getText()));
                 sp.setStockMax(Integer.parseInt(txtStockMaxP.getText()));
                 sp.setStockMin(Integer.parseInt(txtStockMinP.getText()));
-                if (np.modificar(p) && nsp.modificar(sp)) {
-                    JOptionPane.showMessageDialog(this, "Modificado con éxito");
-                } else {
-                    JOptionPane.showMessageDialog(this, "Error al modificar el producto");
+                boolean modificaStock = stockProductoEnEdicion != null
+                        && (sp.getStockAct() != stockProductoEnEdicion.getStockAct()
+                        || sp.getStockMin() != stockProductoEnEdicion.getStockMin()
+                        || sp.getStockMax() != stockProductoEnEdicion.getStockMax());
+                np.modificarInventario(p, modificaStock ? sp : null);
+                String codigoActual = String.valueOf(p.getCodigo());
+                if (!codigoAnterior.equals(codigoActual) && codigoAnterior.equals(txtCodigoPP.getText().trim())) {
+                    txtCodigoPP.setText(codigoActual);
                 }
+                recargarInventario();
+                seleccionarProductoP(codigoActual);
+                JOptionPane.showMessageDialog(this, "Modificado con éxito");
             }
 
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, e);
+            JOptionPane.showMessageDialog(this, e.getMessage());
         }
-        actualizarDatosInventario();
     }//GEN-LAST:event_MGAceptarActionPerformed
 
     private void ModificarPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ModificarPActionPerformed
@@ -8810,12 +8783,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         if (fila == -1) {
             JOptionPane.showMessageDialog(this, "Debe seleccionar un producto de la lista para continuar");
         } else {
-            int colCodigo = tablaProductosP.getColumn("Código").getModelIndex();
-            String codigo = tablaProductosP.getValueAt(fila, colCodigo).toString();
+            idProductoEnEdicion = 0;
             try {
-                NProducto np = new NProducto();
-                Producto p = np.buscarPorCodigo(codigo);
-                codigoProductoEnEdicion = p.getCodigo();
+                int indice = tablaProductosP.convertRowIndexToModel(fila);
+                Producto p = new NProducto().buscarPorId(productosVisiblesEdicion.get(indice).getIdProducto());
                 txtCodP.setText(String.valueOf(p.getCodigo()));
                 txtDescP.setText(p.getDescripcion());
                 txtPrecioP.setText(BigDecimal.valueOf(p.getPrecioUnitario()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString());
@@ -8839,12 +8810,17 @@ public class PPanelAMP extends javax.swing.JFrame {
                 }
 
                 int idProveedor = p.getIdProveedor().getIdProveedor();
+                cbProveedorP.setSelectedIndex(-1);
                 for (int i = 0; i < cbProveedorP.getItemCount(); i++) {
                     Proveedor prov = cbProveedorP.getItemAt(i);
                     if (prov.getIdProveedor() == idProveedor) {
                         cbProveedorP.setSelectedIndex(i);
                         break;
                     }
+                }
+                if (cbProveedorP.getSelectedIndex() < 0) {
+                    cbProveedorP.addItem(p.getIdProveedor());
+                    cbProveedorP.setSelectedItem(p.getIdProveedor());
                 }
 
                 cargarTipoProducto(cbTipoP, p.getIdRubroProducto());
@@ -8857,13 +8833,16 @@ public class PPanelAMP extends javax.swing.JFrame {
                     }
                 }
                 StockProducto sp = p.getIdStockProducto();
+                stockProductoEnEdicion = sp;
                 if (sp != null) {
                     txtStockMinP.setText(String.valueOf(sp.getStockMin()));
                     txtStockMaxP.setText(String.valueOf(sp.getStockMax()));
                     txtStockActP.setText(String.valueOf(sp.getStockAct()));
                 }
+                idProductoEnEdicion = p.getIdProducto();
             } catch (Exception e) {
                 JOptionPane.showMessageDialog(this, e.getMessage());
+                return;
             }
             GestionProdPanel.setVisible(false);
             AccionGestion.setVisible(true);
@@ -9604,7 +9583,8 @@ public class PPanelAMP extends javax.swing.JFrame {
     private Modelos.Promocion promoVentaCargada;
     private final java.util.Map<Integer, Producto> productosVenta = new java.util.HashMap<>();
     private static final double INTERES_POR_CUOTA = 2.0;
-    private int codigoProductoEnEdicion;
+    private int idProductoEnEdicion;
+    private StockProducto stockProductoEnEdicion;
 
     private Producto productoVenta(int idProducto) {
         Producto p = productosVenta.get(idProducto);
@@ -9940,10 +9920,38 @@ public class PPanelAMP extends javax.swing.JFrame {
         if (respuesta != JOptionPane.YES_OPTION) {
             return;
         }
-        usuarioLogueado = null;
+        dispose();
         PPanelAMP inicioSesion = new PPanelAMP();
         inicioSesion.setVisible(true);
-        dispose();
+    }
+
+    boolean sesionVigente() {
+        return !sesionFinalizada;
+    }
+
+    @Override
+    public void dispose() {
+        sesionFinalizada = true;
+        usuarioLogueado = null;
+        if (ventanaInformes != null) {
+            ventanaInformes.dispose();
+            ventanaInformes = null;
+        }
+        for (java.awt.Window hija : getOwnedWindows()) {
+            hija.dispose();
+        }
+        if (consultaHistorial != null) {
+            consultaHistorial.cancel(true);
+        }
+        if (consultaMovimientos != null) {
+            consultaMovimientos.cancel(true);
+        }
+        for (Timer timer : new Timer[]{demoraFiltroInventario, demoraFiltroProductosV, demoraBusquedaProveedores}) {
+            if (timer != null) {
+                timer.stop();
+            }
+        }
+        super.dispose();
     }
 
     /**
@@ -10040,6 +10048,9 @@ public class PPanelAMP extends javax.swing.JFrame {
 
             @Override
             protected void done() {
+                if (!sesionVigente()) {
+                    return;
+                }
                 try {
                     Cierre cierre = get();
                     DefaultTableModel modelo = modeloCierreCaja();
@@ -10109,36 +10120,38 @@ public class PPanelAMP extends javax.swing.JFrame {
         if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        java.io.File elegido = selector.getSelectedFile();
-        if (!elegido.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-            elegido = new java.io.File(elegido.getParentFile(), elegido.getName() + ".pdf");
+        DestinoPdf destino = DestinoPdf.elegirOAvisar(this, selector.getSelectedFile().toPath());
+        if (destino == null) {
+            return;
         }
-        final java.io.File destino = elegido;
         final LocalDateTime emision = LocalDateTime.now();
         cierreCajaImprimiendo = true;
         btnImprimirInformeCaja.setEnabled(false);
-        new SwingWorker<Boolean, Void>() {
+        new SwingWorker<File, Void>() {
             @Override
-            protected Boolean doInBackground() throws Exception {
-                Utilidades.CierreCajaPdf.guardar(destino.toPath(), cierre, responsable, emision);
-                return Utilidades.AbrirArchivo.abrir(destino);
+            protected File doInBackground() throws Exception {
+                return destino.guardar(temporal -> Utilidades.CierreCajaPdf.guardar(temporal, cierre, responsable, emision)).toFile();
             }
 
             @Override
             protected void done() {
+                if (!sesionVigente()) {
+                    return;
+                }
                 cierreCajaImprimiendo = false;
                 btnImprimirInformeCaja.setEnabled(cierreCajaActual != null && !cierreCajaOcupado);
                 try {
-                    if (!get()) {
+                    File archivo = get();
+                    if (!Utilidades.AbrirArchivo.abrir(archivo)) {
                         JOptionPane.showMessageDialog(PPanelAMP.this,
-                                "El PDF se guard\u00f3 en " + destino.getAbsolutePath()
+                                "El PDF se guard\u00f3 en " + archivo.getAbsolutePath()
                                 + ", pero no se pudo abrir autom\u00e1ticamente.",
                                 "Cierre de Caja", JOptionPane.INFORMATION_MESSAGE);
                     }
                 } catch (java.util.concurrent.ExecutionException ex) {
                     logger.log(java.util.logging.Level.WARNING, "No se pudo guardar el PDF del cierre.", ex.getCause());
                     JOptionPane.showMessageDialog(PPanelAMP.this,
-                            "No se pudo guardar el PDF. Verific\u00e1 el destino y eleg\u00ed un nombre que no exista.",
+                            "No se pudo guardar el PDF. Verific\u00e1 los permisos del destino y cerr\u00e1 el archivo si est\u00e1 abierto.",
                             "Cierre de Caja", JOptionPane.ERROR_MESSAGE);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
@@ -10230,6 +10243,9 @@ public class PPanelAMP extends javax.swing.JFrame {
 
             @Override
             protected void done() {
+                if (!sesionVigente()) {
+                    return;
+                }
                 if (consultaMovimientos != this) {
                     return;
                 }
@@ -10315,6 +10331,9 @@ public class PPanelAMP extends javax.swing.JFrame {
 
             @Override
             protected void done() {
+                if (!sesionVigente()) {
+                    return;
+                }
                 if (consultaHistorial != this) {
                     return;
                 }
@@ -11376,7 +11395,10 @@ public class PPanelAMP extends javax.swing.JFrame {
         actualizarVistaInventario(lista.size(), base.size());
     }
 
+    private List<Producto> productosVisiblesEdicion = List.of();
+
     private void mostrarProductosInventario(List<Producto> lista) {
+        productosVisiblesEdicion = List.copyOf(lista);
         String codigoPrevio = codigoProductoSeleccionadoP();
         NumberFormat formatoMoneda = NumberFormat.getCurrencyInstance(new Locale("es", "AR"));
         DefaultTableModel modelo = new DefaultTableModel(new Object[]{"Código", "Descripción", "Rubro", "Tipo",

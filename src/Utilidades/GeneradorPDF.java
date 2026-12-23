@@ -15,7 +15,8 @@ import com.itextpdf.text.pdf.PdfWriter;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.io.IOException;
 
 import java.time.LocalDateTime;
@@ -53,7 +54,7 @@ public class GeneradorPDF {
 
         PdfWriter.getInstance(
                 documento,
-                new FileOutputStream(archivo)
+                Files.newOutputStream(archivo.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
         );
 
         documento.open();
@@ -363,7 +364,7 @@ public class GeneradorPDF {
 
         PdfWriter.getInstance(
                 documento,
-                new FileOutputStream(archivo)
+                Files.newOutputStream(archivo.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
         );
 
         documento.open();

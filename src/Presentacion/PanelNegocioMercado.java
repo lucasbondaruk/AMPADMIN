@@ -96,8 +96,22 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         panelContenidoNM.repaint();
     }
 
+    private boolean cerrado;
+    private SwingWorker<Comparacion, Object> analisisEnCurso;
+
+    void cerrar() {
+        cerrado = true;
+        comparacion = null;
+        if (barraIA != null) {
+            barraIA.detener();
+        }
+        if (analisisEnCurso != null) {
+            analisisEnCurso.cancel(true);
+        }
+    }
+
     void analizar() {
-        if (ocupado) {
+        if (cerrado || ocupado) {
             return;
         }
         ocupado = true;
@@ -112,7 +126,7 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
         } else {
             mostrar(true);
         }
-        new SwingWorker<Comparacion, Object>() {
+        analisisEnCurso = new SwingWorker<Comparacion, Object>() {
             @Override
             protected Comparacion doInBackground() throws Exception {
                 NNegocioMercado n = negocio.get();
@@ -124,6 +138,9 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
 
             @Override
             protected void process(List<Object> avisos) {
+                if (cerrado) {
+                    return;
+                }
                 for (Object o : avisos) {
                     if (o instanceof Comparacion c) {
                         comparacion = c;
@@ -137,12 +154,18 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
 
             @Override
             protected void done() {
+                if (cerrado) {
+                    return;
+                }
                 ocupado = false;
                 btnAnalizarNM.setEnabled(true);
                 btnAnalizarNM.setText("Volver a analizar con IA");
                 try {
                     Comparacion lista = get();
                     barraIA.completar(() -> {
+                        if (cerrado) {
+                            return;
+                        }
                         comparacion = lista;
                         mostrar(false);
                         if (lista.avisoIA() == null) {
@@ -163,7 +186,8 @@ public class PanelNegocioMercado extends javax.swing.JPanel {
                     Thread.currentThread().interrupt();
                 }
             }
-        }.execute();
+        };
+        analisisEnCurso.execute();
     }
 
     private void mostrar(boolean iaTrabajando) {

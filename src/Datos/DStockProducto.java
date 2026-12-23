@@ -4,6 +4,7 @@ import Modelos.StockProducto;
 import Conexiones.SqlConection;
 import java.sql.Statement;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
@@ -58,21 +59,22 @@ public class DStockProducto {
     }
 
     public boolean modificar(StockProducto sp) {
-        String sql = "UPDATE StockProducto SET "
-                + "stockMin = ?, "
-                + "stockMax = ?, "
-                + "stockAct = ? "
-                + "WHERE idStockProducto = ?";
-        try (Connection conn = conexion.getConexion(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = conexion.getConexion()) {
+            return modificar(conn, sp);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    boolean modificar(Connection conn, StockProducto sp) throws SQLException {
+        String sql = "UPDATE StockProducto SET stockMin = ?, stockMax = ?, stockAct = ? WHERE idStockProducto = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, sp.getStockMin());
             ps.setInt(2, sp.getStockMax());
             ps.setInt(3, sp.getStockAct());
             ps.setInt(4, sp.getIdStockProducto());
-            int filasAfectadas = ps.executeUpdate();
-            return filasAfectadas > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
+            return ps.executeUpdate() == 1;
         }
     }
 }

@@ -74,6 +74,27 @@ public class ControladorInformeIA {
     };
     private ResultadoInforme resultadoActual;
     private long solicitudActual;
+    private boolean cerrado;
+    private SwingWorker<ResultadoInforme, Void> consulta;
+    private SwingWorker<InformeIA, Void> redaccion;
+
+    void cerrar() {
+        cerrado = true;
+        solicitudActual++;
+        resultadoActual = null;
+        demoraFiltros.stop();
+        if (demoraCarga != null) {
+            demoraCarga.stop();
+        }
+        carga.ocultarYa();
+        quitarCargaIA();
+        if (consulta != null) {
+            consulta.cancel(true);
+        }
+        if (redaccion != null) {
+            redaccion.cancel(true);
+        }
+    }
     private final javax.swing.Timer demoraFiltros = new javax.swing.Timer(450, e -> generar(false, false));
     private final AnimacionCarga carga = new AnimacionCarga(true);
     private final AnimacionCarga cargaIA = new AnimacionCarga(false);
@@ -343,6 +364,9 @@ public class ControladorInformeIA {
     }
 
     private void generar(boolean usarIA, boolean desdeBoton) {
+        if (cerrado) {
+            return;
+        }
         demoraFiltros.stop();
         if (c.fechaDesde().getDate() == null || c.fechaHasta().getDate() == null) {
             c.lblEstado().setText("Completá las dos fechas para generar el informe.");
@@ -367,7 +391,7 @@ public class ControladorInformeIA {
         quitarCargaIA();
         mostrarCarga(solicitud, desdeBoton, usarIA);
 
-        new SwingWorker<ResultadoInforme, Void>() {
+        consulta = new SwingWorker<ResultadoInforme, Void>() {
             @Override
             protected ResultadoInforme doInBackground() throws Exception {
                 InformeIA informe = negocio.generar(desde, hasta, g, horizonte, false);
@@ -382,7 +406,7 @@ public class ControladorInformeIA {
 
             @Override
             protected void done() {
-                if (solicitud != solicitudActual) {
+                if (cerrado || solicitud != solicitudActual) {
                     return;
                 }
                 c.ventana().setCursor(Cursor.getDefaultCursor());
@@ -407,7 +431,8 @@ public class ControladorInformeIA {
                             "Error", JOptionPane.ERROR_MESSAGE);
                 }
             }
-        }.execute();
+        };
+        consulta.execute();
     }
 
     private void mostrarCarga(long solicitud, boolean inmediata, boolean usarIA) {
@@ -475,7 +500,7 @@ public class ControladorInformeIA {
         c.lblEstado().setText("Gráficos actualizados. Redactando el análisis con la IA "
                 + "(con Ollama puede tardar un par de minutos)...");
         ponerCargaIA();
-        new SwingWorker<InformeIA, Void>() {
+        redaccion = new SwingWorker<InformeIA, Void>() {
             @Override
             protected InformeIA doInBackground() {
                 return negocio.conIA(base.informe());
@@ -483,7 +508,7 @@ public class ControladorInformeIA {
 
             @Override
             protected void done() {
-                if (solicitud != solicitudActual) {
+                if (cerrado || solicitud != solicitudActual) {
                     return;
                 }
                 quitarCargaIA();
@@ -498,7 +523,8 @@ public class ControladorInformeIA {
                     c.lblEstado().setText("No se pudo redactar con la IA: " + causa.getMessage());
                 }
             }
-        }.execute();
+        };
+        redaccion.execute();
     }
 
     private void mostrarAnalisis(InformeIA inf, ResumenDevoluciones devoluciones) {
@@ -617,12 +643,13 @@ public class ControladorInformeIA {
         if (fc.showSaveDialog(c.ventana()) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        File archivo = fc.getSelectedFile();
-        if (!archivo.getName().toLowerCase().endsWith(".pdf")) {
-            archivo = new File(archivo.getParentFile(), archivo.getName() + ".pdf");
-        }
         try {
-            GeneradorPDFInformeIA.generar(archivo, informe, negocio.descripcionIA(), resultado.devoluciones());
+            Utilidades.DestinoPdf destino = Utilidades.DestinoPdf.elegir(c.ventana(), fc.getSelectedFile().toPath());
+            if (destino == null) {
+                return;
+            }
+            File archivo = destino.guardar(temporal -> GeneradorPDFInformeIA.generar(temporal.toFile(),
+                    informe, negocio.descripcionIA(), resultado.devoluciones())).toFile();
             Utilidades.AbrirArchivo.abrirOAvisar(c.ventana(), archivo);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(c.ventana(), "No se pudo generar el PDF:\n" + ex.getMessage(),

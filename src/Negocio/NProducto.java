@@ -1,6 +1,7 @@
 package Negocio;
 
 import Modelos.Producto;
+import Modelos.StockProducto;
 import Datos.DProducto;
 import Utilidades.Busqueda;
 import java.util.ArrayList;
@@ -22,6 +23,18 @@ public class NProducto {
 
     public boolean modificar(Producto p) {
         return dProducto.modificar(p);
+    }
+
+    public Producto buscarPorId(int id) throws Exception {
+        Producto producto = dProducto.buscarPorId(id);
+        if (producto == null || !producto.isActivo()) {
+            throw new IllegalArgumentException("El producto seleccionado ya no está activo.");
+        }
+        return producto;
+    }
+
+    public void modificarInventario(Producto producto, StockProducto stock) throws java.sql.SQLException {
+        dProducto.modificarInventario(producto, stock);
     }
 
     public Producto buscarPorCodigo(String codigo) throws Exception {

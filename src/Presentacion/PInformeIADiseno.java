@@ -2,6 +2,9 @@ package Presentacion;
 
 public class PInformeIADiseno extends javax.swing.JFrame {
 
+    private ControladorInformeIA controlador;
+    private PanelNegocioMercado mercado;
+
     public PInformeIADiseno(java.awt.Frame parent, boolean modal) {
         initComponents();
         repartir(panelRubrosPagosDias, true, panelDias, 0.62, panelTortas, 0.38);
@@ -15,7 +18,7 @@ public class PInformeIADiseno extends javax.swing.JFrame {
             setIconImage(parent.getIconImage());
         }
         setLocationRelativeTo(parent);
-        ControladorInformeIA controlador = new ControladorInformeIA(new ControladorInformeIA.Componentes(
+        controlador = new ControladorInformeIA(new ControladorInformeIA.Componentes(
                 this,
                 fechaDesde, fechaHasta,
                 jComboBox1,
@@ -33,9 +36,20 @@ public class PInformeIADiseno extends javax.swing.JFrame {
                 tablaStock, txtCalidad));
                 controlador.agregarVendedores(cmbVendedor, new javax.swing.JLabel(),
                 panelVendedorBarras, panelVendedorTorta);
-        PanelNegocioMercado mercado = new PanelNegocioMercado();
+        mercado = new PanelNegocioMercado();
         controlador.alGenerar(mercado::analizar);
         jTabbedPane1.addTab("Mi negocio y el mercado", mercado);
+    }
+
+    @Override
+    public void dispose() {
+        if (controlador != null) {
+            controlador.cerrar();
+        }
+        if (mercado != null) {
+            mercado.cerrar();
+        }
+        super.dispose();
     }
 
     private static void repartir(javax.swing.JPanel contenedor, boolean vertical, java.awt.Component primero,

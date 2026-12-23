@@ -88,6 +88,7 @@ final class ControladorDevoluciones {
     private final Controles vista;
     private final NDevolucion negocio;
     private final Dialogos dialogos;
+    private Component ventana;
     private final NumberFormat moneda = NumberFormat.getCurrencyInstance(AR);
     private final SimpleDateFormat fechaHora = new SimpleDateFormat("dd/MM/yyyy HH:mm", AR);
     private final Map<Integer, Integer> porVerificar = new HashMap<>();
@@ -131,6 +132,7 @@ final class ControladorDevoluciones {
                 }
             }
         });
+        this.ventana = ventana;
     }
 
     static JOptionPane crearPanelHistorial(JScrollPane scroll, JTable tabla) {
@@ -440,12 +442,13 @@ final class ControladorDevoluciones {
             finalizar.run();
             return;
         }
-        String nombre = elegido.getFileName().toString();
-        Path destino = nombre.toLowerCase(Locale.ROOT).endsWith(".pdf")
-                ? elegido : elegido.resolveSibling(nombre + ".pdf");
+        Utilidades.DestinoPdf destino = Utilidades.DestinoPdf.elegirOAvisar(ventana, elegido);
+        if (destino == null) {
+            finalizar.run();
+            return;
+        }
         ejecutar(() -> {
-            ComprobanteDevolucionPdf.guardar(destino, datos);
-            return destino;
+            return destino.guardar(temporal -> ComprobanteDevolucionPdf.guardar(temporal, datos));
         }, archivo -> abrirComprobante(archivo, finalizar), error -> {
             LOG.log(Level.WARNING, "No se pudo guardar el PDF de una devolución registrada.", error);
             advertir("No se pudo guardar el PDF. La devolución sigue registrada. "
@@ -580,6 +583,9 @@ final class ControladorDevoluciones {
             }
 
             @Override protected void done() {
+                if (ventana instanceof PPanelAMP panel && !panel.sesionVigente()) {
+                    return;
+                }
                 ocupado = false;
                 actualizarControles();
                 try {

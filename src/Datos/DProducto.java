@@ -19,64 +19,94 @@ public class DProducto {
 
     private SqlConection conexion = new SqlConection();
 
+    private static final String CODIGO_DISPONIBLE = """
+            NOT EXISTS (
+                SELECT 1 FROM dbo.Producto WITH (UPDLOCK, HOLDLOCK)
+                WHERE codigo = ? AND idProducto <> ?
+            )
+            """;
+
     public boolean insertar(Producto p) {
-        try {
-            String sql = "INSERT INTO Producto"
-                    + "(codigo, descripcion, precioUnitario, idRubroProducto, idIVA, idStockProducto, idTipoProducto, idProveedor)"
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-            Connection cn = conexion.getConexion();
-            PreparedStatement ps = cn.prepareStatement(sql);
-            ps.setInt(1, p.getCodigo());
-            ps.setString(2, p.getDescripcion());
-            ps.setBigDecimal(3, java.math.BigDecimal.valueOf(p.getPrecioUnitario()).setScale(2, java.math.RoundingMode.HALF_UP));
-            ps.setInt(4, p.getIdRubroProducto().getIdRubroProducto());
-            ps.setInt(5, p.getIdIVA().getIdIVA());
-            ps.setInt(6, p.getIdStockProducto().getIdStockProducto());
-            ps.setInt(7, p.getIdTipoProducto().getIdTipoProducto());
-            ps.setInt(8, p.getIdProveedor().getIdProveedor());
-
-            ps.executeUpdate();
-            ps.close();
-            cn.close();
-            return true;
-
-        } catch (Exception e) {
+        String sql = """
+                INSERT INTO dbo.Producto
+                    (codigo, descripcion, precioUnitario, idRubroProducto, idIVA, idStockProducto, idTipoProducto, idProveedor)
+                SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE
+                """ + CODIGO_DISPONIBLE;
+        try (Connection cn = conexion.getConexion(); PreparedStatement ps = cn.prepareStatement(sql)) {
+            parametrosProducto(ps, p);
+            ps.setInt(9, p.getCodigo());
+            ps.setInt(10, 0);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
             e.printStackTrace();
             return false;
         }
     }
 
     public boolean modificar(Producto p) {
-        try {
-            String sql = "UPDATE Producto SET "
-                    + "codigo = ?, "
-                    + "descripcion = ?, "
-                    + "precioUnitario = ?, "
-                    + "idRubroProducto = ?, "
-                    + "idIVA = ?, "
-                    + "idStockProducto = ?, "
-                    + "idTipoProducto = ?, "
-                    + "idProveedor = ? "
-                    + "WHERE idProducto = ?";
-            Connection cn = conexion.getConexion();
-            PreparedStatement ps = cn.prepareStatement(sql);
-            ps.setInt(1, p.getCodigo());
-            ps.setString(2, p.getDescripcion());
-            ps.setBigDecimal(3, java.math.BigDecimal.valueOf(p.getPrecioUnitario()).setScale(2, java.math.RoundingMode.HALF_UP));
-            ps.setInt(4, p.getIdRubroProducto().getIdRubroProducto());
-            ps.setInt(5, p.getIdIVA().getIdIVA());
-            ps.setInt(6, p.getIdStockProducto().getIdStockProducto());
-            ps.setInt(7, p.getIdTipoProducto().getIdTipoProducto());
-            ps.setInt(8, p.getIdProveedor().getIdProveedor());
-            ps.setInt(9, p.getIdProducto());
-            int filasAfectadas = ps.executeUpdate();
-            ps.close();
-            cn.close();
-            return filasAfectadas > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
+        try (Connection cn = conexion.getConexion()) {
+            return modificar(cn, p);
+        } catch (SQLException | IllegalArgumentException e) {
             return false;
         }
+    }
+
+    private boolean modificar(Connection cn, Producto p) throws SQLException {
+        String sql = """
+                UPDATE dbo.Producto
+                   SET codigo = ?, descripcion = ?, precioUnitario = ?, idRubroProducto = ?, idIVA = ?,
+                       idStockProducto = ?, idTipoProducto = ?, idProveedor = ?
+                 WHERE idProducto = ? AND activo = 1 AND
+                """ + CODIGO_DISPONIBLE;
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {
+            parametrosProducto(ps, p);
+            ps.setInt(9, p.getIdProducto());
+            ps.setInt(10, p.getCodigo());
+            ps.setInt(11, p.getIdProducto());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    public void modificarInventario(Producto p, StockProducto stock) throws SQLException {
+        try (Connection cn = conexion.getConexion()) {
+            cn.setAutoCommit(false);
+            try {
+                modificarInventario(cn, p, stock);
+                cn.commit();
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    cn.rollback();
+                } catch (SQLException rollback) {
+                    ex.addSuppressed(rollback);
+                }
+                throw ex;
+            }
+        }
+    }
+
+    void modificarInventario(Connection cn, Producto p, StockProducto stock) throws SQLException {
+        int idStock = obtenerIdStockParaVenta(cn, p.getIdProducto());
+        if (p.getIdStockProducto().getIdStockProducto() != idStock
+                || (stock != null && stock.getIdStockProducto() != idStock)) {
+            throw new IllegalArgumentException("Cambió la referencia de stock. Volvé a seleccionar el producto.");
+        }
+        if (!modificar(cn, p)) {
+            throw new IllegalArgumentException("El código ya pertenece a otro producto o el producto dejó de estar activo.");
+        }
+        if (stock != null && !new DStockProducto().modificar(cn, stock)) {
+            throw new SQLException("No se pudo actualizar el stock del producto.");
+        }
+    }
+
+    private static void parametrosProducto(PreparedStatement ps, Producto p) throws SQLException {
+        ps.setInt(1, p.getCodigo());
+        ps.setString(2, p.getDescripcion());
+        ps.setBigDecimal(3, java.math.BigDecimal.valueOf(p.getPrecioUnitario()).setScale(2, java.math.RoundingMode.HALF_UP));
+        ps.setInt(4, p.getIdRubroProducto().getIdRubroProducto());
+        ps.setInt(5, p.getIdIVA().getIdIVA());
+        ps.setInt(6, p.getIdStockProducto().getIdStockProducto());
+        ps.setInt(7, p.getIdTipoProducto().getIdTipoProducto());
+        ps.setInt(8, p.getIdProveedor().getIdProveedor());
     }
 
     private static final String COLUMNAS = """

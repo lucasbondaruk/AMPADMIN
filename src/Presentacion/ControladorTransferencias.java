@@ -183,17 +183,16 @@ final class ControladorTransferencias {
         if (selector.showSaveDialog(ventana) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        Path destino = selector.getSelectedFile().toPath();
-        String nombre = destino.getFileName().toString();
-        Path archivo = nombre.toLowerCase(Locale.ROOT).endsWith(".pdf")
-                ? destino : destino.resolveSibling(nombre + ".pdf");
+        Utilidades.DestinoPdf destino = Utilidades.DestinoPdf.elegirOAvisar(ventana, selector.getSelectedFile().toPath());
+        if (destino == null) {
+            return;
+        }
         String emisor = usuario.getUsuario();
         ejecutar(() -> {
             var comercio = NNegocio.getNegocioActual();
-            InformeTransferenciasPdf.guardar(archivo, resultado,
-                    comercio == null ? null : comercio.getNombreNegocio(), emisor, LocalDateTime.now());
-            return archivo;
-        }, this::informarInformeGuardado, "No se pudo guardar el informe. Elegí un destino disponible sin sobrescribir archivos.");
+            return destino.guardar(temporal -> InformeTransferenciasPdf.guardar(temporal, resultado,
+                    comercio == null ? null : comercio.getNombreNegocio(), emisor, LocalDateTime.now()));
+        }, this::informarInformeGuardado, "No se pudo guardar el informe. Verificá los permisos y cerrá el PDF si está abierto.");
     }
 
     private void informarInformeGuardado(Path archivo) {
@@ -360,6 +359,9 @@ final class ControladorTransferencias {
 
             @Override
             protected void done() {
+                if (ventana instanceof PPanelAMP panel && !panel.sesionVigente()) {
+                    return;
+                }
                 T resultado;
                 try {
                     resultado = get();

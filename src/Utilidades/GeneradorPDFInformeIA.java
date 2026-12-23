@@ -24,7 +24,9 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.io.IOException;
 import java.text.NumberFormat;
 import java.time.LocalDateTime;
@@ -51,7 +53,8 @@ public final class GeneradorPDFInformeIA {
     public static void generar(File archivo, InformeIA inf, String fuenteIA, ResumenDevoluciones devoluciones)
             throws DocumentException, IOException {
         Document doc = new Document(PageSize.A4, 36, 36, 32, 32);
-        try (FileOutputStream salida = new FileOutputStream(archivo)) {
+        try (OutputStream salida = Files.newOutputStream(archivo.toPath(),
+                StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
             PdfWriter.getInstance(doc, salida);
             doc.open();
 
